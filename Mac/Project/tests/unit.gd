@@ -194,6 +194,25 @@ func test_adaptive_resolution() -> void:
 	equal(Settings.next_dynamic_scale(0.5, 1.0, t), 0.5, "never below half")
 	equal(Settings.next_dynamic_scale(1.0, 0.001, t), 1.0, "never above the preset")
 	equal(Settings.next_dynamic_scale(0.62, 1.0, t, 0.62), 0.62, "computers keep a sharper picture")
+	# A computer that has grown hot: full size takes 25% too long. Eight minutes of play.
+	var was := [Settings.dynamic_scale, Settings._calm, Settings._retry, Settings._too_much]
+	Settings.dynamic_scale = 1.0
+	var late := 0
+	var changes := 0
+	for i in 400:
+		var frame := maxf(t * 1.25 * Settings.dynamic_scale * Settings.dynamic_scale, t)
+		late += int(frame > t * 1.12)
+		changes += int(Settings.adapt(frame, t, 0.62))
+	check(late <= 8, "a hot computer runs late for a few seconds only (%d of 400 looks)" % late)
+	check(changes <= 30 and Settings.dynamic_scale > 0.8, "and the picture stays steady and sharp (%d changes, now %.2f)" % [changes, Settings.dynamic_scale])
+	# Then it cools down, and the full size comes back.
+	for i in 400:
+		Settings.adapt(t, t, 0.62)
+	equal(Settings.dynamic_scale, 1.0, "a cooled computer gets the full size back")
+	Settings.dynamic_scale = was[0]
+	Settings._calm = was[1]
+	Settings._retry = was[2]
+	Settings._too_much = was[3]
 	check(not Settings.adaptive_on(), "measuring tools never change resolution on their own")
 
 

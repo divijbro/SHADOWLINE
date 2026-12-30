@@ -17,6 +17,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Turbine Hall is now brick and steel with tall windows. Switchyard is a mountain lodge with log piles, snowy pines and a cable car. Stillwater has blue boathouses with clay roofs
 - Fighters have 250 health, and no gun takes all of it in one shot. Your own health is a large bar with a number. An enemy you hit shows a health bar, and each hit shows its damage
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
+- The lodge at Switchyard and the boathouses at Stillwater are furnished: a lit stove, armchairs, tables, bookshelves, firewood and framed photographs
+- Automatic resolution remembers the size that was too much and waits longer before trying it again, so a hot computer dips less often
 - Close strike: press V, R3 or the strike button to hit someone within arm's reach. Two hits take them down
 - Sliding: press crouch while sprinting
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them

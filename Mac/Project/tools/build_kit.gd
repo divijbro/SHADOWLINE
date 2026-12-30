@@ -54,7 +54,7 @@ const SURFACES := {
 ## Scanned objects (tools/assets/props.py) use their own picture as it is, unless a tint is given here.
 const SCANNED_TINT := {}
 const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field", "floor_check", "planks_raw", "plaster_ochre", "plaster_rose", "plaster_white", "plaster_aqua", "plaster_broken", "cobble", "cobble_fan", "roof_clay", "wood_blue", "wood_green", "wood_door", "tiles_clay", "cloth_town",
-	"ph_street_lamp_01", "ph_street_lamp_02", "ph_wine_barrel_01", "ph_wooden_crate_01", "ph_wooden_crate_02", "ph_planter_box_02", "ph_planter_box_03", "ph_planter_pot_clay", "ph_horse_statue_01", "ph_outdoor_table_chair_set_01_chair", "ph_outdoor_table_chair_set_01_table", "ph_painted_wooden_bench", "ph_wicker_basket_01", "ph_cannon_01", "ph_coffeecart_01_cart", "ph_wooden_table_02", "ph_large_castle_door", "ph_wooden_bucket_01"]
+	"ph_street_lamp_01", "ph_street_lamp_02", "ph_wine_barrel_01", "ph_wooden_crate_01", "ph_wooden_crate_02", "ph_planter_box_02", "ph_planter_box_03", "ph_planter_pot_clay", "ph_horse_statue_01", "ph_outdoor_table_chair_set_01_chair", "ph_outdoor_table_chair_set_01_table", "ph_painted_wooden_bench", "ph_wicker_basket_01", "ph_cannon_01", "ph_coffeecart_01_cart", "ph_wooden_table_02", "ph_barrel_stove", "ph_wooden_bookshelf_worn", "ph_armchair_01", "ph_wooden_stool_02", "ph_painted_wooden_cabinet", "ph_large_castle_door", "ph_wooden_bucket_01"]
 
 
 func _ready() -> void:

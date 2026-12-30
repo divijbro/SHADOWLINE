@@ -46,7 +46,8 @@ var platform_profile: Dictionary = {}
 var last_device := "keys"
 var _frame_avg := 0.016
 var _adapt_wait := 0.0
-var _calm_need := 4.0
+var _retry := 10.0  # seconds of calm before trying a size that was too much
+var _too_much := 9.0  # that size
 var _calm := 0.0
 
 
@@ -302,23 +303,33 @@ func _process(delta: float) -> void:
 	if _adapt_wait > 0.0 or not adaptive_on() or get_tree().paused:
 		return
 	_adapt_wait = 1.2
-	var next := next_dynamic_scale(dynamic_scale, _frame_avg, 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60), 0.5 if active_name.begins_with("mobile") else 0.62)
-	# Going up needs a calm spell that doubles each time it proves too much, so the picture never see-saws.
+	if adapt(_frame_avg, 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60), 0.5 if active_name.begins_with("mobile") else 0.62):
+		get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2)
+
+
+## Asked every 1.2 seconds. True when the resolution should change; `dynamic_scale` then holds the new share.
+func adapt(frame: float, target: float, floor_: float) -> bool:
+	var next := next_dynamic_scale(dynamic_scale, frame, target, floor_)
+	# Up again only after a calm spell, one small step at a time. The size that proved too much is remembered:
+	# trying it again takes a much longer spell, twice as long each time, so the picture never see-saws.
 	if next > dynamic_scale:
 		_calm += 1.2
-		if _calm < _calm_need:
-			return
+		if _calm < (_retry if next > _too_much - 0.05 else 4.0):
+			return false
 	elif next < dynamic_scale:
-		_calm_need = minf(_calm_need * 2.0, 64.0) if _calm > 0.0 else _calm_need
-		_calm = 0.0
-	if not is_equal_approx(next, dynamic_scale):
-		dynamic_scale = next
-		get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2)
+		_too_much = dynamic_scale
+		_retry = minf(_retry * 2.0, 120.0)
+	else:
+		return false
+	_calm = 0.0
+	dynamic_scale = next
+	return true
 
 
 static func next_dynamic_scale(current: float, frame: float, target: float, floor_ := 0.5) -> float:
 	if frame > target * 1.12:
-		return maxf(current - 0.08, floor_)
+		# Far too slow takes a bigger step, so a dip ends sooner.
+		return maxf(current - (0.08 if frame < target * 1.3 else 0.14), floor_)
 	if frame < target * 1.03:
 		return minf(current + 0.03, 1.0)
 	return current

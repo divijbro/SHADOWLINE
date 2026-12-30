@@ -50,6 +50,31 @@
 			}
 		]
 	},
+	"armchair": {
+		"aabb": [
+			-0.423792749643326,
+			0.000444192177383229,
+			-0.381084799766541,
+			0.847585558891296,
+			1.06535577774048,
+			0.765289545059204
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_armchair_01"
+				],
+				"mesh": "res://assets/meshes/armchair_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"barrel": {
 		"aabb": [
 			-0.316799849271774,
@@ -214,6 +239,31 @@
 			}
 		]
 	},
+	"bookshelf": {
+		"aabb": [
+			-0.68697589635849,
+			-0.0000000609471442203358,
+			0.0,
+			1.37395179271698,
+			2.06340026855469,
+			0.581302046775818
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_bookshelf_worn"
+				],
+				"mesh": "res://assets/meshes/bookshelf_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"breaker": {
 		"aabb": [
 			-0.5,
@@ -309,6 +359,31 @@
 					"ph_wooden_bucket_01"
 				],
 				"mesh": "res://assets/meshes/bucket_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cabinet": {
+		"aabb": [
+			-0.597579121589661,
+			-0.000370867666788399,
+			0.0,
+			1.1943953037262,
+			1.18188285827637,
+			0.616921126842499
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_painted_wooden_cabinet"
+				],
+				"mesh": "res://assets/meshes/cabinet_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -2658,6 +2733,56 @@
 					"paint_yellow"
 				],
 				"mesh": "res://assets/meshes/stairs_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"stool": {
+		"aabb": [
+			-0.132515728473663,
+			0.000293771328870207,
+			-0.0913624987006187,
+			0.265113174915314,
+			0.181588649749756,
+			0.183114647865295
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_stool_02"
+				],
+				"mesh": "res://assets/meshes/stool_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"stove": {
+		"aabb": [
+			-0.296543508768082,
+			-0.000867526046931744,
+			-0.294978827238083,
+			0.593087017536163,
+			0.857276797294617,
+			0.589878797531128
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_barrel_stove"
+				],
+				"mesh": "res://assets/meshes/stove_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [

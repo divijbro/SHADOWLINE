@@ -64,6 +64,12 @@ PROPS = {
     "house_table": ("wooden_table_02", None, 196, 512, 0, "floor"),
     "castle_door": ("large_castle_door", None, 2600, 1024, 0, "wall"),
     "bucket": ("wooden_bucket_01", None, 600, 512, 0, "floor"),
+    # The snow lodge
+    "stove": ("barrel_stove", None, 2200, 1024, 0, "floor"),
+    "bookshelf": ("wooden_bookshelf_worn", None, 2200, 1024, 0, "wall"),
+    "armchair": ("ArmChair_01", None, 1800, 1024, 0, "floor"),
+    "stool": ("wooden_stool_02", None, 600, 512, 0, "floor"),
+    "cabinet": ("painted_wooden_cabinet", None, 1400, 1024, 0, "wall"),
 }
 
 
@@ -185,7 +191,7 @@ def make(name):
     ob.data.transform(Matrix.Rotation(math.radians(turn), 4, "Z"))
     lo, hi = bounds([ob])
     c = (lo + hi) / 2
-    ob.data.transform(Matrix.Translation({"floor": (-c.x, -c.y, -lo.z), "wall": (-c.x, -hi.y, 0 if name in ("shutter_door", "shutter_window", "utility_box", "utility_box_small", "downpipe") else -c.z), "hang": (-c.x, -c.y, -c.z)}[anchor]))
+    ob.data.transform(Matrix.Translation({"floor": (-c.x, -c.y, -lo.z), "wall": (-c.x, -hi.y, 0 if name in ("shutter_door", "shutter_window", "utility_box", "utility_box_small", "downpipe", "bookshelf", "cabinet") else -c.z), "hang": (-c.x, -c.y, -c.z)}[anchor]))
     ob.data.calc_loop_triangles()
     have = len(ob.data.loop_triangles)
     if have > tris:
