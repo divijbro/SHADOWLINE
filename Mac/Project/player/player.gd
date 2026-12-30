@@ -8,6 +8,7 @@ const WALK := 3.7
 const SPRINT := 6.3
 const CROUCH := 1.9
 const JUMP := 5.4
+const SLIDE_TIME := 0.85
 const GRAVITY := 15.0
 const STAND_H := 1.8
 const CROUCH_H := 1.05
@@ -19,6 +20,9 @@ var yaw := 0.0
 var pitch := 0.0
 var health := 100.0
 var charge := 100.0
+var can_slide := false
+var slide := 0.0  # seconds left of a slide
+var _slide_dir := Vector3.ZERO
 var stamina := 1.0
 var armed := false
 var decoys := 2
@@ -237,7 +241,7 @@ func _place_camera(delta: float) -> void:
 	var bob := Vector3(cos(_bob * 0.5) * 0.032, sin(_bob) * 0.036, 0) * _bob_amount * bob_on
 	var body := get_global_transform_interpolated().origin if is_inside_tree() and is_physics_interpolated_and_enabled() else global_position
 	var side := velocity.dot(Basis(Vector3.UP, yaw).x)
-	_tilt = lerpf(_tilt, clampf(-side * 0.0035, -0.022, 0.022) + (0.5 if state == State.DOWN else 0.0), 1.0 - exp(-7.0 * delta))
+	_tilt = lerpf(_tilt, clampf(-side * 0.0035, -0.022, 0.022) + (0.5 if state == State.DOWN else 0.0) + (0.07 if slide > 0.0 else 0.0), 1.0 - exp(-7.0 * delta))
 	var jitter := Vector2(sin(Time.get_ticks_msec() * 0.061), cos(Time.get_ticks_msec() * 0.053)) * _shake * 0.022
 	var b := Basis.from_euler(Vector3(pitch + jitter.y - _kick * 0.02, yaw + jitter.x, _tilt))
 	cam.global_transform = Transform3D(b, body + Vector3.UP * (_head - _land) + b * bob)
@@ -312,6 +316,12 @@ func _physics_process(delta: float) -> void:
 	var speed := CROUCH if crouched else SPRINT if sprinting else WALK
 	if aiming:
 		speed *= 0.6
+	if slide > 0.0:
+		# Fast at first, then down to a crouch. Steering only bends it.
+		slide -= delta
+		_slide_dir = _slide_dir.slerp(wish.normalized(), minf(delta * 1.2, 1.0)).normalized() if wish.length() > 0.3 and wish.normalized().dot(_slide_dir) > -0.5 else _slide_dir
+		wish = _slide_dir
+		speed = lerpf(CROUCH, SPRINT * 1.45, clampf(slide / SLIDE_TIME, 0.0, 1.0))
 	speed *= pace
 	speed *= 1.0 - clampf(deep * 0.42, 0.0, 0.5)
 	var on_floor := is_on_floor()
@@ -420,6 +430,12 @@ func _set_crouch(on: bool) -> void:
 		return
 	if not on and test_move(global_transform.translated(Vector3.UP * 0.02), Vector3.UP * (STAND_H - CROUCH_H)):
 		return
+	if on and can_slide and state == State.SPRINT and is_on_floor() and slide <= 0.0:
+		slide = SLIDE_TIME
+		_slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
+		Audio.play_at("land", global_position, -6.0, 0.7)
+	elif not on:
+		slide = 0.0
 	crouched = on
 	_capsule.height = CROUCH_H if on else STAND_H
 	_shape.position.y = _capsule.height / 2

@@ -19,6 +19,9 @@ var _on_foe := false
 var _lag := Arsenal.HEALTH  # the pale part of the health bar, which drains after a hit
 var _dealt := 0.0  # damage in the current run of hits
 var _dealt_left := 0.0
+var _radar := Radar.new()
+var _streak := ""
+var _streak_left := 0.0
 var _struck := {}  # uid -> seconds their health stays visible
 
 const CROSS_COLORS := [Color(0.93, 0.95, 0.96), Color(0.35, 1.0, 0.45), Color(0.3, 0.95, 1.0), Color(1.0, 0.9, 0.25), Color(1.0, 0.45, 0.95)]
@@ -35,6 +38,11 @@ func _ready() -> void:
 	_notice.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_notice.mouse_filter = MOUSE_FILTER_IGNORE
 	add_child(_notice)
+	add_child(_radar)
+	Events.streak.connect(func(t: String):
+		_streak = t
+		_streak_left = 1.8
+		Audio.play("objective", -8.0, 1.25))
 	Events.notice.connect(func(t: String):
 		_notice.text = t
 		_notice_left = 2.4)
@@ -43,6 +51,8 @@ func _ready() -> void:
 
 func bind(l: Level) -> void:
 	level = l
+	_radar.bind(l)
+	_streak_left = 0.0
 	_feed.clear()
 	_hits.clear()
 	_notice_left = 0.0
@@ -68,6 +78,12 @@ func _process(delta: float) -> void:
 	_notice_left -= delta
 	_head_left -= delta
 	_dealt_left -= delta
+	_streak_left -= delta
+	var corner := UiKit.insets(self)
+	var wide := 140.0 if Settings.is_touch() else 200.0
+	_radar.position = Vector2(corner.x, corner.y + (160.0 if Settings.is_touch() else 0.0))
+	_radar.size = Vector2(wide, wide)
+	_radar.visible = Settings.data.game.radar
 	for u in _struck.keys():
 		_struck[u] -= delta
 		if _struck[u] <= 0.0:
@@ -145,6 +161,10 @@ func _draw() -> void:
 		var b := Hud._bearing(p.cam, h[0])
 		draw_arc(c, 128, b - 0.35, b + 0.35, 20, Color(UiKit.DANGER, h[1]), 9.0, true)
 	_score(a, c.x, ins.y)
+	_grenades(p, a, c)
+	if _streak_left > 0.0:
+		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
+		put(self, Vector2(c.x, size.y * 0.27), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
 	_zones(p, a, c.x, ins.y + 62.0)
 	# Health and ammunition sit in the bottom corners, or along the top where thumbs would cover them.
 	var hx := ins.x
@@ -160,6 +180,12 @@ func _draw() -> void:
 	var left := p.ammo[p.gun]
 	put(self, Vector2(ax, ay - 16), "Reloading" if p.reloading > 0.0 else "%d / %d" % [left, g.mag], 26 if p.reloading > 0.0 else 38, UiKit.DANGER if left <= g.mag * 0.25 and p.reloading <= 0.0 else UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	put(self, Vector2(ax, ay - 56), g.name, 20, UiKit.AMBER, HORIZONTAL_ALIGNMENT_RIGHT, 300)
+	if a.fixed_gun(a.me) < 0:
+		for i in int(Arsenal.FRAG.mag):
+			var at := Vector2(ax - 8 - i * 22, ay - 92)
+			var ink := Color(UiKit.INK, 0.95 if i < p.grenades else 0.22)
+			draw_circle(at, 7.0, ink)
+			draw_rect(Rect2(at + Vector2(-3, -12), Vector2(6, 5)), ink)
 	if p.reloading > 0.0:
 		draw_rect(Rect2(ax - 160, ay - 6, 160, 5), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(ax - 160, ay - 6, 160 * (1.0 - p.reloading / g.reload), 5), UiKit.AMBER)
@@ -175,7 +201,25 @@ func _draw() -> void:
 		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 30)), Color(0.012, 0.016, 0.022, 0.72))
 		draw_scores(self, a, at, 620.0)
 	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
-		put(self, Vector2(ins.x, ins.y + 14), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
+		put(self, Vector2(ins.x, ins.y + 14 + (_radar.size.y + 10.0 if _radar.visible and not touch else 0.0)), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
+
+
+## A live grenade close by gets a marker, on the grenade itself or at the edge of the view.
+func _grenades(p: ArenaPlayer, a: ArenaMatch, c: Vector2) -> void:
+	if p.dead:
+		return
+	for g: Grenade in get_tree().get_nodes_in_group("grenade"):
+		var d := g.global_position.distance_to(p.global_position)
+		if d > 9.0 or not (g.uid == a.me or a.enemies(a.me, g.uid)):
+			continue
+		var b := Hud._bearing(p.cam, g.global_position)
+		var at := c + Vector2(cos(b), sin(b)) * 170.0
+		var tone := Color(UiKit.DANGER if d < 6.0 else UiKit.AMBER, 0.95)
+		draw_circle(at, 20.0, Color(0, 0, 0, 0.6))
+		draw_arc(at, 20.0, 0, TAU, 32, tone, 2.5, true)
+		draw_circle(at + Vector2(0, 2), 7.0, tone)
+		draw_rect(Rect2(at + Vector2(-3, -10), Vector2(6, 6)), tone)
+		draw_line(c + Vector2(cos(b), sin(b)) * 194.0, c + Vector2(cos(b), sin(b)) * 204.0, tone, 4.0)
 
 
 ## Your own health: a cross, the number, and a bar in steps of fifty. Low health reddens the edges of the view.

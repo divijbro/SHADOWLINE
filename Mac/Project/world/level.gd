@@ -5,6 +5,8 @@ extends Node3D
 @export var spawn := Transform3D.IDENTITY
 ## Where fighters appear in a match.
 @export var spawns: Array[Transform3D] = []
+## Where medical kits lie in a match.
+@export var supplies: Array[Vector3] = []
 @export var sky := {}
 @export var ambient_color := Color(0.3, 0.36, 0.48)
 @export var ambient_energy := 0.5

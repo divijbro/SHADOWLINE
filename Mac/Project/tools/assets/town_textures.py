@@ -1,6 +1,6 @@
 """Prepares the Old Town surfaces from photographed Poly Haven materials (CC0), and draws the striped cloth.
 
-Usage: python3 town_textures.py DOWNLOADS        needs `pip install pillow numpy`
+Usage: python3 town_textures.py DOWNLOADS [name ...]        needs `pip install pillow numpy`
 Missing photographs are downloaded. Writes assets/textures/NAME_{albedo,normal,orm}.webp at 1K, and at 2K
 into assets/textures_hd for the ones that fill the screen.
 """
@@ -26,6 +26,12 @@ SETS = {
     "wood_blue": ("blue_painted_planks", 1.15, 1.1, False),
     "wood_green": ("green_rough_planks", 1.0, 1.0, False),
     "wood_door": ("wooden_gate", 1.25, .85, False),
+    # Turbine Hall and Switchyard
+    "brick_red": ("brick_wall_006", .92, .8, True),
+    "floor_check": ("floor_tiles_06", 1.0, 1.1, True),
+    "timber_dark": ("weathered_plank_siding", 1.5, 1.0, True),
+    "planks_raw": ("raw_plank_wall", .9, .8, True),
+    "roof_slate": ("grey_roof_tiles_02", .9, .9, False),
     "tiles_clay": ("terracotta_floor_tiles", 1.7, .75, False),
 }
 
@@ -116,8 +122,7 @@ def vine():
         open(f"{PROJECT}/assets/textures/vine_{k}.webp.import", "w").write('[remap]\n\nimporter="texture"\ntype="CompressedTexture2D"\n\n[params]' + params)
 
 
-if len(sys.argv) < 3: list(ThreadPoolExecutor(8).map(fetch, [s[0] for s in SETS.values()]))
-for n in ([] if len(sys.argv) > 2 else SETS):
-    make(n)
-cloth()
-vine()
+ONLY = sys.argv[2:] or list(SETS) + ["cloth", "vine"]
+list(ThreadPoolExecutor(8).map(fetch, [SETS[n][0] for n in ONLY if n in SETS]))
+for n in ONLY:
+    make(n) if n in SETS else globals()[n]()

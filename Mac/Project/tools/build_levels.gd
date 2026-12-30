@@ -707,6 +707,9 @@ func _shadowline() -> void:
 func _arena_hall() -> void:
 	var b := LevelBuilder.new("arena_hall")
 	var r := b.root
+	b.swap = {"wall": {"concrete": "brick_red"}, "floor_tile": {"floor": "floor_check"}, "column": {"concrete": "paint_teal"}, "crate": {"paint_teal": "paint_grey"}}
+	b.dado = "paint_teal"
+	var t := TownBuilder.new(b)
 	_interior(r)
 	r.beds = ["amb_interior", "amb_hum"]
 	r.track = "tension"
@@ -807,10 +810,10 @@ func _arena_hall() -> void:
 			b.stripe(Vector3(24, 4.0, z), Vector2(15.0, 0.12))
 		for i in 7:
 			b.stripe(Vector3(24 + s * 8.0 - s * 0.35, 4.0, 16.6 + i * 0.47), Vector2(0.55, 0.16), 35.0)
-		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 5.6, 8.2), 0.0), "", false)
-		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 5.6, 8.2), 0.0), "", false)
-		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 5.6, 27.8), 180.0), "", false)
-		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 5.6, 27.8), 180.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 4.2, 8.2), 0.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 4.2, 8.2), 0.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 4.2, 27.8), 180.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 4.2, 27.8), 180.0), "", false)
 		for q in [[3.4, 0.9], [9.2, 3.1], [6.4, 6.2]]:
 			b.cable(Vector3(24 + s * q[0], 7.9, 8.4), Vector3(24 + s * (q[0] + 0.6), 7.9, 27.6), q[1] * 0.16, 0.028)
 	for i in 260:
@@ -835,15 +838,31 @@ func _arena_hall() -> void:
 			var at := Vector3(24 + (p[0] - 24) * m[0], 0.05, 18 + (p[1] - 18) * m[1] + (0.0 if p[1] != 18 else m[1] * 1.6))
 			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x - 24, at.z - 18)), at))
 	r.spawn = r.spawns[0]
-	b.sign("gallery", Vector3(24, 6.2, 8.2), 0.0, 3.0)
-	b.sign("voltage", Vector3(24, 6.2, 27.8), 180.0, 3.0)
+	r.supplies = [Vector3(24, 4.0, 18), Vector3(7.5, 0, 8.5), Vector3(40.5, 0, 27.5), Vector3(24, 0, 5), Vector3(24, 0, 31)]
+	b.sign("gallery", Vector3(24, 4.5, 8.2), 0.0, 2.2)
+	b.sign("voltage", Vector3(24, 4.5, 27.8), 180.0, 2.2)
 	r.probes = [AABB(Vector3(12, 0, 8), Vector3(24, 8, 20)), AABB(Vector3(0, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(36, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(12, 0, 0), Vector3(24, 4, 8)), AABB(Vector3(12, 0, 28), Vector3(24, 4, 8))]
 	# High windows under the roof of the main hall. Weather and time of day are seen and heard through them.
 	r.indoor = true
 	r.sky_turn = 0.6
-	for i in 5:
+	for i in 6:
 		for s in [-1.0, 1.0]:
-			r.windows.append([LevelBuilder.at(Vector3(14.0 + i * 5.0, 6.35, 18.0 - s * 9.8), 0.0 if s > 0 else 180.0), Vector2(2.6, 1.7)])
+			var side := LevelBuilder.at(Vector3(14.0 + i * 4.0, 6.2, 18.0 - s * 9.8), 0.0 if s > 0 else 180.0)
+			r.windows.append([side, Vector2(2.7, 2.4)])
+			# A stone sill, and brick piers between the windows carrying steel trusses.
+			b.block("concrete", side * Transform3D(Basis.IDENTITY, Vector3(0, -1.32, -0.02)), Vector3(3.0, 0.16, 0.34))
+			b.block("concrete", side * Transform3D(Basis.IDENTITY, Vector3(0, 1.34, -0.06)), Vector3(3.0, 0.22, 0.2))
+			b.block("brick_red", side * Transform3D(Basis.IDENTITY, Vector3(2.0, -2.2, -0.05)), Vector3(0.6, 8.0, 0.36))
+	for i in 5:
+		var x := 16.0 + i * 4.0
+		b.block("paint_teal", LevelBuilder.at(Vector3(x, 7.62, 18)), Vector3(0.22, 0.26, 19.4))
+		b.block("paint_teal", LevelBuilder.at(Vector3(x, 6.86, 18)), Vector3(0.16, 0.16, 19.4))
+		for k in 12:
+			var z := 9.1 + k * 1.62
+			b.block("paint_teal", Transform3D(Basis(Vector3.RIGHT, 0.76 if k % 2 else -0.76), Vector3(x, 7.23, z)), Vector3(0.08, 1.12, 0.08))
+	for s in [-1.0, 1.0]:
+		for z in [14.9, 21.1]:
+			t.banner(Vector3(24 + s * 11.6, 7.4, z), Vector3(0, 0, -s), 1.3, 3.1, 5 if s < 0 else 4)
 	b.finish(get_tree(), AABB(Vector3(-1, -0.6, -1), Vector3(50, 9, 38)))
 
 
@@ -851,7 +870,7 @@ func _arena_hall() -> void:
 
 ## Cladding, doors, roof line and fittings for one control building, and the furniture along its inner walls.
 ## Written for the west one; the east one is the same turned half way round the middle of the map.
-func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO) -> void:
+func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO, tiles := "roof_slate+", gable := "timber_dark") -> void:
 	var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), shift)
 	var ways := {"2,0,E": "window", "2,2,E": "open", "2,3,E": "window", "2,4,E": "window", "0,0,N": "door", "1,0,N": "window", "0,4,S": "door", "1,4,S": "window", "0,2,W": "window"}
 	var wall := func(x: int, z: int, side: String) -> Transform3D:
@@ -888,11 +907,21 @@ func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO) -> void
 	b.on_wall("aircon", wall.call(0, 3, "W"), 0.6, 1.5, true)
 	b.on_wall("downpipe", wall.call(0, 0, "W"), 1.7, 0.0, true)
 	b.on_wall("downpipe", wall.call(0, 4, "W"), -1.7, 0.0, true)
-	for q in [["roof_vent", -25.5, -7.0, 0.0], ["roof_vent", -19.0, 1.5, 20.0], ["roof_vent", -25.0, 6.5, 0.0], ["roof_mast", -18.6, -7.2, 30.0]]:
+	# A pitched roof with deep eaves, open rafters and a brick chimney.
+	var t := TownBuilder.new(b)
+	t.tiles = tiles
+	var plan := Rect2(-28.45, -10.45, 12.9, 20.9) if s > 0 else Rect2(15.55, -10.45, 12.9, 20.9)
+	plan.position += Vector2(shift.x, shift.z)
+	t.roof(plan, 4.55 + shift.y, 0.52, "z", gable, 0.9)
+	var stack: Vector3 = world * Vector3(-24.6, 5.4, -4.0)
+	b.block("stone_rough", Transform3D(Basis.IDENTITY, stack + Vector3.UP * 1.5), Vector3(1.1, 3.4, 1.0), "", "y")
+	b.block("stone_dressed+" if b.snowy else "stone_dressed", Transform3D(Basis.IDENTITY, stack + Vector3.UP * 3.25), Vector3(1.3, 0.16, 1.2))
+	b.occlude(Vector3(plan.position.x + 0.5, 4.5 + shift.y, plan.get_center().y), Vector3(plan.end.x - 0.5, 4.5 + shift.y, plan.get_center().y), Vector3(plan.get_center().x, 7.4 + shift.y, plan.get_center().y), Vector3(plan.get_center().x, 7.4 + shift.y, plan.get_center().y))
+	for q: Array in [] if tiles else [["roof_vent", -25.5, -7.0, 0.0], ["roof_vent", -19.0, 1.5, 20.0], ["roof_vent", -25.0, 6.5, 0.0], ["roof_mast", -18.6, -7.2, 30.0]]:
 		b.piece(q[0], world * LevelBuilder.at(Vector3(q[1], 4.37, q[2]), q[3]), "", true)
-	for q in [[-21.6, -5.6, 90.0], [-20.4, -5.6, 90.0], [-22.0, 6.2, 0.0]]:
+	for q: Array in [] if tiles else [[-21.6, -5.6, 90.0], [-20.4, -5.6, 90.0], [-22.0, 6.2, 0.0]]:
 		b.piece("aircon", world * LevelBuilder.at(Vector3(q[0], 4.82, q[1]), q[2]), "", true)
-	for z in [-2.2, 1.4]:
+	for z: float in [] if tiles else [-2.2, 1.4]:
 		b.piece("duct", world * LevelBuilder.at(Vector3(-22.4, 4.8, z)), "", true)
 	# Inside.
 	for q in [["rack", 0, 0, "W", 0.9, 0.36], ["rack", 0, 0, "W", -0.1, 0.36], ["tool_chest", 0, 4, "W", -0.6, 0.3], ["rack", 0, 3, "W", 0.4, 0.36], ["locker", 0, 1, "W", -0.4, 0.3], ["desk", 2, 0, "N", 0.2, 0.5], ["cement_bag", 0, 4, "W", 0.6, 0.45], ["extinguisher", 2, 1, "E", -1.4, 0.3]]:
@@ -903,6 +932,9 @@ func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO) -> void
 func _arena_yard() -> void:
 	var b := LevelBuilder.new("arena_yard")
 	var r := b.root
+	# A mountain lodge station: dark timber over stone, slate roofs under snow, bare boards inside.
+	b.swap = {"facade": {"paint_grey": "timber_dark", "concrete": "stone_rough"}, "roof_edge": {"concrete": "timber_dark"}, "wall": {"concrete": "planks_raw"}, "column": {"concrete": "timber_dark"}, "ceiling": {"concrete": "planks_raw", "metal_dark": "timber_dark"}, "floor_tile": {"floor": "planks"}}
+	var t := TownBuilder.new(b)
 	r.sky = {"zenith": Color(0.085, 0.14, 0.26), "horizon": Color(0.42, 0.42, 0.47), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.7, "cloud_lit": Color(0.50, 0.46, 0.49), "cloud_dark": Color(0.15, 0.175, 0.235), "cloud_cover": 0.52, "stars": 0.15, "energy": 1.9}
 	_dusk(r)
 	r.sun_angles = Vector3(-14, 118, 0)
@@ -953,13 +985,21 @@ func _arena_yard() -> void:
 			links = flip
 			plan = ["AAA", "BBA", "BBA", "BBA", "AAA"]
 		b.grid(o, plan, {"A": {"roof_snow": true, "walls": ["wall", "wall_plain"]}, "B": {"roof_snow": true, "walls": ["wall_plain", "wall_panel"]}}, links)
-		for t in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
-			b.tube(Vector3(t[0] * s, 3.55, t[1] * s), 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
+		for tt in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
+			b.tube(Vector3(tt[0] * s, 3.55, tt[1] * s), 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
 		_building_outside(b, s)
 		# Yard cover: transformers down the middle, crates in the lanes.
 		put.call("transformer", -6.0, -5.0, 90.0)
-		put.call("transformer", -6.0, 5.5, 90.0)
 		put.call("transformer", -3.0, 21.0, 0.0)
+		for q in [[-6.2, 5.6, 82.0, 3.6, 4], [-10.6, 9.6, 12.0, 3.0, 3], [3.6, 10.4, 70.0, 3.2, 3], [-19.0, -16.4, 6.0, 3.6, 4], [-4.6, -17.6, 40.0, 3.0, 3]]:
+			t.logs(y.call(q[0] * s, q[1] * s) - Vector3.UP * 0.06, q[2] + yaw, q[3], q[4])
+		t.bulbs(Vector3(-15.0 * s, 4.7, -8.0 * s), Vector3(-1.5 * s, 5.4, -13.0 * s), 0.9)
+		t.bulbs(Vector3(-15.0 * s, 4.7, 2.0 * s), Vector3(-1.5 * s, 5.6, 3.0 * s), 0.9)
+		t.bulbs(Vector3(-15.0 * s, 4.7, 8.6 * s), Vector3(-13.0 * s, 6.0, 25.5 * s), 0.7)
+		for z in [-13.0, 3.0]:
+			b.block("bark", LevelBuilder.at(y.call(-1.5 * s, z * s) + Vector3.UP * 2.8), Vector3(0.22, 5.8, 0.22), "metal")
+			b.block("timber_dark+", LevelBuilder.at(y.call(-1.5 * s, z * s) + Vector3.UP * 5.75), Vector3(0.34, 0.14, 0.34))
+		t.banner(Vector3(-15.3 * s, 4.0, -1.9 * s), Vector3(0, 0, -s), 0.9, 2.6, 5 if s > 0 else 4)
 		put.call("snowcat", 7.5, -16.5, 62.0)
 		for c in [[-10.5, -14.0, 8.0], [-9.1, -14.3, -14.0], [-2.0, -11.5, 20.0], [3.4, -21.5, 0.0], [-13.0, 21.0, 30.0], [-22.0, 18.5, 5.0], [-20.6, 18.9, -9.0], [-24.0, -19.0, 12.0], [12.0, -23.0, 40.0], [0.6, 1.6, 45.0], [14.0, -12.5, 5.0]]:
 			put.call("crate", c[0], c[1], c[2])
@@ -981,6 +1021,9 @@ func _arena_yard() -> void:
 			var at: Vector3 = y.call(p[0] * s, p[1] * s) + Vector3.UP * 0.25
 			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z)), at))
 	r.spawn = r.spawns[0]
+	for p in [[0.0, -3.4], [-11.5, 16.6], [11.5, -16.6]]:
+		r.supplies.append(y.call(p[0], p[1]))
+	r.supplies.append_array([Vector3(-22, 0.12, 3), Vector3(22, 0.12, -3)])
 	b.piece("pylon", LevelBuilder.at(y.call(0.0, -46.0) - Vector3.UP * 0.6, 4.0), "", true)
 	b.piece("pylon", LevelBuilder.at(y.call(2.0, 47.0) - Vector3.UP * 0.6, -4.0), "", true)
 	for row in [[15.2, 5.4], [18.6, 4.4], [22.0, 3.5]]:
@@ -988,6 +1031,19 @@ func _arena_yard() -> void:
 			var n := LevelBuilder.at(y.call(0.0, -46.0) - Vector3.UP * 0.6, 4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
 			var m := LevelBuilder.at(y.call(2.0, 47.0) - Vector3.UP * 0.6, -4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
 			b.cable(n, m, 2.5)
+	# The cable car: its line crosses the yard high up, with cabins on the way to the pass.
+	var from := Vector3(-70, 24, 34)
+	var to := Vector3(74, 40, -52)
+	for side in [-0.9, 0.9]:
+		b.cable(from + Vector3(0, 0, side), to + Vector3(0, 0, side), 2.5, 0.05)
+	for k in [[0.30, "paint_red"], [0.53, "paint_yellow"], [0.72, "paint_red"]]:
+		t.cabin(from.lerp(to, k[0]) - Vector3.UP * 10.0 * k[0] * (1.0 - k[0]) + Vector3(0, 0, 0.9), rad_to_deg(atan2(-(to - from).z, (to - from).x)), k[1])
+	# Pines inside the fence give the open ground some shade and cover.
+	var inside := []
+	for q in [[-9.0, 23.0, 0.9], [9.0, -23.0, 0.95], [-31.0, 9.5, 0.8], [31.0, -9.5, 0.8], [-15.5, -20.5, 0.85], [15.5, 20.5, 0.85], [-13.6, 12.6, 0.7], [13.6, -11.0, 0.7], [-1.4, 7.6, 0.8], [1.6, -6.4, 0.75], [-24.5, 24.5, 1.0], [24.5, -24.5, 1.0]]:
+		inside.append(LevelBuilder.at(y.call(q[0], q[1]) - Vector3.UP * 0.12, q[0] * 40.0, q[2]))
+		b.solid(LevelBuilder.at(y.call(q[0], q[1]) + Vector3.UP * 1.6), Vector3(0.4, 3.6, 0.4), "metal")
+	b.scatter("pine_0", inside, 150.0)
 	# Stones and broken ice along the buildings and lanes, too small to trip over.
 	var stones := []
 	for i in 900:
@@ -1051,6 +1107,9 @@ func _arena_lake() -> void:
 	var b := LevelBuilder.new("arena_lake")
 	b.snowy = false
 	b.ground = "terrain_grass"
+	# Boathouses: painted boards over stone, tiled roofs, whitewashed rooms.
+	b.swap = {"facade": {"paint_grey": "wood_blue", "concrete": "stone_rough"}, "roof_edge": {"concrete": "wood_door"}, "wall": {"concrete": "plaster_white"}, "column": {"concrete": "stone_dressed"}, "ceiling": {"concrete": "planks_raw", "metal_dark": "wood_door"}, "floor_tile": {"floor": "tiles_clay"}}
+	b.dado = "wood_blue"
 	var r := b.root
 	_dusk(r)
 	r.sun_angles = Vector3(-30, 118, 0)
@@ -1124,7 +1183,7 @@ func _arena_lake() -> void:
 		b.grid((Vector3(-28, 0.12, -10) if s > 0 else Vector3(16, 0.12, -10)) + shift, plan, {"A": {"walls": ["wall", "wall_plain"]}, "B": {"walls": ["wall_plain", "wall_panel"]}}, links)
 		for t in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
 			b.tube(Vector3(t[0] * s, 3.55, t[1] * s) + shift, 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
-		_building_outside(b, s, shift)
+		_building_outside(b, s, shift, "roof_clay", "wood_blue")
 		var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), shift)
 		for w in [[2, 0, "E"], [2, 3, "E"], [2, 4, "E"], [1, 0, "N"], [1, 4, "S"], [0, 2, "W"]]:
 			var way: Vector3 = LevelBuilder.DIRS[w[2]]
@@ -1146,6 +1205,7 @@ func _arena_lake() -> void:
 			var at: Vector3 = y.call(p[0] * s, p[1]) + Vector3.UP * 0.3
 			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z - 4.0)), at))
 	r.spawn = r.spawns[0]
+	r.supplies = [Vector3(0, 0.62, -6), Vector3(-22, 0.48, 9), Vector3(22, 0.48, 9), y.call(0.0, 18.0)]
 	_lake_plants(b, h, path)
 	r.probes = [AABB(Vector3(-28, 0.3, -4), Vector3(12, 4, 20)), AABB(Vector3(16, 0.3, -4), Vector3(12, 4, 20))]
 	b.finish(get_tree(), AABB(Vector3(-34, -3, -28), Vector3(68, 9, 56)))
@@ -1287,6 +1347,7 @@ func _arena_town() -> void:
 			var at := Vector3(p[0] * s, p[2] + 0.1, p[1])
 			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z)), at))
 	r.spawn = r.spawns[0]
+	r.supplies = [Vector3(0, LOW, 8.8), Vector3(0, HIGH, -13), Vector3(-19, LOW + 3.6, 16.5), Vector3(19, LOW + 3.6, 16.5), Vector3(22.4, HIGH, -13), Vector3(-17, HIGH, -15.5)]
 	b.finish(get_tree(), AABB(Vector3(-33, 0, -28), Vector3(66, 12, 56)))
 
 

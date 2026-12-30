@@ -18,6 +18,9 @@ const GUNS: Array[Dictionary] = [
 	{"id": "sluice", "name": "Sluice Launcher", "kind": "Rocket launcher", "damage": 135.0, "rate": 0.9, "auto": false, "mag": 2, "reload": 2.9, "spread": 0.8, "aim_spread": 0.2, "bloom": 0.0, "rise": 3.0, "near": 1.0, "far": 5.0, "low": 0.25, "zoom": 10.0, "head": 1.0, "speed": 0.88, "best": 16.0, "projectile": true, "velocity": 34.0, "sound": "gun_rocket"},
 	{"id": "pulse", "name": "Arc Lance", "kind": "Energy beam", "damage": 10.0, "rate": 20.0, "auto": true, "mag": 100, "reload": 2.2, "spread": 0.3, "aim_spread": 0.1, "bloom": 0.0, "rise": 0.05, "near": 16.0, "far": 26.0, "low": 0.5, "zoom": 10.0, "head": 1.2, "speed": 0.97, "best": 14.0, "beam": true, "sound": "gun_beam"},
 ]
+## Everyone carries two of these besides the guns. Its number is far from the guns' own, so a gun list never shows it.
+const FRAG_ID := 100
+const FRAG := {"id": "frag", "name": "Grenade", "kind": "Grenade", "damage": 200.0, "rate": 1.0, "auto": false, "mag": 2, "near": 1.6, "far": 7.0, "low": 0.15, "head": 1.0, "projectile": true, "fuse": 2.2, "velocity": 17.0, "sound": "gun_swap"}
 const REACH := 200.0
 ## What every fighter starts with. More than any gun can take in one pull of the trigger, headshots included.
 const HEALTH := 250.0
@@ -31,7 +34,7 @@ static func index_of(id: String) -> int:
 
 
 static func gun(i: int) -> Dictionary:
-	return GUNS[posmod(i, GUNS.size())]
+	return FRAG if i == FRAG_ID else GUNS[posmod(i, GUNS.size())]
 
 
 ## Damage for one pellet or beam tick at a distance.

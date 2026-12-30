@@ -20,6 +20,8 @@ var _held := false
 var _tap := 0.0
 var _climb := 0.0
 var scope_step := 0
+var grenades := 2
+var _throw_wait := 0.0
 var _model: MeshInstance3D
 var _gloves: OwnHands
 var _rng := RandomNumberGenerator.new()
@@ -28,6 +30,7 @@ var _rng := RandomNumberGenerator.new()
 func _ready() -> void:
 	super()
 	add_to_group("fighter")
+	can_slide = true
 	armed = true
 	collision_layer = 2
 	for c in _tool.get_children():
@@ -148,6 +151,7 @@ func rise(at: Vector3, face: float, _gun: int) -> void:
 		ammo[i] = Arsenal.gun(i).mag
 	select(gun)
 	reloading = 0.0
+	grenades = 0 if arena and arena.fixed_gun(uid) >= 0 else int(Arsenal.FRAG.mag)
 	collision_layer = 2
 	controls_on = Game.mode == Game.Mode.PLAYING or Game.mode == Game.Mode.LOADING
 	set_tool_shown(true)
@@ -188,8 +192,27 @@ func fire() -> void:
 	pass
 
 
+## Throws a grenade the way you look, a little upwards.
 func throw_decoy() -> void:
-	pass
+	if dead or arena == null or arena.over or grenades <= 0 or _throw_wait > 0.0:
+		return
+	grenades -= 1
+	_throw_wait = 0.8
+	_next_shot = maxf(_next_shot, 0.45)
+	_kick = 1.2
+	var ahead := -cam.global_basis.z
+	var from := cam.global_position + ahead * 0.35 + cam.global_basis.x * 0.15
+	var speed: Vector3 = ahead * float(Arsenal.FRAG.velocity) + Vector3.UP * 3.2 + Vector3(velocity.x, 0, velocity.z) * 0.5
+	Audio.play("jump", -4.0, 1.5, "Effects")
+	arena.fired(uid, Arsenal.FRAG_ID, from, PackedVector3Array([from + speed]), [])
+
+
+## A medical kit also hands back one grenade.
+func stock_up() -> void:
+	if arena.fixed_gun(uid) < 0:
+		grenades = mini(grenades + 1, int(Arsenal.FRAG.mag))
+	Audio.play("power_up", -10.0, 1.4, "Effects")
+	Events.notice.emit("Medical kit")
 
 
 func _interaction(_delta: float) -> void:
@@ -243,6 +266,7 @@ func _physics_process(delta: float) -> void:
 	super(delta)
 	_next_shot -= delta
 	_draw_time -= delta
+	_throw_wait -= delta
 	bloom = move_toward(bloom, 0.0, delta * 5.5)
 	if dead or arena == null or bot:
 		return

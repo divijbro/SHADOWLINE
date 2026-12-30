@@ -43,12 +43,17 @@ const SURFACES := {
 	"wood_green": ["wood_green", 0.7, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.2],
 	"wood_door": ["wood_door", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.2],
 	"tiles_clay": ["tiles_clay", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.5],
+	"brick_red": ["brick_red", 0.36, Color(0.92, 0.86, 0.82), 1.2, 1.0, 0.0, 0.7],
+	"floor_check": ["floor_check", 0.25, Color(0.86, 0.84, 0.80), 0.8, 0.75, 0.0, 0.7],
+	"timber_dark": ["timber_dark", 0.4, Color(1.0, 0.92, 0.84), 1.2, 1.0, 0.0, 0.3],
+	"planks_raw": ["planks_raw", 0.4, Color(0.82, 0.76, 0.68), 1.0, 1.0, 0.0, 0.5],
+	"roof_slate": ["roof_slate", 0.4, Color(0.9, 0.9, 0.92), 1.2, 1.0, 0.0, 0.4],
 	"cloth_town": ["cloth_town", 1.0, Color(1.0, 1.0, 1.0), 0.8, 1.0, 0.0, 0.15],
 	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
 }
 ## Scanned objects (tools/assets/props.py) use their own picture as it is, unless a tint is given here.
 const SCANNED_TINT := {}
-const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field", "plaster_ochre", "plaster_rose", "plaster_white", "plaster_aqua", "plaster_broken", "stone_rough", "stone_dressed", "cobble", "cobble_fan", "roof_clay", "wood_blue", "wood_green", "wood_door", "tiles_clay", "cloth_town",
+const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field", "floor_check", "planks_raw", "plaster_ochre", "plaster_rose", "plaster_white", "plaster_aqua", "plaster_broken", "cobble", "cobble_fan", "roof_clay", "wood_blue", "wood_green", "wood_door", "tiles_clay", "cloth_town",
 	"ph_street_lamp_01", "ph_street_lamp_02", "ph_wine_barrel_01", "ph_wooden_crate_01", "ph_wooden_crate_02", "ph_planter_box_02", "ph_planter_box_03", "ph_planter_pot_clay", "ph_horse_statue_01", "ph_outdoor_table_chair_set_01_chair", "ph_outdoor_table_chair_set_01_table", "ph_painted_wooden_bench", "ph_wicker_basket_01", "ph_cannon_01", "ph_coffeecart_01_cart", "ph_wooden_table_02", "ph_large_castle_door", "ph_wooden_bucket_01"]
 
 

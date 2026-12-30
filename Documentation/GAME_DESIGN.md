@@ -15,18 +15,26 @@ A quick, readable gunfight where nobody has an advantage they did not earn in th
 ## Guns
 | Gun | Kind | Damage | Shots per second | Magazine | Damage falls off |
 |---|---|---|---|---|---|
-| K7 Sidearm | Pistol | 27 | 5.5 | 14 | 14 to 34 m |
+| K7 Sidearm | Pistol | 32 | 5.5 | 14 | 14 to 34 m |
 | Wasp SMG | Submachine gun | 17 | 14 | 32 | 11 to 28 m |
 | Kestrel Rifle | Assault rifle | 24 | 10 | 30 | 26 to 60 m |
 | Trident Burst | Burst rifle | 28 | 15 | 27 | 32 to 70 m |
-| Breaker 12 | Shotgun | 13 x 9 | 1.25 | 7 | 7 to 20 m |
+| Breaker 12 | Shotgun | 15 x 9 | 1.25 | 7 | 7 to 20 m |
 | Avalanche LMG | Light machine gun | 22 | 11.5 | 80 | 30 to 70 m |
-| Ridgeline DMR | Marksman rifle | 48 | 3.6 | 12 | 50 to 100 m |
-| Longline Sniper | Sniper rifle | 88 | 0.85 | 5 | 120 to 200 m |
-| Sluice Launcher | Rocket launcher | 105 | 0.9 | 2 | 1 to 5 m |
-| Arc Lance | Energy beam | 9 | 20 | 100 | 16 to 26 m |
+| Ridgeline DMR | Marksman rifle | 63 | 3.6 | 12 | 50 to 100 m |
+| Longline Sniper | Sniper rifle | 130 | 0.85 | 5 | 120 to 200 m |
+| Sluice Launcher | Rocket launcher | 135 | 0.9 | 2 | 1 to 5 m |
+| Arc Lance | Energy beam | 10 | 20 | 100 | 16 to 26 m |
+
+Every fighter has 250 health, and no single shot takes all of it. Health grows back after five seconds without being hit.
 
 Headshots do more. Standing still, crouching and aiming tighten the spread, and the crosshair shows the real spread. The launcher's damage falls with distance from the blast and it hurts its owner less than others.
+
+## Grenades, sliding, medical kits and radar
+- Two grenades each life. They go off after 2.2 seconds, do up to 200 damage and fade out by 7 metres. A marker warns of one nearby. In gun game there are none.
+- Crouching during a sprint starts a short slide.
+- A medical kit restores 110 health at once and returns 20 seconds later.
+- The radar shows the map's shape, team mates, and enemies who have just fired.
 
 ## Bots
 Easy, Normal, Hard and Merciless change reaction time, aim error, turning speed and how long they hold the trigger. They see about 150 degrees ahead, pick guns that suit the distance, strafe, keep their gun's preferred range and back off when hurt. They never see through walls.
@@ -34,10 +42,12 @@ Easy, Normal, Hard and Merciless change reaction time, aim error, turning speed 
 ## Maps
 | Map | Character |
 |---|---|
-| Turbine Hall | Indoors. A two-storey hall with a raised deck, ringed by rooms and corridors. Cold light on one side and warm on the other shows which way you face. |
-| Switchyard | Outdoors at dusk. A control building at each end, transformers and crates between them, long views. |
+| Old Town | Sunny streets on two levels, with stairways, arches, houses to fight through, balconies, a market and a harbour. The starting choice. |
+| Turbine Hall | Indoors. A two-storey brick and steel hall with a raised deck, ringed by rooms and corridors. Tall windows let the sun in. |
+| Switchyard | A mountain lodge in the snow. A timber building at each end, transformers, log piles and pines between them, long views. |
+| Stillwater | A green valley. Two boathouses, a lake to wade through and a bridge across it. |
 
-Both are symmetrical, so neither team gets the better half.
+Each map gives both teams the same chances.
 
 ## Controls
 | Action | Keyboard and mouse | Controller | Touch |
@@ -51,6 +61,8 @@ Both are symmetrical, so neither team gets the better half.
 | Reload | R, or E | X | Circular arrow button |
 | Jump | Space | A | Up arrow button |
 | Crouch | C | B | Down arrow button |
+| Slide | C while sprinting | B while sprinting | Down arrow button while sprinting |
+| Throw a grenade | G | LB | Grenade button |
 | Sprint | Shift | L3 | Push the stick past its rim |
 | Scoreboard | Tab | View | Shown while you are down |
 | Torch | T | Y | |

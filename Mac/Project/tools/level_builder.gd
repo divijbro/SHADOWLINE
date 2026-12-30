@@ -12,6 +12,10 @@ const FACING := {"N": 0.0, "S": 180.0, "E": -90.0, "W": 90.0}
 var snowy := true
 ## Size of the squares static geometry is merged into. Bigger ones cost fewer draws and hide less.
 var chunk := 12.0
+## Other surfaces for kit pieces on this map: start of the piece's name -> {kit surface: surface used here}.
+var swap := {}
+## Painted lower part of the walls built by grid(), if any.
+var dado := ""
 var ground := "terrain"
 var id: String
 var root: Level
@@ -52,6 +56,10 @@ func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, s
 	if not _chunks.has(key):
 		_chunks[key] = {}
 	var offsets := {}
+	var change := {}
+	for k in swap:
+		if model.begins_with(k):
+			change = swap[k]
 	for part in Kit.manifest()[model].parts:
 		var off: Vector3 = Vector3(part.pos[0], part.pos[1], part.pos[2]) + offsets.get(part.parent, Vector3.ZERO)
 		offsets[part.name] = off
@@ -60,7 +68,7 @@ func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, s
 		var mesh: ArrayMesh = load(part.mesh)
 		var pxf := xf * Transform3D(Basis.IDENTITY, off)
 		for s in mesh.get_surface_count():
-			var mk: String = part.mats[s] + ("+" if outdoor else "")
+			var mk: String = change.get(part.mats[s], part.mats[s]) + ("+" if outdoor else "")
 			if not _chunks[key].has(mk):
 				var st := SurfaceTool.new()
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
@@ -241,6 +249,10 @@ func grid(origin: Vector3, rows: Array, zones: Dictionary, links: Dictionary) ->
 					var xf := at(p, FACING[side])
 					piece(kind, xf, "", false)
 					_wall_collision(kind, xf)
+					if dado and t == 0 and kind in ["wall", "wall_plain"]:
+						for f in [[0.02, 1.3, 0.05], [0.05, 0.10, 1.32], [0.05, 0.16, 0.08]]:
+							for depth in [f[0] - 0.02, -0.30 - f[0] + 0.02]:
+								block(dado if f[1] > 1.0 else "metal_dark", xf * Transform3D(Basis.IDENTITY, Vector3(0, f[2] + f[1] * 0.5, depth)), Vector3(4.0, f[1], f[0] * 2.0))
 					if kind in ["wall", "wall_plain", "wall_panel"]:
 						var a := xf * Vector3(-2, 0, -0.15)
 						var b := xf * Vector3(2, 0, -0.15)

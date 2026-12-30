@@ -36,6 +36,7 @@ func bind(p: Player) -> void:
 			if to:
 				b.action = to[0]
 				b.icon = to[1]
+		_layout.buttons.append({"action": "decoy", "x": 0.72, "y": 0.74, "r": 34, "icon": "decoy"})
 
 
 func release_all() -> void:

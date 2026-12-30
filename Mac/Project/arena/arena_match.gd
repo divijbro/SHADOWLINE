@@ -48,6 +48,11 @@ var points: Array = [0, 0]
 var _held_for: Array = [0.0, 0.0]
 var _tell := 0.0
 var _rings: Array[ZoneRing] = []
+var supplies: Array[Supply] = []
+var _supply_due: Array[float] = []  # host only: seconds until each comes back
+var heard: Dictionary = {}  # uid -> when they last fired, for the radar
+var _run := 0  # takedowns in quick succession
+var _run_at := -99.0
 var _next := 1
 var _due: Dictionary = {}  # uid -> seconds until respawn
 var _calm: Dictionary = {}  # uid -> seconds since last hurt
@@ -98,6 +103,12 @@ func begin(level: Level, c: Dictionary) -> void:
 			ring.position = zones[i]
 			level.add_child(ring)
 			_rings.append(ring)
+	for p in level.supplies:
+		var s := Supply.new()
+		s.position = p
+		level.add_child(s)
+		supplies.append(s)
+		_supply_due.append(0.0)
 	if Net.is_host():
 		me = _enlist(Net.player_name(), 1, false, Profile.look())
 		for i in config.fighters - 1:
@@ -390,7 +401,7 @@ func did_win() -> bool:
 ## Hits claimed by a client. The host checks who, whom, how much and how often before believing them.
 func on_hits(peer: int, gun: int, list: Array) -> void:
 	var by := uid_of(peer)
-	if by == 0 or not units.has(by) or gun < 0 or gun >= Arsenal.GUNS.size() or list.size() > 12:
+	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun != Arsenal.FRAG_ID) or list.size() > 12:
 		return
 	# In a gun game only the gun in hand counts, or the one before it for shots already on their way.
 	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)]):
@@ -450,6 +461,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])
 			if d.by == me and d.uid != me:
+				_streak()
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				_earn(pay)
 				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
@@ -457,6 +469,13 @@ func on_event(kind: String, d: Dictionary) -> void:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
 		"zones":
 			_follow_zones(d)
+		"supply":
+			if d.i >= 0 and d.i < supplies.size():
+				supplies[d.i].visible = d.uid == 0
+				if d.uid == me and _level.player:
+					_level.player.stock_up()
+				if d.uid:
+					Audio.play_at("pickup", supplies[d.i].global_position, -4.0)
 		"chat":
 			if roster.has(d.uid):
 				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
@@ -468,6 +487,42 @@ func on_event(kind: String, d: Dictionary) -> void:
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()
+
+
+## Calls out takedowns that follow each other within four seconds.
+func _streak() -> void:
+	var now := Time.get_ticks_msec() * 0.001
+	_run = _run + 1 if now - _run_at < 4.0 else 1
+	_run_at = now
+	if _run > 1:
+		Events.streak.emit(["Double", "Triple", "Quadruple", "Unstoppable"][mini(_run - 2, 3)])
+
+
+## Host only: hands out medical kits to anyone hurt who walks over one.
+func _run_supplies(delta: float) -> void:
+	for i in supplies.size():
+		if _supply_due[i] > 0.0:
+			_supply_due[i] -= delta
+			if _supply_due[i] <= 0.0:
+				Net.event.rpc("supply", {"i": i, "uid": 0})
+			continue
+		for uid in health:
+			if units.has(uid) and health[uid] < Arsenal.HEALTH * 0.96 and supplies[i].near(units[uid]):
+				health[uid] = minf(health[uid] + Supply.HEAL, Arsenal.HEALTH)
+				units[uid].health = health[uid]
+				_supply_due[i] = Supply.AGAIN
+				Net.event.rpc("supply", {"i": i, "uid": uid})
+				break
+
+
+## The closest medical kit still there, or Vector3.INF.
+func near_supply(p: Vector3, within := 40.0) -> Vector3:
+	var best := Vector3.INF
+	for s in supplies:
+		if s.visible and s.global_position.distance_to(p) < within:
+			within = s.global_position.distance_to(p)
+			best = s.global_position
+	return best
 
 
 ## The state of the zones as the host sees it.
@@ -586,7 +641,11 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 	var g := Arsenal.gun(gun)
 	var u: Node3D = units[uid]
 	var start: Vector3 = u.muzzle()
-	if g.get("projectile", false):
+	heard[uid] = Time.get_ticks_msec() * 0.001
+	if g.has("fuse"):
+		if ends:
+			Grenade.throw(self, uid, from, ends[0] - from)
+	elif g.get("projectile", false):
 		if ends:
 			Rocket.launch(self, uid, gun, from, (ends[0] - from).normalized(), start)
 	else:
@@ -596,7 +655,8 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 				if start.y > _level.water_y and e.y < _level.water_y:
 					_level.living.ring(start.lerp(e, (start.y - _level.water_y) / (start.y - e.y)), 0.9)
 	if uid != me:
-		u.body.shot()
+		if not g.has("fuse"):
+			u.body.shot()
 		Audio.play_at(g.sound, start, -3.0 if not g.get("beam", false) else -9.0, randf_range(0.96, 1.04))
 
 
@@ -610,6 +670,7 @@ func _physics_process(delta: float) -> void:
 		if time_left <= 0.0:
 			_check_end()
 			return
+		_run_supplies(delta)
 		if zones:
 			_run_zones(delta)
 			if over:

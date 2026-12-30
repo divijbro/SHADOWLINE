@@ -9,6 +9,8 @@ const UP := Vector3.UP
 
 var b: LevelBuilder
 var rng: RandomNumberGenerator
+## What roofs are covered with. A "+" at the end puts snow on it.
+var tiles := "roof_clay"
 
 
 func _init(builder: LevelBuilder) -> void:
@@ -246,10 +248,10 @@ func roof(r: Rect2, y: float, pitch := 0.42, ridge := "", gable_mat := "plaster_
 		var out := u.cross(UP)
 		var v := (UP * pitch - out).normalized()
 		var pts := PackedVector3Array([s[0], s[1], s[3]] if s[1] == s[2] else [s[0], s[1], s[2], s[3]])
-		b._add_poly("roof_clay", pts, u, v)
+		b._add_poly(tiles, pts, u, v)
 		var l: float = s[0].distance_to(s[3])
 		# The edge of the tiles, and boards under the eaves.
-		b.face("roof_clay", s[0] - UP * 0.11, u * l, UP * 0.11)
+		b.face(tiles, s[0] - UP * 0.11, u * l, UP * 0.11)
 		b.face("wood_door", s[0] - UP * 0.11 - out * over, u * l, out * over)
 	if a.distance_to(c) > 0.2:
 		_ridge(a, c)
@@ -279,7 +281,7 @@ func _ridge(p: Vector3, q: Vector3, r := 0.13) -> void:
 		var a := PI - PI * k / 3.0
 		var o := p + x * cos(a) * r + y * sin(a) * r * 0.9 - (y * r * 0.3 if k == 3 else Vector3.ZERO)
 		var across := (o - last)
-		b._add_poly("roof_clay", PackedVector3Array([last, last + l, o + l, o]), across.normalized(), z)
+		b._add_poly(tiles, PackedVector3Array([last, last + l, o + l, o]), across.normalized(), z)
 		last = o
 
 
@@ -287,7 +289,7 @@ func chimney(p: Vector3, h := 1.5) -> void:
 	b.block("plaster_white", Transform3D(Basis.IDENTITY, p + UP * h * 0.5), Vector3(0.62, h, 0.52), "", "y")
 	b.block("stone_dressed", Transform3D(Basis.IDENTITY, p + UP * h), Vector3(0.78, 0.10, 0.68))
 	for s in [-0.16, 0.16]:
-		b.block("roof_clay", Transform3D(Basis.IDENTITY, p + Vector3(s, h + 0.2, 0)), Vector3(0.2, 0.34, 0.2), "", "y")
+		b.block(tiles, Transform3D(Basis.IDENTITY, p + Vector3(s, h + 0.2, 0)), Vector3(0.2, 0.34, 0.2), "", "y")
 
 
 # --- whole houses --------------------------------------------------------------------------
@@ -523,3 +525,60 @@ func boat(xf: Transform3D, paint: String) -> void:
 	b._add_poly(paint, PackedVector3Array([xf * (e[2] * Vector3(-1, 1, 1)), xf * e[2], xf * e[1], xf * e[0], xf * (e[1] * Vector3(-1, 1, 1))]), xf.basis.x, xf.basis.y)
 	for z in [-0.9, 0.5, 1.7]:
 		b.block("planks", xf * Transform3D(Basis.IDENTITY, Vector3(0, 0.45, z)), Vector3(1.5, 0.05, 0.3))
+
+
+## Cut logs stacked in a triangle, lying along local X.
+func logs(p: Vector3, yaw: float, l := 3.4, rows := 3) -> void:
+	var xf := LevelBuilder.at(p, yaw)
+	var r := 0.24
+	for row in rows:
+		for i in rows - row:
+			var c := Vector3(0, r + row * r * 1.72, (i - (rows - row - 1) * 0.5) * r * 2.04)
+			var wide := l * rng.randf_range(0.94, 1.04)
+			var turn := rng.randf() * TAU
+			var last := []
+			for k in 9:
+				var a := turn + k * TAU / 8.0
+				last.append(Vector3(0, sin(a), cos(a)) * r)
+			for k in 8:
+				var q: Vector3 = last[k]
+				var w: Vector3 = last[k + 1]
+				var across := (xf.basis * (w - q)).normalized()
+				b._add_poly("bark+" if b.snowy else "bark", PackedVector3Array([xf * (c + q - Vector3(wide * 0.5, 0, 0)), xf * (c + w - Vector3(wide * 0.5, 0, 0)), xf * (c + w + Vector3(wide * 0.5, 0, 0)), xf * (c + q + Vector3(wide * 0.5, 0, 0))]), across, xf.basis.x if across.cross(xf.basis.x).dot(xf.basis * (q + w)) > 0.0 else -xf.basis.x)
+			for s in [-1.0, 1.0]:
+				b._add_poly("planks_raw", PackedVector3Array(last.slice(0, 8).map(func(q): return xf * (c + q + Vector3(s * wide * 0.5, 0, 0)))), xf.basis.z * -s, UP)
+	b.solid(xf * Transform3D(Basis.IDENTITY, UP * (r + (rows - 1) * r * 0.86)), Vector3(l, r * 2 + (rows - 1) * r * 1.72, rows * r * 1.7), "metal")
+
+
+## Warm bulbs on a line.
+func bulbs(p: Vector3, q: Vector3, sag := 0.6) -> void:
+	b.cable(p, q, sag, 0.014)
+	var n := int(p.distance_to(q) / 0.9)
+	for i in range(1, n):
+		var t := float(i) / n
+		var at := p.lerp(q, t) - UP * (sag * 4.0 * t * (1.0 - t) + 0.10)
+		b.ball("glow_lamp", at, 0.055)
+		b.block("metal_dark", Transform3D(Basis.IDENTITY, at + UP * 0.07), Vector3(0.03, 0.07, 0.03), "", "yY")
+
+
+## A cable car cabin hanging under p.
+func cabin(p: Vector3, yaw: float, paint := "paint_red") -> void:
+	var xf := LevelBuilder.at(p, yaw)
+	var put := func(mat: String, c: Vector3, s: Vector3): b.block(mat, xf * Transform3D(Basis.IDENTITY, c), s)
+	put.call("metal_dark", Vector3(0, -0.9, 0), Vector3(0.12, 1.9, 0.12))
+	put.call("metal_dark", Vector3(0, 0.05, 0), Vector3(1.6, 0.22, 0.2))
+	put.call(paint, Vector3(0, -1.95, 0), Vector3(3.0, 0.22, 2.1))
+	put.call(paint, Vector3(0, -3.85, 0), Vector3(3.0, 0.95, 2.1))
+	put.call("paint_white", Vector3(0, -3.3, 0), Vector3(3.04, 0.10, 2.14))
+	put.call("glass_dark", Vector3(0, -2.7, 0), Vector3(2.9, 1.3, 2.0))
+	for x in [-1.45, 0.0, 1.45]:
+		for z in [-1.0, 1.0]:
+			put.call(paint, Vector3(x, -2.7, z), Vector3(0.12, 1.35, 0.1))
+
+
+## A long flag hanging down a wall or from a beam, seen from both sides. band as in the cloth picture.
+func banner(top: Vector3, u: Vector3, w: float, h: float, band: int) -> void:
+	var uv := Rect2(0.1, band / 8.0 + 0.008, 0.4, 0.108)
+	b.face("cloth_town", top - u * w * 0.5 - UP * h, u * w, UP * h, uv)
+	b.face("cloth_town", top + u * w * 0.5 - UP * h, -u * w, UP * h, uv)
+	b.block("metal_dark", Transform3D(Basis(u, UP, u.cross(UP)), top), Vector3(w + 0.2, 0.06, 0.06))

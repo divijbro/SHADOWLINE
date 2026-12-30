@@ -7,12 +7,20 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - The locker: ten uniforms and eight gun finishes, tried on by a turning soldier before buying, and seen by everyone in the match. They change looks only. Coins are kept on the device
 - Soldiers wear the natural colours of their photographed uniforms. Teams are told apart by bands on the arms and helmet, on every uniform
 - Headshots say so on screen, have their own sound, and count only when the shot passes through the head. Shots at a crouching fighter's head used to pass over; they now land
-- Ten guns, all owned by everyone, with their own models, sounds, recoil and range
+- Ten guns, all owned by everyone, with their own detailed models, sounds, recoil and range
 - Gun game: each takedown hands you the next gun, and the first through all ten wins
 - Zones: two teams fight over three places on every map, and holding them scores
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join
-- Three maps built for matches: Turbine Hall, Switchyard and Stillwater
+- Four maps built for matches: Old Town, Turbine Hall, Switchyard and Stillwater
+- Old Town: sunny streets on two levels, with stairways, arches, houses you can enter, balconies, a market, a fountain square and a harbour
+- Turbine Hall is now brick and steel with tall windows. Switchyard is a mountain lodge with log piles, snowy pines and a cable car. Stillwater has blue boathouses with clay roofs
+- Fighters have 250 health, and no gun takes all of it in one shot. Your own health is a large bar with a number. An enemy you hit shows a health bar, and each hit shows its damage
+- Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
+- Sliding: press crouch while sprinting
+- Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them
+- A radar with the map's shape, your team, and enemies who fire. It can be turned off
+- Call-outs for quick takedowns in a row
 - **A living world**:
   - Stillwater, a green valley with a lake you can wade in, a bridge, two pump houses, trees, ferns, grass, flags and birds
   - Day and night: a moving sun with long shadows at dawn and dusk, a moon, stars, and lamps that come on at dusk. The host picks the starting time and how fast it passes, or stops the clock

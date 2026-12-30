@@ -29,7 +29,8 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
 - Team deathmatch, free for all, gun game and zones, for up to 12 fighters
 - Bots at four skill levels, which fill every empty place
-- Three maps: Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
+- Four maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
+- 250 health with a clear bar, medical kits, grenades, sliding and a radar
 - Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
 - Matches shared between Mac, iPad, Windows and Android, on one network or by address
 - Keyboard and mouse, controller or touch

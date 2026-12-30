@@ -781,6 +781,54 @@ func test_gun_game() -> void:
 	check(m.over and m.did_win() and m.roster[m.me].step == 10, "finishing the last gun wins")
 
 
+func test_supplies_and_grenades() -> void:
+	for map in ArenaMatch.MAPS:
+		await Game.start_match({"map": map, "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
+		var l := Game.level
+		check(l.supplies.size() >= 4 and l.arena.supplies.size() == l.supplies.size(), "%s has medical kits" % map)
+		var nav := l.get_world_3d().navigation_map
+		for f in 5:
+			await get_tree().physics_frame
+		for at in l.supplies:
+			var near := NavigationServer3D.map_get_closest_point(nav, at)
+			check(near.distance_to(at) < 0.8, "%s: a medical kit can be reached at %s (off by %.2f m)" % [map, at, near.distance_to(at)])
+		check(Radar.ground(l) != null, "%s has a radar picture" % map)
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	for u in m.units.values():
+		u.stand_by()
+	m.set_physics_process(false)
+	m.health[m.me] = 60.0
+	p.grenades = 0
+	p.global_position = m.supplies[0].global_position
+	m._run_supplies(0.02)
+	equal(m.health[m.me], 60.0 + Supply.HEAL, "a medical kit heals")
+	equal(p.grenades, 1, "and hands back a grenade")
+	check(not m.supplies[0].visible, "then it is gone")
+	m._run_supplies(0.02)
+	equal(m.health[m.me], 60.0 + Supply.HEAL, "for everyone")
+	m._run_supplies(Supply.AGAIN)
+	check(m.supplies[0].visible, "until it comes back")
+	m.health[m.me] = Arsenal.HEALTH
+	m._run_supplies(0.02)
+	check(m.supplies[0].visible, "healthy fighters leave it alone")
+	check(Arsenal.FRAG.damage < Arsenal.HEALTH, "one grenade cannot take full health")
+	p.grenades = 2
+	p.controls_on = true
+	p.throw_decoy()
+	var flying := get_tree().get_nodes_in_group("grenade")
+	check(p.grenades == 1 and flying.size() == 1, "a grenade is thrown")
+	p.throw_decoy()
+	equal(p.grenades, 1, "not two at once")
+	var from: Vector3 = flying[0].global_position
+	for f in 60:
+		await get_tree().physics_frame
+	check(is_instance_valid(flying[0]) and flying[0].global_position.distance_to(from) > 2.0, "it flies")
+	for f in 90:
+		await get_tree().physics_frame
+	check(get_tree().get_nodes_in_group("grenade").is_empty(), "and goes off")
+
+
 func test_zones() -> void:
 	for map in ArenaMatch.MAPS:
 		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()

@@ -17,6 +17,8 @@ var driven := false
 var skill := 1
 var dead := true
 var health := Arsenal.HEALTH
+var _nades := 2
+var _nade_wait := 2.0
 var yaw := 0.0
 var pitch := 0.0
 var gun := 2
@@ -123,6 +125,7 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 	reset_physics_interpolation()
 	if with_gun >= 0:
 		_carry(with_gun)
+	_nades = 2
 	if driven:
 		_foe = 0
 		_unseen = 99.0
@@ -232,6 +235,8 @@ func _drive(delta: float) -> void:
 	_seen = _seen + delta if visible_now else 0.0
 	_aim(delta, s, foe if visible_now else null)
 	_shoot(delta, s, foe if visible_now else null)
+	if foe == null or not visible_now:
+		_throw(delta)
 	_walk(delta, s, foe if visible_now else null)
 
 
@@ -291,6 +296,25 @@ func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
 		want_yaw = atan2(-velocity.x, -velocity.z) + sin(Time.get_ticks_msec() * 0.0011 + uid) * 0.5
 	yaw = rotate_toward(yaw, want_yaw, float(s.turn) * delta)
 	pitch = lerpf(pitch, want_pitch, 1.0 - exp(-float(s.turn) * 1.5 * delta))
+
+
+## Throws a grenade at the place an enemy was last seen, over whatever they hid behind.
+func _throw(delta: float) -> void:
+	_nade_wait -= delta
+	if _nades <= 0 or _nade_wait > 0.0 or _unseen < 0.7 or _unseen > 3.0 or arena.fixed_gun(uid) >= 0:
+		return
+	_nade_wait = _rng.randf_range(1.0, 3.0)
+	var to := _last_seen + Vector3(_rng.randfn(), 0, _rng.randfn()) * 1.2 - eye_point()
+	var d := Vector2(to.x, to.z).length()
+	if d < 7.0 or d > 24.0 or _rng.randf() > [0.15, 0.3, 0.45, 0.6][skill]:
+		return
+	var lift := deg_to_rad(38.0)
+	var drop := maxf(d * tan(lift) - to.y, 1.0)
+	var v := sqrt(Grenade.GRAVITY * d * d / (2.0 * cos(lift) * cos(lift) * drop))
+	var flat := Vector3(to.x, 0, to.z).normalized()
+	_nades -= 1
+	_cool = 0.6
+	arena.fired(uid, Arsenal.FRAG_ID, eye_point() + flat * 0.4, PackedVector3Array([eye_point() + flat * 0.4 + (flat * cos(lift) + Vector3.UP * sin(lift)) * v]), [])
 
 
 func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
@@ -375,6 +399,10 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			_goal = _last_seen
 		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < 2.0:
 			_goal = _wander()
+		if health < Arsenal.HEALTH * 0.45 and (foe == null or health < Arsenal.HEALTH * 0.2):
+			var kit := arena.near_supply(global_position, 30.0)
+			if kit != Vector3.INF:
+				_goal = kit
 		_agent.target_position = _goal
 	if not _agent.is_navigation_finished():
 		want = _agent.get_next_path_position() - global_position
