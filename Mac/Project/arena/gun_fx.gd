@@ -5,6 +5,8 @@ extends Node3D
 ## A blast went off: how hard the camera should shake, 0 to 1.
 signal felt(amount: float)
 
+## Soft ground and wood throw dust of their own colour, and no sparks.
+const DUST := {"snow": Color(0.75, 0.85, 1.0), "wood": Color(0.52, 0.42, 0.30), "grass": Color(0.30, 0.25, 0.18)}
 const TRACERS := 40
 const MARKS := 60
 const PUFFS := 64
@@ -124,8 +126,9 @@ func _impact(from: Vector3, at: Vector3, beam: bool) -> void:
 	m.visible = true
 	var cam := get_viewport().get_camera_3d()
 	if cam and cam.global_position.distance_to(at) < 26.0:
-		puff(hit.position + n * 0.07, 0.22, Color(0.75, 0.85, 1.0) if str(hit.collider.get_meta("surface", "")) == "snow" else Color(0.42, 0.40, 0.37))
-		if randf() < (0.2 if beam else 0.35):
+		var on := str(hit.collider.get_meta("surface", ""))
+		puff(hit.position + n * 0.07, 0.22, DUST.get(on, Color(0.42, 0.40, 0.37)))
+		if (beam or on not in DUST) and randf() < (0.2 if beam else 0.35):
 			Effects.sparks(self, hit.position, 5, Color(0.5, 0.85, 1.0) if beam else Color(1.0, 0.7, 0.35))
 
 

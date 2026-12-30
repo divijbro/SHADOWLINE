@@ -1373,6 +1373,21 @@ func test_awards() -> void:
 	equal(Awards.checked(null, {}), {}, "an older host sends none")
 
 
+func test_every_ground_has_steps() -> void:
+	var seen := {}
+	for map in ArenaMatch.MAPS:
+		var level: Node = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()
+		for b: StaticBody3D in level.find_children("*", "StaticBody3D", true, false):
+			seen[str(b.get_meta("surface", "concrete"))] = true
+		if map == "arena_lake":
+			check(level.find_children("Static_snow", "StaticBody3D", true, false).is_empty(), "no snow on the summer map")
+		level.free()
+	for s in seen:
+		for i in 4:
+			check(Audio.stream("step_%s_%d" % [s, i]) != null, "steps on %s can be heard" % s)
+	check(seen.has("wood") and seen.has("grass"), "boards and grass sound like themselves")
+
+
 func test_close_strike() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
 	var m := Game.level.arena

@@ -62,6 +62,12 @@ def footsteps():
         save(f"step_metal_{i}", noise(n, 320 + i, 200, 5000) * (heel + toe * .5) + ring * .22 * env(x, .001, .12), .6, .05)
         crunch = np.random.default_rng(330 + i).random(n) ** 14
         save(f"step_snow_{i}", noise(n, 340 + i, 500, 5200) * crunch * (env(x, .03, .07) + env(np.maximum(x - .1, 0), .02, .06) * (x > .1)) * 5 + noise(n, 350 + i, 120, 900) * env(x, .02, .06) * .4, .5, .05)
+        # Boards over a hollow: a low knock with two short overtones, and the rub of the sole.
+        knock = sum(np.sin(x * 2 * np.pi * f * (1 + i * .035)) * np.exp(-x * d) * g for f, d, g in ((128, 26, 1.0), (241, 38, .55), (415, 60, .28)))
+        save(f"step_wood_{i}", knock * env(x, .002, .06) + noise(n, 370 + i, 150, 1900) * (heel * .7 + toe * .45), .6, .05)
+        # Grass: soft and dull, with blades brushing past.
+        blades = np.random.default_rng(380 + i).random(n) ** 5
+        save(f"step_grass_{i}", noise(n, 385 + i, 700, 3200) * blades * env(x, .05, .07) * 1.1 + noise(n, 390 + i, 60, 500) * env(x, .012, .045) * .9, .42, .05)
         save(f"step_water_{i}", noise(n, 360 + i, 300, 3200) * env(x, .02, .08) + np.sin(2 * np.pi * (500 * x + 900 * x * x * (1 + i * .2))) * env(x, .03, .04) * .25, .55, .05)
 
 

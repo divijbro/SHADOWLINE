@@ -507,7 +507,7 @@ func terrain(rect: Rect2, cell: float, height: Callable, path: Callable, collide
 				var s := ConcavePolygonShape3D.new()
 				s.set_faces(faces)
 				c.shape = _save_res(s, "ground_%d_%d" % [tx, tz])
-				body("snow").add_child(c)
+				body("snow" if snowy else "grass").add_child(c)
 
 
 ## A sheet of water over `height`. Colour holds the depth as a share of four metres; dry squares are left out.

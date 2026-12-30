@@ -1047,7 +1047,7 @@ func _arena_yard() -> void:
 				flip["%d,%d,%s" % [2 - int(a[0]), 4 - int(a[1]), {"N": "S", "S": "N", "E": "W", "W": "E"}[a[2]]]] = links[k]
 			links = flip
 			plan = ["AAA", "BBA", "BBA", "BBA", "AAA"]
-		b.grid(o, plan, {"A": {"roof_snow": true, "walls": ["wall", "wall_plain"]}, "B": {"roof_snow": true, "walls": ["wall_plain", "wall_panel"]}}, links)
+		b.grid(o, plan, {"A": {"roof_snow": true, "surface": "wood", "walls": ["wall", "wall_plain"]}, "B": {"roof_snow": true, "surface": "wood", "walls": ["wall_plain", "wall_panel"]}}, links)
 		for tt in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
 			b.tube(Vector3(tt[0] * s, 3.55, tt[1] * s), 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
 		_building_outside(b, s)
@@ -1217,21 +1217,21 @@ func _arena_lake() -> void:
 		b.solid(LevelBuilder.at(Vector3(s * 34.2, 8, 0)), Vector3(0.5, 24, 60), "metal")
 	# A bridge over the bay, and a landing stage on each bank.
 	for i in 7:
-		b.piece("bridge", LevelBuilder.at(Vector3(-12.0 + i * 4.0, 0.62, -6.0)), "", false, "metal")
-	b.solid(LevelBuilder.at(Vector3(0, 0.52, -6.0)), Vector3(28.0, 0.2, 2.4), "metal")
+		b.piece("bridge", LevelBuilder.at(Vector3(-12.0 + i * 4.0, 0.62, -6.0)), "", false, "wood")
+	b.solid(LevelBuilder.at(Vector3(0, 0.52, -6.0)), Vector3(28.0, 0.2, 2.4), "wood")
 	for s in [-1.0, 1.0]:
-		b.solid(LevelBuilder.at(Vector3(0, 1.12, -6.0 + s * 1.15)), Vector3(28.0, 1.0, 0.10), "metal")
+		b.solid(LevelBuilder.at(Vector3(0, 1.12, -6.0 + s * 1.15)), Vector3(28.0, 1.0, 0.10), "wood")
 		# Ramps on to it from the banks.
 		var c := CollisionShape3D.new()
 		var cv := ConvexPolygonShape3D.new()
 		cv.points = PackedVector3Array([Vector3(s * 14, 0.62, -7.2), Vector3(s * 14, 0.62, -4.8), Vector3(s * 17.4, 0.0, -7.2), Vector3(s * 17.4, 0.0, -4.8), Vector3(s * 14, -0.6, -7.2), Vector3(s * 14, -0.6, -4.8), Vector3(s * 17.4, -0.6, -7.2), Vector3(s * 17.4, -0.6, -4.8)])
 		c.shape = cv
-		b.body("metal").add_child(c)
-		b.piece("dock", Transform3D(Basis(Vector3.BACK, atan2(-0.62 * s, 3.4)), Vector3(s * 15.75, 0.30, -6.0)), "", false, "metal")
+		b.body("wood").add_child(c)
+		b.piece("dock", Transform3D(Basis(Vector3.BACK, atan2(-0.62 * s, 3.4)), Vector3(s * 15.75, 0.30, -6.0)), "", false, "wood")
 		for i in 3:
 			var end := LevelBuilder.at(Vector3(s * 23.0, 0.34, -15.0 - i * 4.0), 90.0)
-			b.piece("dock", end, "", false, "metal")
-			b.solid(end * Transform3D(Basis.IDENTITY, Vector3(0, -0.1, 0)), Vector3(4.0, 0.2, 2.4), "metal")
+			b.piece("dock", end, "", false, "wood")
+			b.solid(end * Transform3D(Basis.IDENTITY, Vector3(0, -0.1, 0)), Vector3(4.0, 0.2, 2.4), "wood")
 	for s in [1.0, -1.0]:
 		var yaw := 0.0 if s > 0 else 180.0
 		var shift := Vector3(0, 0.36, 6.0)

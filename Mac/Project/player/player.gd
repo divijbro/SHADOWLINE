@@ -414,7 +414,7 @@ func _footsteps(delta: float) -> void:
 	_step_at = 0.0
 	var surface := surface_below()
 	var loud := 2.0 if crouched else 11.0 if state == State.SPRINT else 5.5
-	loud *= {"metal": 1.35, "water": 1.5, "snow": 0.75}.get(surface, 1.0)
+	loud *= {"metal": 1.35, "water": 1.5, "snow": 0.75, "wood": 1.1, "grass": 0.8}.get(surface, 1.0)
 	loud *= 1.0 - 0.25 * SaveGame.level("soft")
 	Audio.step(surface, global_position, -18.0 if crouched else -5.0 if state == State.SPRINT else -10.0)
 	make_noise(loud)
