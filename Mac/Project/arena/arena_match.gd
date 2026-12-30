@@ -5,7 +5,19 @@ extends Node
 
 signal feed(killer: String, victim: String, gun: int, head: bool, colors: Array)
 
-const MODES := {"teams": "Team deathmatch", "solo": "Free for all"}
+const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones"}
+const HINTS := {
+	"teams": "Two teams. Every takedown is a point.",
+	"solo": "Everyone for themselves. Every takedown is a point.",
+	"guns": "Everyone starts with the same gun. Each takedown hands you the next, and finishing all ten wins.",
+	"zones": "Two teams, three zones. Stand in one to take it. Every zone you hold scores a point each five seconds.",
+}
+## The order guns come in during a gun game: forgiving ones first, demanding ones last.
+const LADDER: Array[String] = ["kestrel", "wasp", "avalanche", "breaker", "trident", "pulse", "sluice", "ridgeline", "longline", "k7"]
+const ZONE_REACH := 5.0  # metres from the middle
+const ZONE_TAKE := 4.0  # seconds for one fighter to take an empty zone
+const ZONE_PAY := 5.0  # seconds of holding a zone for one point
+const NOBODY := -1
 const MAPS := {
 	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers"},
 	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines"},
@@ -28,6 +40,13 @@ var winner := ""
 var me := 0
 var earned := 0  # coins this device's player made in this match
 var fx: GunFx
+var zones: Array[Vector3] = []
+var owners: Array = []  # per zone: NOBODY, 0 or 1
+var grip: Array = []  # per zone: -1 is fully team 0, 1 is fully team 1
+var points: Array = [0, 0]
+var _held_for: Array = [0.0, 0.0]
+var _tell := 0.0
+var _rings: Array[ZoneRing] = []
 var _next := 1
 var _due: Dictionary = {}  # uid -> seconds until respawn
 var _calm: Dictionary = {}  # uid -> seconds since last hurt
@@ -48,8 +67,19 @@ static func checked(c: Dictionary) -> Dictionary:
 	out.goal = clampi(int(c.get("goal", 40)), 5, 200)
 	out.minutes = clampi(int(c.get("minutes", 8)), 1, 30)
 	out.skill = clampi(int(c.get("skill", 1)), 0, SKILLS.size() - 1)
+	if out.mode == "guns":
+		out.goal = LADDER.size()
 	out.merge(Climate.plan(c), true)
 	return out
+
+
+## What the loading screen says about a match.
+static func brief(c: Dictionary) -> String:
+	if c.mode == "guns":
+		return HINTS.guns
+	if c.mode == "zones":
+		return "%s First to %d. All ten guns are yours from the start." % [HINTS.zones, c.goal]
+	return "%s, first to %d. All ten guns are yours from the start: change whenever you like." % [MODES[c.mode], c.goal]
 
 
 func begin(level: Level, c: Dictionary) -> void:
@@ -58,6 +88,15 @@ func begin(level: Level, c: Dictionary) -> void:
 	time_left = config.minutes * 60.0
 	fx = GunFx.new()
 	level.add_child(fx)
+	if config.mode == "zones":
+		zones = zone_places(level.spawns)
+		for i in zones.size():
+			owners.append(NOBODY)
+			grip.append(0.0)
+			var ring := ZoneRing.new()
+			ring.position = zones[i]
+			level.add_child(ring)
+			_rings.append(ring)
 	if Net.is_host():
 		me = _enlist(Net.player_name(), 1, false, Profile.look())
 		for i in config.fighters - 1:
@@ -79,7 +118,7 @@ func elapsed() -> float:
 
 
 func teams() -> bool:
-	return config.mode == "teams"
+	return config.mode in ["teams", "zones"]
 
 
 func humans() -> int:
@@ -105,7 +144,52 @@ func color_of(uid: int) -> Color:
 	return FighterBody.RED if enemies(me, uid) else FighterBody.BLUE
 
 
+## Where a fighter stands against the goal in a match without teams.
+func standing(uid: int) -> int:
+	return roster[uid].step if config.mode == "guns" else roster[uid].kills
+
+
+## The gun this fighter has to use, or -1 when the choice is theirs.
+func fixed_gun(uid: int) -> int:
+	if config.mode != "guns" or not roster.has(uid):
+		return -1
+	return Arsenal.index_of(LADDER[clampi(roster[uid].step, 0, LADDER.size() - 1)])
+
+
+## Three clear places far from each other, worked out from the spawn points so every device agrees.
+static func zone_places(from: Array[Transform3D]) -> Array[Vector3]:
+	var ends := [Vector3.ZERO, Vector3.ZERO]
+	var far := -1.0
+	for a in from:
+		for b in from:
+			var d := a.origin.distance_to(b.origin)
+			if d > far + 0.01:
+				far = d
+				ends = [a.origin, b.origin]
+	var mid := Vector3.ZERO
+	var least := INF
+	for s in from:
+		var d := maxf(s.origin.distance_to(ends[0]), s.origin.distance_to(ends[1]))
+		if d < least - 0.01:
+			least = d
+			mid = s.origin
+	return [ends[0], mid, ends[1]]
+
+
+func in_zone(i: int, u: Node3D) -> bool:
+	var d: Vector3 = u.global_position - zones[i]
+	return Vector2(d.x, d.z).length() < ZONE_REACH and absf(d.y) < 2.5
+
+
+func color_of_team(t: int) -> Color:
+	if t == NOBODY or not roster.has(me):
+		return Color(0.80, 0.83, 0.86)
+	return FighterBody.BLUE if roster[me].team == t else FighterBody.RED
+
+
 func team_score(t: int) -> int:
+	if config.mode == "zones":
+		return points[t]
 	var n := 0
 	for r in roster.values():
 		if r.team == t:
@@ -117,6 +201,8 @@ func team_score(t: int) -> int:
 func ranking() -> Array:
 	var ids := roster.keys()
 	ids.sort_custom(func(a, b):
+		if standing(a) != standing(b):
+			return standing(a) > standing(b)
 		if roster[a].kills != roster[b].kills:
 			return roster[a].kills > roster[b].kills
 		return roster[a].deaths < roster[b].deaths if roster[a].deaths != roster[b].deaths else a < b)
@@ -131,7 +217,7 @@ func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	var count := [0, 0]
 	for r in roster.values():
 		count[r.team] += 1
-	roster[uid] = {"name": who, "team": 0 if count[0] <= count[1] else 1, "kills": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
+	roster[uid] = {"name": who, "team": 0 if count[0] <= count[1] else 1, "kills": 0, "step": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
 	return uid
 
 
@@ -242,6 +328,9 @@ func _pick_spawn(uid: int) -> Transform3D:
 			else:
 				friends = minf(friends, d)
 		var score := near - friends * 0.25 + randf() * 5.0
+		# Nobody starts inside a zone, which would hand it over for free.
+		if zones.any(func(z): return z.distance_to(p) < ZONE_REACH + 1.0):
+			score -= 200.0
 		if score > best_score:
 			best_score = score
 			best = s
@@ -266,7 +355,10 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 	if from_uid != to_uid and roster.has(from_uid):
 		roster[from_uid].kills += 1
 		roster[from_uid].streak += 1
+		if gun == fixed_gun(from_uid):
+			roster[from_uid].step += 1
 	else:
+		roster[to_uid].step = maxi(roster[to_uid].step - 1, 0)
 		roster[to_uid].kills = maxi(roster[to_uid].kills - 1, 0)
 	Net.event.rpc("down", {"uid": to_uid, "by": from_uid, "gun": gun, "head": head, "roster": roster})
 	_check_end()
@@ -275,8 +367,8 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 func _check_end() -> void:
 	var top := maxi(team_score(0), team_score(1)) if teams() else 0
 	if not teams():
-		for r in roster.values():
-			top = maxi(top, r.kills)
+		for uid in roster:
+			top = maxi(top, standing(uid))
 	if top >= config.goal or time_left <= 0.0:
 		Net.event.rpc("over", {"roster": roster, "winner": _verdict()})
 
@@ -287,7 +379,7 @@ func _verdict() -> String:
 		var b := team_score(1)
 		return "draw" if a == b else "team0" if a > b else "team1"
 	var r := ranking()
-	return "draw" if r.size() > 1 and roster[r[0]].kills == roster[r[1]].kills else "uid%d" % r[0]
+	return "draw" if r.size() > 1 and standing(r[0]) == standing(r[1]) else "uid%d" % r[0]
 
 
 func did_win() -> bool:
@@ -298,6 +390,9 @@ func did_win() -> bool:
 func on_hits(peer: int, gun: int, list: Array) -> void:
 	var by := uid_of(peer)
 	if by == 0 or not units.has(by) or gun < 0 or gun >= Arsenal.GUNS.size() or list.size() > 12:
+		return
+	# In a gun game only the gun in hand counts, or the one before it for shots already on their way.
+	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)]):
 		return
 	var g := Arsenal.gun(gun)
 	for h in list:
@@ -349,6 +444,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 			roster = d.roster
 			if units.has(d.uid):
 				units[d.uid].drop()
+			if fixed_gun(d.by) >= 0 and units.has(d.by):
+				units[d.by].rearm()
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])
 			if d.by == me and d.uid != me:
@@ -357,6 +454,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
 			elif d.uid == me and not self_made:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
+		"zones":
+			_follow_zones(d)
 		"chat":
 			if roster.has(d.uid):
 				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
@@ -368,6 +467,66 @@ func on_event(kind: String, d: Dictionary) -> void:
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()
+
+
+## The state of the zones as the host sees it.
+func _follow_zones(d: Dictionary) -> void:
+	if d.owners.size() != zones.size():
+		return
+	var side: int = roster[me].team if roster.has(me) else NOBODY
+	for i in zones.size():
+		if d.owners[i] != owners[i] and side != NOBODY:
+			var letter := char(65 + i)
+			if d.owners[i] == side:
+				var helped: bool = units.has(me) and not units[me].dead and in_zone(i, units[me])
+				if helped:
+					_earn(Wardrobe.PAY.zone)
+				Events.notice.emit("Zone %s is yours%s" % [letter, "     +%d coins" % Wardrobe.PAY.zone if helped else ""])
+				Audio.play("checkpoint", -8.0)
+			elif owners[i] == side:
+				Events.notice.emit("You lost zone %s" % letter)
+	owners = d.owners
+	grip = d.grip
+	points = d.points
+	for i in _rings.size():
+		_rings[i].tint(color_of_team(owners[i]))
+
+
+## Host only: who is standing where, who that gives each zone to, and what holding them is worth.
+func _run_zones(delta: float) -> void:
+	var was := owners.duplicate()
+	var now := owners.duplicate()
+	var hold := grip.duplicate()
+	for i in zones.size():
+		var count := [0, 0]
+		for uid in units:
+			if roster.has(uid) and not units[uid].dead and in_zone(i, units[uid]):
+				count[roster[uid].team] += 1
+		var full := 0.0 if now[i] == NOBODY else -1.0 if now[i] == 0 else 1.0
+		if count[0] == 0 and count[1] == 0:
+			hold[i] = move_toward(hold[i], full, delta / ZONE_TAKE * 0.5)
+		elif count[0] == 0 or count[1] == 0:
+			var t := 0 if count[0] else 1
+			var to := -1.0 if t == 0 else 1.0
+			hold[i] = move_toward(hold[i], to, delta / ZONE_TAKE * (1.0 + 0.5 * (mini(count[t], 3) - 1)))
+			if hold[i] == to:
+				now[i] = t
+			elif now[i] == 1 - t and hold[i] * to >= 0.0:
+				now[i] = NOBODY
+	var sum := points.duplicate()
+	for t in 2:
+		_held_for[t] += delta * now.count(t)
+		while _held_for[t] >= ZONE_PAY:
+			_held_for[t] -= ZONE_PAY
+			sum[t] += 1
+	var scored: bool = sum != points
+	_tell -= delta
+	grip = hold
+	if now != was or scored or _tell <= 0.0:
+		_tell = 0.25
+		Net.event.rpc("zones", {"owners": now, "grip": hold, "points": sum})
+	if scored:
+		_check_end()
 
 
 func _earn(n: int) -> void:
@@ -450,6 +609,10 @@ func _physics_process(delta: float) -> void:
 		if time_left <= 0.0:
 			_check_end()
 			return
+		if zones:
+			_run_zones(delta)
+			if over:
+				return
 		for uid in _due.keys():
 			_due[uid] -= delta
 			if _due[uid] <= 0.0:

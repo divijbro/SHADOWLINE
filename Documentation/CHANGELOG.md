@@ -8,6 +8,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Soldiers wear the natural colours of their photographed uniforms. Teams are told apart by bands on the arms and helmet, on every uniform
 - Headshots say so on screen, have their own sound, and count only when the shot passes through the head. Shots at a crouching fighter's head used to pass over; they now land
 - Ten guns, all owned by everyone, with their own models, sounds, recoil and range
+- Gun game: each takedown hands you the next gun, and the first through all ten wins
+- Zones: two teams fight over three places on every map, and holding them scores
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join
 - Three maps built for matches: Turbine Hall, Switchyard and Stillwater

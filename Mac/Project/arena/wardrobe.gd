@@ -27,7 +27,7 @@ const FINISHES: Array[Dictionary] = [
 	{"id": "gold", "name": "Solid gold", "price": 2500, "tint": Color(0.95, 0.62, 0.20), "metal": 0.45},
 ]
 const KINDS := {"outfit": OUTFITS, "finish": FINISHES}
-const PAY := {"kill": 10, "head": 5, "streak": 5, "finish": 20, "win": 50}
+const PAY := {"kill": 10, "head": 5, "streak": 5, "finish": 20, "win": 50, "zone": 10}
 static var _mats: Dictionary = {}
 
 

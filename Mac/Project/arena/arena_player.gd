@@ -54,6 +54,9 @@ func current() -> Dictionary:
 
 func select(i: int) -> void:
 	i = posmod(i, Arsenal.GUNS.size())
+	var must := arena.fixed_gun(uid) if arena else -1
+	if must >= 0:
+		i = must
 	if i == gun and _model.mesh:
 		return
 	gun = i
@@ -75,8 +78,14 @@ func select(i: int) -> void:
 	pace = g.speed
 	_tool.position.y -= 0.22
 	Audio.play("gun_swap", -8.0, randf_range(0.95, 1.05), "Effects")
-	if not Settings.args.has("tool"):
+	if must < 0 and not Settings.args.has("tool"):
 		Settings.data.game.gun = i
+
+
+## A gun game handed out the next gun.
+func rearm() -> void:
+	select(gun)
+	ammo[gun] = current().mag
 
 
 func grounded() -> bool:
@@ -137,6 +146,7 @@ func rise(at: Vector3, face: float, _gun: int) -> void:
 	place(Transform3D(Basis(Vector3.UP, face), at))
 	for i in ammo.size():
 		ammo[i] = Arsenal.gun(i).mag
+	select(gun)
 	reloading = 0.0
 	collision_layer = 2
 	controls_on = Game.mode == Game.Mode.PLAYING or Game.mode == Game.Mode.LOADING

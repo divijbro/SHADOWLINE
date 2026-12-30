@@ -21,6 +21,13 @@ const GUNS: Array[Dictionary] = [
 const REACH := 200.0
 
 
+static func index_of(id: String) -> int:
+	for i in GUNS.size():
+		if GUNS[i].id == id:
+			return i
+	return -1
+
+
 static func gun(i: int) -> Dictionary:
 	return GUNS[posmod(i, GUNS.size())]
 

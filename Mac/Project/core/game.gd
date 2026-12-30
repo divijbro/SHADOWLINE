@@ -270,7 +270,7 @@ func start_match(config: Dictionary) -> void:
 	var c := ArenaMatch.checked(config)
 	var map: Dictionary = ArenaMatch.MAPS[c.map]
 	await _launch({"id": c.map, "arena": c, "title": map.title, "place": map.place, "scene": "res://levels/%s.tscn" % c.map,
-		"brief": "%s, first to %d. All ten guns are yours from the start: change whenever you like." % [ArenaMatch.MODES[c.mode], c.goal]}, {})
+		"brief": ArenaMatch.brief(c)}, {})
 
 
 func match_over() -> void:

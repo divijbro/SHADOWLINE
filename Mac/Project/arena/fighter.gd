@@ -160,6 +160,12 @@ func _carry(i: int) -> void:
 		body.carry(i)
 
 
+## A gun game handed out the next gun.
+func rearm() -> void:
+	if driven and not dead:
+		_choose_gun(10.0)
+
+
 func _crouch(on: bool) -> void:
 	if on != crouched:
 		crouched = on
@@ -327,6 +333,15 @@ func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
 
 ## Any gun can come out, but the ones that suit the distance come out more often.
 func _choose_gun(d: float) -> void:
+	var must := arena.fixed_gun(uid)
+	if must >= 0:
+		_swap = 60.0
+		if must != gun or body._gun_index != must:
+			_carry(must)
+			_ammo = Arsenal.gun(must).mag
+			_reload = 0.0
+			_cool = 0.5
+		return
 	var best := gun
 	var best_score := -INF
 	for i in Arsenal.GUNS.size():
@@ -401,12 +416,31 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 
 ## Heads for where the fight probably is: a random enemy's area, or a random spawn point.
 func _wander() -> Vector3:
+	if arena.zones and _rng.randf() < 0.85:
+		return _nearest(_zone_to_take() + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3)))
 	var foes := arena.units.keys().filter(func(u): return arena.enemies(uid, u) and not arena.units[u].dead)
 	var at: Vector3
 	if foes and _rng.randf() < 0.65:
 		at = arena.units[foes[_rng.randi() % foes.size()]].global_position + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-9, 9))
 	else:
 		at = arena._level.spawns[_rng.randi() % arena._level.spawns.size()].origin
+	return _nearest(at)
+
+
+## The closest zone the other side holds or nobody does, with some doubt so bots spread out.
+func _zone_to_take() -> Vector3:
+	var side: int = arena.roster[uid].team
+	var best := arena.zones[_rng.randi() % arena.zones.size()]
+	var best_d := INF
+	for i in arena.zones.size():
+		var d := arena.zones[i].distance_to(global_position) * _rng.randf_range(0.6, 1.4)
+		if arena.owners[i] != side and d < best_d:
+			best_d = d
+			best = arena.zones[i]
+	return best
+
+
+func _nearest(at: Vector3) -> Vector3:
 	var map := _agent.get_navigation_map()
 	# The map needs a frame or two after loading before it can answer.
 	return NavigationServer3D.map_get_closest_point(map, at) if NavigationServer3D.map_get_iteration_id(map) > 0 else at

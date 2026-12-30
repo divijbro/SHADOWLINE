@@ -728,6 +728,104 @@ func test_match_rules() -> void:
 	check(m.over and m.did_win() and Game._screen is MatchScreen, "reaching the goal ends the match and shows the result")
 
 
+func test_gun_game() -> void:
+	var c := ArenaMatch.checked({"mode": "guns", "goal": 100})
+	equal(c.goal, 10, "a gun game always ends after ten guns")
+	var seen := {}
+	for id in ArenaMatch.LADDER:
+		check(Arsenal.index_of(id) >= 0, id + " is a real gun")
+		seen[id] = true
+	equal(seen.size(), Arsenal.GUNS.size(), "every gun gets its turn once")
+	await Game.start_match({"map": "arena_hall", "mode": "guns", "fighters": 3, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	var foes: Array = m.roster.keys().filter(func(u): return u != m.me)
+	var first := Arsenal.index_of(ArenaMatch.LADDER[0])
+	equal(p.gun, first, "the match starts with the first gun")
+	p.select(first + 3)
+	equal(p.gun, first, "the gun cannot be changed by hand")
+	for u in foes:
+		equal(m.units[u].gun, first, "bots start with the same gun")
+	var down := func(by: int, to: int, gun: int):
+		m._safe.clear()
+		m.health[to] = 100.0
+		m.units[to].dead = false
+		m.strike(by, to, 100.0, gun, false, Vector3.ZERO)
+	down.call(m.me, foes[0], first)
+	equal(m.roster[m.me].step, 1, "a takedown moves on")
+	equal(p.gun, Arsenal.index_of(ArenaMatch.LADDER[1]), "and hands out the next gun")
+	check(p.ammo[p.gun] == p.current().mag, "which comes loaded")
+	down.call(m.me, foes[0], first)
+	equal(m.roster[m.me].step, 1, "a late hit from the old gun does not skip one")
+	down.call(foes[1], m.me, first)
+	equal(m.units[foes[1]].gun, Arsenal.index_of(ArenaMatch.LADDER[1]), "bots move on too")
+	down.call(foes[1], foes[1], first)
+	equal(m.roster[foes[1]].step, 0, "falling costs one gun")
+	m.roster[foes[0]].bot = false
+	m.roster[foes[0]].peer = 77
+	m._safe.clear()
+	m.health[m.me] = 100.0
+	m.units[foes[0]].dead = false
+	m._budget[foes[0]] = 500.0
+	m.on_hits(77, Arsenal.index_of("sluice"), [[m.me, 20.0, false]])
+	equal(m.health[m.me], 100.0, "hits from a gun they do not have are refused")
+	m.on_hits(77, first, [[m.me, 20.0, false]])
+	equal(m.health[m.me], 80.0, "hits from the right gun count")
+	for i in 12:
+		if not m.over:
+			down.call(m.me, foes[0], p.gun)
+	check(m.over and m.did_win() and m.roster[m.me].step == 10, "finishing the last gun wins")
+
+
+func test_zones() -> void:
+	for map in ArenaMatch.MAPS:
+		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()
+		var at := ArenaMatch.zone_places(level.spawns)
+		var apart := minf(at[0].distance_to(at[1]), minf(at[1].distance_to(at[2]), at[0].distance_to(at[2])))
+		check(at.size() == 3 and apart > ArenaMatch.ZONE_REACH * 2.0, "%s: zones do not touch (%.0f m apart)" % [map, apart])
+		level.free()
+	await Game.start_match({"map": "arena_hall", "mode": "zones", "fighters": 4, "goal": 10, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	for i in 60:
+		var s: Transform3D = m._pick_spawn(m.me)
+		check(m.zones.all(func(z): return z.distance_to(s.origin) > ArenaMatch.ZONE_REACH), "nobody starts inside a zone")
+	for u in m.units.values():
+		u.stand_by()
+		u.global_position = Vector3(0, 60, 0)
+	m.grip = [0.0, 0.0, 0.0]
+	m.owners = [-1, -1, -1]
+	var side: int = m.roster[m.me].team
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	var run := func(s: float):
+		for i in int(s * 10.0):
+			if not m.over:
+				m._run_zones(0.1)
+	equal(m.owners, [-1, -1, -1], "zones start free")
+	m.units[m.me].global_position = m.zones[1]
+	run.call(ArenaMatch.ZONE_TAKE * 0.5)
+	equal(m.owners[1], -1, "taking a zone needs time")
+	var coins := m.earned
+	run.call(ArenaMatch.ZONE_TAKE * 0.7)
+	equal(m.owners[1], side, "standing in a zone takes it")
+	equal(m.earned - coins, Wardrobe.PAY.zone, "and pays coins once")
+	run.call(ArenaMatch.ZONE_PAY + 0.3)
+	check(m.team_score(side) >= 1 and m.team_score(1 - side) == 0, "holding a zone scores")
+	m.units[foe].global_position = m.zones[1]
+	run.call(ArenaMatch.ZONE_TAKE * 3.0)
+	equal(m.owners[1], side, "nobody takes a zone while both teams are in it")
+	m.units[m.me].global_position = Vector3(0, 60, 0)
+	run.call(ArenaMatch.ZONE_TAKE * 1.3)
+	equal(m.owners[1], -1, "an enemy frees the zone first")
+	run.call(ArenaMatch.ZONE_TAKE)
+	equal(m.owners[1], 1 - side, "then takes it")
+	run.call(ArenaMatch.ZONE_PAY * 10.5)
+	check(m.over and not m.did_win() and m.team_score(1 - side) == 10, "enough points end the match")
+
+
 func _level_spawns_ok() -> bool:
 	var space := Game.level.get_world_3d().direct_space_state
 	for s in Game.level.spawns:

@@ -79,7 +79,7 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 
@@ -121,7 +121,9 @@ func _steps(choices: Dictionary, first: int) -> void:
 		b.pressed.connect(func():
 			var list: Array = choices[key]
 			Settings.put("game", key, list[(list.find(Settings.data.game[key]) + 1) % list.size()])
-			b.text = choice_text(key, Settings.data.game[key]))
+			b.text = choice_text(key, Settings.data.game[key])
+			if key == "mode":
+				_say(ArenaMatch.HINTS[Settings.data.game.mode]))
 
 
 ## Time of day and weather for the next match. The host's choice counts for everyone in it.
