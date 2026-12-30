@@ -34,7 +34,7 @@ func _ready() -> void:
 	v.add_child(table)
 	var did := a.mine
 	own.add_child(UiKit.text("Your match", 24, UiKit.INK, 0.3))
-	for row in [["Accuracy", "%d%%" % roundi(100.0 * did.hits / did.shots) if did.shots else "No shots"], ["Damage dealt", "%d" % did.dealt], ["Damage taken", "%d" % did.taken], ["Headshot takedowns", "%d" % did.heads], ["Most in one life", "%d" % did.streak]]:
+	for row in [["Accuracy", "%d%%" % roundi(100.0 * did.hits / did.shots) if did.shots else "No shots"], ["Damage dealt", "%d" % did.dealt], ["Damage taken", "%d" % did.taken], ["Headshot takedowns", "%d" % did.heads], ["Assists", "%d" % did.assists], ["Most in one life", "%d" % did.streak]]:
 		var line := HBoxContainer.new()
 		line.custom_minimum_size.x = 420
 		var name_ := UiKit.text(row[0], 20, UiKit.DIM)

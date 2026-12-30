@@ -27,6 +27,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Fighters fall the way they were hit, onto the back, the face or a side, and explosions throw them
 - Much lighter maps for weak graphics cards: Old Town's main view takes 1,100 draw calls on Medium instead of 5,398. Street lamps go off by day
 - Nobody starts a match facing a wall
+- Assists: 80 damage to an enemy a team mate finishes pays 5 coins
 - Gun rules for any match: all guns, or only rifles, snipers, shotguns, pistols or rockets
 - A new main menu, set in the market square of Old Town, with your own soldier in the uniform you chose
 - Aiming: sights line up with the centre of the screen, and the stock no longer blocks the view

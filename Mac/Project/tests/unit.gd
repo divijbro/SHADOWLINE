@@ -559,6 +559,31 @@ func test_spawn_views() -> void:
 		print("  %s: %d of %d starting places turned to the open side" % [map, turned, Game.level.spawns.size()])
 
 
+func test_assists() -> void:
+	var keep := [Profile.path, Profile.coins, Profile.career.duplicate()]
+	Profile.path = "user://unit_assist.cfg"
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 4, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	m._safe.clear()
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	var friend: int = m.roster.keys().filter(func(u): return u != m.me and not m.enemies(m.me, u))[0]
+	m.strike(m.me, foe, 100.0, 2, false, Vector3.ZERO)
+	m.strike(friend, foe, 160.0, 2, false, Vector3.ZERO)
+	equal([m.mine.assists, m.roster[friend].kills, m.earned], [1, 1, Wardrobe.PAY.assist], "enough damage before a team mate finishes is an assist")
+	m._spawn(foe)
+	m._safe.clear()
+	m.strike(m.me, foe, 40.0, 2, false, Vector3.ZERO)
+	m.strike(friend, foe, 260.0, 2, false, Vector3.ZERO)
+	equal(m.mine.assists, 1, "a scratch is not an assist, and an earlier life does not count")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.coins = keep[1]
+	Profile.career = keep[2]
+
+
 func test_tips() -> void:
 	var keep := [Profile.path, Profile.tips]
 	Profile.path = "user://unit_tips.cfg"
