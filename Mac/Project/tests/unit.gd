@@ -274,7 +274,7 @@ func test_platform_profiles() -> void:
 			for b in d.touch.buttons:
 				seen[b.action] = true
 				check(Settings.ACTIONS.has(b.action) and b.x >= 0 and b.x <= 1 and b.y >= 0 and b.y <= 1, "%s button %s is valid" % [p, b.action])
-			for a in ["fire", "interact", "jump", "crouch", "pause", "focus", "torch"]:
+			for a in ["fire", "interact", "jump", "crouch", "pause", "focus", "torch", "decoy"]:
 				check(seen.has(a), "%s has a %s button" % [p, a])
 			# Buttons must not overlap on the smallest supported screen.
 			var s := Vector2(1280, 720) / float(d.ui.scale) if p == "android" else Vector2(1024, 768) / float(d.ui.scale)
@@ -338,6 +338,183 @@ func test_combat_and_failure() -> void:
 	await Game.retry()
 	equal(Game.mode, Game.Mode.PLAYING, "retry returns to play")
 	check(Game.level.player.health > 0.0, "retry restores the player")
+
+
+func test_ranks() -> void:
+	equal(Profile.grade({"time": 100.0}, 300.0).rank, "S", "a clean, quick run")
+	equal(Profile.grade({"time": 100.0, "spotted": 2}, 300.0).rank, "A", "spotted twice")
+	equal(Profile.grade({"time": 600.0, "spotted": 1}, 300.0).rank, "B", "spotted and twice the par time")
+	equal(Profile.grade({"time": 9999.0, "spotted": 20, "downs": 9}, 300.0), {"score": 0, "rank": "C"}, "never below zero")
+
+
+func test_profile() -> void:
+	var keep := [Profile.path, Profile.records, Profile.achieved, Profile.survival]
+	Profile.path = "user://unit_profile.cfg"
+	Profile.records = {}
+	Profile.achieved = []
+	Profile.survival = {"wave": 0, "score": 0}
+	var m: Dictionary = Campaign.MISSIONS[0]
+	check(Profile.finish_mission(m, {"time": 90.0, "spotted": 3, "disabled": 1}).best, "the first run is a record")
+	check(not Profile.finish_mission(m, {"time": 90.0, "spotted": 5, "disabled": 1}).best, "a worse run is not")
+	equal(Profile.records[m.id].rank, "A", "the better rank is kept")
+	check(not "unseen" in Profile.achieved, "spotted runs do not count as unseen")
+	Profile.finish_mission(m, {"time": 90.0, "spotted": 0, "downs": 0, "disabled": 0})
+	for a in ["unseen", "pacifist", "top_rank"]:
+		check(a in Profile.achieved, a + " is earned")
+	check(Profile.finish_survival(4, 500) and not Profile.finish_survival(3, 400), "survival record")
+	Profile.read()
+	equal(Profile.records[m.id].rank, "S", "records survive a reload")
+	equal(Profile.survival, {"wave": 4, "score": 500}, "survival survives a reload")
+	_write(Profile.path, "[profile]\nrecords=[1]\nachieved={\"x\": 1}\n[survival]\nwave=\"many\"\n")
+	Profile.read()
+	equal([Profile.records, Profile.achieved, Profile.survival.wave], [{}, [], 0], "a damaged profile falls back")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.records = keep[1]
+	Profile.achieved = keep[2]
+	Profile.survival = keep[3]
+
+
+func test_controller_remapping() -> void:
+	Settings.pad_bindings = {}
+	var e := InputEventJoypadButton.new()
+	e.button_index = JOY_BUTTON_B
+	check(Settings.rebind_pad("jump", e), "a button is accepted")
+	equal([Settings.pad_binding("jump"), Settings.pad_binding("crouch")], ["pad:%d" % JOY_BUTTON_B, "pad:%d" % JOY_BUTTON_A], "taken buttons swap")
+	check(InputMap.action_has_event("jump", e) and not InputMap.action_has_event("crouch", e), "the game listens to the new layout")
+	check(InputMap.action_get_events("jump").any(func(x): return x is InputEventKey), "the keyboard still works")
+	var x := InputEventJoypadMotion.new()
+	x.axis = JOY_AXIS_LEFT_X
+	x.axis_value = 1.0
+	check(not Settings.rebind_pad("jump", x), "sticks cannot be bound")
+	var seen := {}
+	for a in Settings.pad_actions():
+		check(not seen.has(Settings.pad_binding(a)), a + " has its own button")
+		seen[Settings.pad_binding(a)] = true
+	Settings.save_file(CFG)
+	Settings.pad_bindings = {}
+	Settings.load_file(CFG)
+	equal(Settings.pad_binding("jump"), "pad:%d" % JOY_BUTTON_B, "the layout is saved")
+	Settings.reset_bindings()
+	equal(Settings.pad_binding("jump"), "pad:%d" % JOY_BUTTON_A, "reset")
+
+
+func test_survival_waves() -> void:
+	var last := 0
+	for w in range(1, 40):
+		var r := SurvivalDirector.roster(w)
+		check(r.x + r.y >= last and r.x + r.y <= 10, "wave %d has a sensible size" % w)
+		last = r.x + r.y
+	equal(SurvivalDirector.roster(1), Vector2i(1, 0), "the first wave is one machine")
+
+
+func _still(p: Player) -> void:
+	p.controls_on = false
+	p.set_physics_process(false)
+
+
+func test_listener_and_decoy() -> void:
+	SaveGame.begin()
+	await Game.start_mission(1)
+	var p := Game.level.player
+	_still(p)
+	p.invulnerable = true
+	var l: Listener
+	for m in get_tree().get_nodes_in_group("machine"):
+		if m is Listener:
+			l = m
+		else:
+			m.queue_free()
+	check(l != null, "the mission has a listener")
+	p.global_position = l.global_position + Vector3(0, 0, 5)
+	p.exposure = 1.0
+	for f in 90:
+		await get_tree().physics_frame
+	equal(l.detection, 0.0, "it does not see a lit, silent player")
+	Events.noise_made.emit(p.global_position, 2.0)
+	equal(l.detection, 0.0, "a crouched step five metres away is too quiet")
+	Events.noise_made.emit(p.global_position, 11.0)
+	check(l.detection > 0.3 and l.mode == Sentinel.Mode.LOOK, "it hears a sprint and comes to look")
+	for i in 3:
+		Events.noise_made.emit(p.global_position, 11.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	equal(l.mode, Sentinel.Mode.HUNT, "repeated noise makes it hunt")
+	var away := p.global_position + Vector3(0, 0, 4)
+	Events.noise_made.emit(away, 17.0)
+	check(l.prey().is_equal_approx(away), "a louder noise elsewhere draws it off the player")
+	p.decoys = 1
+	p._place_camera(1.0)
+	p.throw_decoy()
+	equal(p.decoys, 0, "throwing uses a decoy")
+	var d: Decoy
+	for c in Game.level.get_children():
+		if c is Decoy:
+			d = c
+	check(d != null, "a decoy is in the air")
+	var heard := [0]
+	var count := func(_at: Vector3, r: float):
+		if r == Decoy.EARSHOT:
+			heard[0] += 1
+	Events.noise_made.connect(count)
+	for f in 720:
+		await get_tree().physics_frame
+	Events.noise_made.disconnect(count)
+	equal(heard[0], Decoy.CHIRPS, "it lands and chirps")
+	check(not is_instance_valid(d), "then it burns out")
+	p.throw_decoy()
+	equal(p.decoys, 0, "none left to throw")
+	p.decoys = 3
+	equal(p.save_state().decoys, 3, "decoys are saved")
+
+
+func test_photo_mode() -> void:
+	if Game.mode != Game.Mode.PLAYING:
+		await Game.start_mission(0)
+	Game.pause()
+	Game.photo()
+	check(get_tree().paused and Game.mode == Game.Mode.PHOTO, "the world stays frozen")
+	check(get_viewport().get_camera_3d() != Game.level.player.cam, "a free camera takes over")
+	Game.leave_photo()
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(get_viewport().get_camera_3d() == Game.level.player.cam and Game.mode == Game.Mode.PAUSED, "leaving returns to the pause menu")
+	Game.resume()
+
+
+func test_survival_run() -> void:
+	SaveGame.begin()
+	SaveGame.state.points = 7
+	SaveGame.write()
+	var before := FileAccess.get_file_as_string(SAVE)
+	await Game.start_survival()
+	var d := Game.level.director as SurvivalDirector
+	check(d != null, "survival has its own director")
+	var p := Game.level.player
+	_still(p)
+	p.invulnerable = true
+	for f in 400:
+		await get_tree().physics_frame
+	equal(d.wave, 1, "the first wave arrives")
+	equal(d.alive(), 1, "with one machine")
+	for m in get_tree().get_nodes_in_group("machine"):
+		m.shut_down()
+	for f in 10:
+		await get_tree().physics_frame
+	equal(d.kills, 1, "shutdowns are counted")
+	check(d._rest > 0.0, "clearing a wave gives a rest")
+	check(get_tree().get_nodes_in_group("interactive").any(func(x): return x is Pickup), "supplies arrive")
+	d._rest = 0.05
+	d.wave = 8
+	for f in 20:
+		await get_tree().physics_frame
+	equal(d.alive(), SurvivalDirector.roster(9).x + SurvivalDirector.roster(9).y, "later waves are bigger")
+	p.invulnerable = false
+	p.hurt(5000, Vector3.ZERO)
+	await get_tree().create_timer(2.5).timeout
+	check(Game._screen is SurvivalScreen, "the result screen follows")
+	equal(FileAccess.get_file_as_string(SAVE), before, "the campaign save is untouched")
+	equal(SaveGame.state.points, 7, "and so is the campaign in memory")
 
 
 func test_first_draw_message() -> void:

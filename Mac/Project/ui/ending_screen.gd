@@ -17,6 +17,8 @@ func _ready() -> void:
 	var parts: Array = Campaign.ENDINGS.get(ending, Campaign.ENDINGS.core_cut).duplicate()
 	var s: Dictionary = SaveGame.state.stats
 	parts.append("Time on the line %d:%02d    Machines shut down %d    Times found %d" % [int(s.time) / 60, int(s.time) % 60, int(s.disabled), int(s.downs)])
+	if Game.last_grade:
+		parts[-1] += "    Last mission rank " + str(Game.last_grade.rank)
 	var delay := 0.6
 	for i in parts.size():
 		var l := UiKit.wrap(UiKit.text(parts[i], 27 if i < parts.size() - 1 else 19, UiKit.INK if i < parts.size() - 1 else UiKit.DIM), 900)

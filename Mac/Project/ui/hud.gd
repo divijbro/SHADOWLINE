@@ -219,6 +219,10 @@ func _draw() -> void:
 			var fill := clampf(_shown_charge * cells - i, 0.0, 1.0)
 			var col := Color(0.45, 0.85, 1.0) if fill >= 0.99 else Color(0.35, 0.5, 0.6)
 			draw_rect(Rect2(r.position, Vector2(r.size.x * fill, r.size.y)), Color(col, 0.95))
+	for i in p.decoys:
+		var at := Vector2(x + 7.0 + i * 18.0, by + (14.0 if Settings.is_touch() else -42.0 if _health_alpha > 0.0 else -24.0))
+		draw_circle(at, 6.5, Color(0, 0, 0, 0.45))
+		draw_circle(at, 4.5, Color(UiKit.AMBER, 0.95))
 	if _health_alpha > 0.0:
 		var w := 200.0
 		var k := p.health / p.max_health()

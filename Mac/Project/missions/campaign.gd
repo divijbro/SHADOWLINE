@@ -4,11 +4,13 @@ extends RefCounted
 ##
 ## Objective types: reach (enter a zone), use (operate a device or take an item),
 ## disable (shut machines down), hold (stay alive for a time).
+## par is the time in seconds that costs no rank. cast lists machines and pickups added to the scene.
 ## on_start / on_done keys: radio, power (circuits), dark (circuits), unlock, open, enable, wake, notice.
 
 const MISSIONS: Array[Dictionary] = [
 	{
-		"id": "last_light", "title": "Last Light", "place": "Kessrin Pass  /  Switchyard 04", "scene": "res://levels/last_light.tscn",
+		"id": "last_light", "title": "Last Light", "place": "Kessrin Pass  /  Switchyard 04", "scene": "res://levels/last_light.tscn", "par": 300.0,
+		"cast": [["decoy", Vector3(-20.6, 0.82, 0.15)]],
 		"brief": "The line over Kessrin Pass went dark nine hours ago. Forty thousand homes sit in the valley below it, in January. Mara Voss is the only line engineer on this side of the snow.",
 		"objectives": [
 			{"id": "climb", "type": "reach", "targets": ["yard_edge"], "text": "Follow the service road to the switchyard",
@@ -23,7 +25,8 @@ const MISSIONS: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": "long_gallery", "title": "The Long Gallery", "place": "Kessrin Station  /  Turbine Hall", "scene": "res://levels/long_gallery.tscn",
+		"id": "long_gallery", "title": "The Long Gallery", "place": "Kessrin Station  /  Turbine Hall", "scene": "res://levels/long_gallery.tscn", "par": 480.0,
+		"cast": [["listener", [Vector3(38, 0, 26), Vector3(38, 0, 10)]], ["decoy", Vector3(36.4, 0.02, 50.6)]],
 		"brief": "Three machines the size of houses, built into the mountain in 1961. They have stopped four times in sixty years. Tonight, somebody asked them to.",
 		"objectives": [
 			{"id": "lobby", "type": "reach", "targets": ["lobby"], "text": "Reach the station lobby",
@@ -36,7 +39,8 @@ const MISSIONS: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": "undertow", "title": "Undertow", "place": "Kessrin Station  /  Sluice Levels", "scene": "res://levels/undertow.tscn",
+		"id": "undertow", "title": "Undertow", "place": "Kessrin Station  /  Sluice Levels", "scene": "res://levels/undertow.tscn", "par": 420.0,
+		"cast": [["listener", [Vector3(14, 0, 14), Vector3(14, 0, 24), Vector3(6, 0, 18)]], ["decoy", Vector3(27.4, 4.02, 58.8)]],
 		"brief": "Below the turbines the station was never finished, only flooded. Three relay nodes down here answer to the Warden. Each one is a hand around the valley's throat.",
 		"objectives": [
 			{"id": "descend", "type": "reach", "targets": ["lower"], "text": "Go down to the flooded level",
@@ -49,7 +53,8 @@ const MISSIONS: Array[Dictionary] = [
 		],
 	},
 	{
-		"id": "shadowline", "title": "Shadowline", "place": "Kessrin Summit  /  Relay Array", "scene": "res://levels/shadowline.tscn",
+		"id": "shadowline", "title": "Shadowline", "place": "Kessrin Summit  /  Relay Array", "scene": "res://levels/shadowline.tscn", "par": 600.0,
+		"cast": [["listener", [Vector3(3, 0, -4), Vector3(-2, 0, -20)]], ["decoy", Vector3(1.4, 0.02, 10.0)]],
 		"brief": "The summit array talks to every tower from here to the coast. Turn it, and the valley can take its power back by hand. The Warden lives underneath it.",
 		"objectives": [
 			{"id": "summit", "type": "reach", "targets": ["array"], "text": "Climb to the relay array",
@@ -67,6 +72,13 @@ const MISSIONS: Array[Dictionary] = [
 		],
 	},
 ]
+
+## Endless mode on the summit. It never touches the campaign save.
+const SURVIVAL := {
+	"id": "long_night", "title": "The Long Night", "place": "Kessrin Summit  /  Until morning", "scene": "res://levels/shadowline.tscn", "survival": true,
+	"brief": "Suppose the Warden never slept. The array, one engineer, and every machine on the mountain walking uphill.",
+	"objectives": [{"id": "night", "type": "survive", "text": "Hold out"}],
+}
 
 const ENDINGS := {
 	"core_cut": ["The rings slow, and stop. For the first time in eleven winters nobody is watching the line but the people who need it.", "At 06:41 the valley lights come on street by street, the way they used to, by hand."],

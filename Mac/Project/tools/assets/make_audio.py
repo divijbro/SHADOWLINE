@@ -97,6 +97,8 @@ def effects():
     save("hurt", reverb(noise(len(x), 19, 60, 900) * env(x, .002, .08) + np.sin(2 * np.pi * np.cumsum(120 * np.exp(-x * 4) + 35) / SR) * env(x, .002, .14), 20, .7, .2), .8, .1)
     x = t(1.1)
     save("alert", reverb(np.tanh(1.8 * (np.sin(2 * np.pi * 311 * x) + np.sin(2 * np.pi * 329.6 * x))) * (env(x, .004, .16) + env(np.maximum(x - .2, 0), .004, .25) * (x > .2)), 21, 1.3, .35), .6, .2)
+    x = t(.42)
+    save("decoy", reverb(np.sign(np.sin(2 * np.pi * np.cumsum(1500 + 700 * np.sign(np.sin(2 * np.pi * 14 * x))) / SR)) * env(x, .004, .16) * .4 + noise(len(x), 60, 900, 6000) * env(x, .002, .05) * .3, 61, .9, .25), .55, .08)
     x = t(0.5)
     save("notice", np.sin(2 * np.pi * np.cumsum(520 + 380 * x) / SR) * env(x, .02, .1), .35, .08)
     x = t(0.55)

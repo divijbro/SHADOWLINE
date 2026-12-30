@@ -83,6 +83,16 @@ func wake(at: Vector3) -> void:
 	investigate(at)
 
 
+## Where this machine believes the player is.
+func prey() -> Vector3:
+	return find_player().global_position
+
+
+## Detection gained per second from this machine's senses.
+func sense(delta: float, alerted: bool) -> float:
+	return look_for_player(delta, eye_point(), _head.global_basis.z, alerted)
+
+
 func eye_point() -> Vector3:
 	return _head.global_position + Vector3.UP * 0.18
 
@@ -147,7 +157,7 @@ func _physics_process(delta: float) -> void:
 			_go(global_position)
 		return
 	var alerted := mode in [Mode.HUNT, Mode.SEARCH]
-	var gain := look_for_player(delta, eye_point(), _head.global_basis.z, alerted)
+	var gain := sense(delta, alerted)
 	detection = clampf(detection + (gain if gain > 0.0 else (-0.10 if alerted else -0.22)) * delta, 0.0, 1.0)
 	_reload -= delta
 	match mode:
@@ -158,10 +168,11 @@ func _physics_process(delta: float) -> void:
 	if mode != Mode.HUNT:
 		if detection >= 1.0:
 			_enter(Mode.HUNT)
+			Events.spotted.emit()
 			Audio.play_at("alert", aim_point(), 4.0)
 			_call_others()
 		elif detection > 0.45 and mode == Mode.PATROL:
-			investigate(find_player().global_position)
+			investigate(prey())
 	_move(delta)
 	_animate(delta)
 
@@ -169,7 +180,7 @@ func _physics_process(delta: float) -> void:
 func _call_others() -> void:
 	for m in get_tree().get_nodes_in_group("machine"):
 		if m != self and m is Sentinel and m.global_position.distance_to(global_position) < 24.0:
-			m.investigate(find_player().global_position)
+			m.investigate(prey())
 
 
 func _patrol(delta: float) -> void:
@@ -208,14 +219,15 @@ func _hunt(delta: float, gain: float) -> void:
 		_repath -= delta
 		if _repath <= 0.0:
 			_repath = 0.25
-			_go(p.global_position)
+			_go(prey())
 	else:
 		_lost += delta
 		if _lost > 1.0 and _agent.is_navigation_finished() or _lost > 6.0:
 			_search = 4
 			_enter(Mode.SEARCH)
 			return
-	var d := global_position.distance_to(p.global_position)
+	var at := prey()
+	var d := global_position.distance_to(at)
 	if _charge_up > 0.0:
 		_charge_up -= delta
 		eye_light.light_energy = 3.5 + (1.0 - _charge_up / 0.75) * 9.0
@@ -224,7 +236,7 @@ func _hunt(delta: float, gain: float) -> void:
 			_reload = [2.6, 1.9, 1.4][clampi(int(Settings.data.game.difficulty), 0, 2)]
 			var from := eye_point() + _head.global_basis.z * 0.55
 			# Aim where the player is now, not where they will be: moving sideways dodges.
-			Bolt.launch(get_parent(), from, (p.global_position + Vector3.UP * (0.6 if p.crouched else 1.1) - from).normalized(), get_rid())
+			Bolt.launch(get_parent(), from, (at + Vector3.UP * (0.6 if p.crouched else 1.1) - from).normalized(), get_rid())
 	elif gain > 0.0 and d < 17.0 and _reload <= 0.0:
 		_charge_up = 0.75
 		Audio.play_at("notice", aim_point(), 2.0, 0.6)
@@ -250,7 +262,7 @@ func _move(delta: float) -> void:
 	var want := Vector3.ZERO
 	var speed: float = SPEEDS.get(mode, 1.7)
 	var p := find_player()
-	var hold: bool = mode == Mode.HUNT and p != null and _lost <= 0.0 and global_position.distance_to(p.global_position) < 6.5
+	var hold: bool = mode == Mode.HUNT and p != null and _lost <= 0.0 and global_position.distance_to(prey()) < 6.5
 	if not _agent.is_navigation_finished() and _wait <= 0.0 and not hold and _charge_up <= 0.0:
 		want = _agent.get_next_path_position() - global_position
 		want.y = 0.0
@@ -262,7 +274,7 @@ func _move(delta: float) -> void:
 	_stuck = _stuck + delta if want != Vector3.ZERO and v < 0.25 else 0.0
 	var aim := facing
 	if mode == Mode.HUNT and p and _lost <= 0.0:
-		aim = atan2(p.global_position.x - global_position.x, p.global_position.z - global_position.z)
+		aim = atan2(prey().x - global_position.x, prey().z - global_position.z)
 	elif want != Vector3.ZERO:
 		aim = atan2(want.x, want.z)
 	facing = rotate_toward(facing, aim, delta * (4.0 if mode == Mode.HUNT else 2.4))
@@ -291,7 +303,7 @@ func _animate(delta: float) -> void:
 	var p := find_player()
 	if mode == Mode.HUNT and p and _lost <= 0.0:
 		head_yaw = 0.0
-		var to := p.global_position + Vector3.UP - eye_point()
+		var to := prey() + Vector3.UP - eye_point()
 		tilt = -atan2(to.y, Vector2(to.x, to.z).length())
 	_head.rotation.y = lerp_angle(_head.rotation.y, head_yaw, 1.0 - exp(-5.0 * delta))
 	_head.rotation.x = lerpf(_head.rotation.x, clampf(tilt, -0.6, 0.6), 1.0 - exp(-7.0 * delta))

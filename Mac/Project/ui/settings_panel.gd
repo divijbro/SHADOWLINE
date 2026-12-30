@@ -5,6 +5,7 @@ extends PanelBase
 var _tab := "Graphics"
 var _tabs: HBoxContainer
 var _waiting := ""
+var _waiting_pad := false
 var _wait_button: Button
 
 
@@ -158,7 +159,21 @@ func _build_controls() -> void:
 	_toggle("Toggle crouch", "controls", "toggle_crouch")
 	_toggle("Head movement", "controls", "head_bob")
 	_toggle("Vibration", "controls", "vibration")
+	body.add_child(UiKit.gap(12))
+	body.add_child(UiKit.text("Controller", 24, UiKit.AMBER, 0.2))
+	for a in Settings.pad_actions():
+		var pb := UiKit.button(Settings.pad_text(Settings.pad_binding(a)), func(): pass, 21)
+		pb.set_meta("pad_action", a)
+		pb.pressed.connect(func():
+			_waiting_pad = true
+			_wait_button = pb
+			pb.text = "Press a button or trigger"
+			# The press that chose this row must not also become the binding.
+			await get_tree().create_timer(0.25).timeout
+			_waiting = a)
+		_row(Settings.ACTION_NAMES[a], pb, "If the button is taken, the two actions swap." if a == "jump" else "")
 	if OS.has_feature("mobile"):
+		_reset_row()
 		return
 	body.add_child(UiKit.gap(12))
 	body.add_child(UiKit.text("Key bindings", 24, UiKit.AMBER, 0.2))
@@ -167,9 +182,14 @@ func _build_controls() -> void:
 		var b := UiKit.button(Settings.binding_text(a), func(): pass, 21)
 		b.pressed.connect(func():
 			_waiting = a
+			_waiting_pad = false
 			_wait_button = b
 			b.text = "Press a key or mouse button")
 		_row(Settings.ACTION_NAMES[a], b)
+	_reset_row()
+
+
+func _reset_row() -> void:
 	var r := UiKit.button("Reset bindings", func():
 		Settings.reset_bindings()
 		build(), 21)
@@ -182,6 +202,9 @@ func _build_game() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if _waiting and _waiting_pad:
+		_take_pad(event)
+		return
 	if _waiting == "" or not event.is_pressed() or event is InputEventJoypadButton or event is InputEventScreenTouch:
 		return
 	if event is InputEventKey or event is InputEventMouseButton:
@@ -190,3 +213,17 @@ func _input(event: InputEvent) -> void:
 			Settings.rebind(_waiting, event)
 		_wait_button.text = Settings.binding_text(_waiting)
 		_waiting = ""
+
+
+func _take_pad(event: InputEvent) -> void:
+	var stop: bool = (event is InputEventKey and event.pressed) or (event is InputEventScreenTouch and event.pressed)
+	if event is InputEventJoypadButton and not event.pressed:
+		return
+	if not stop and not Settings.rebind_pad(_waiting, event):
+		return
+	get_viewport().set_input_as_handled()
+	_waiting = ""
+	_waiting_pad = false
+	for b in body.find_children("*", "Button", true, false):
+		if b.has_meta("pad_action"):
+			b.text = Settings.pad_text(Settings.pad_binding(b.get_meta("pad_action")))

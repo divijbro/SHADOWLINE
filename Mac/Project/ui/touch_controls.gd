@@ -7,7 +7,7 @@ const DEFAULT := {"stick": {"radius": 92}, "buttons": [
 	{"action": "fire", "x": 0.93, "y": 0.62, "r": 54, "icon": "pulse"}, {"action": "interact", "x": 0.82, "y": 0.78, "r": 46, "icon": "hand"},
 	{"action": "jump", "x": 0.95, "y": 0.86, "r": 44, "icon": "jump"}, {"action": "crouch", "x": 0.83, "y": 0.95, "r": 36, "icon": "crouch"},
 	{"action": "focus", "x": 0.83, "y": 0.58, "r": 36, "icon": "focus"}, {"action": "torch", "x": 0.95, "y": 0.42, "r": 32, "icon": "torch"},
-	{"action": "pause", "x": 0.98, "y": 0.04, "r": 30, "icon": "pause"}]}
+	{"action": "decoy", "x": 0.72, "y": 0.90, "r": 36, "icon": "decoy"}, {"action": "pause", "x": 0.98, "y": 0.04, "r": 30, "icon": "pause"}]}
 var player: Player
 var _layout: Dictionary = DEFAULT
 var _stick_id := -1
@@ -143,6 +143,11 @@ func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
 			draw_arc(p, k * 0.65, 0, TAU, 28, c, 2.0, true)
 			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 				draw_line(p + d * k * 0.4, p + d * k, c, 2.0, true)
+		"decoy":
+			draw_circle(p, k * 0.26, c)
+			for r in [0.6, 0.95]:
+				draw_arc(p, k * r, -PI / 3, PI / 3, 14, c, 2.0, true)
+				draw_arc(p, k * r, PI * 2 / 3, PI * 4 / 3, 14, c, 2.0, true)
 		"torch":
 			draw_circle(p, k * 0.34, c)
 			for i in 8:

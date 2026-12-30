@@ -12,6 +12,7 @@ const GRAVITY := 15.0
 const STAND_H := 1.8
 const CROUCH_H := 1.05
 const PULSE_COST := 25.0
+const MAX_DECOYS := 4
 
 var state := State.IDLE
 var yaw := 0.0
@@ -20,6 +21,7 @@ var health := 100.0
 var charge := 100.0
 var stamina := 1.0
 var armed := false
+var decoys := 2
 var torch_on := false
 var crouched := false
 var exposure := 0.0
@@ -57,6 +59,7 @@ var _edge := Vector2.ZERO
 var _tilt := 0.0
 var _hold_lock := false
 var _shake := 0.0
+var _tool_shown := true
 
 
 func _ready() -> void:
@@ -104,6 +107,11 @@ func _ready() -> void:
 	health = max_health()
 	charge = max_charge()
 	_place_camera(1.0)
+
+
+func set_tool_shown(on: bool) -> void:
+	_tool_shown = on
+	_tool.visible = on and armed
 
 
 func max_health() -> float:
@@ -243,7 +251,7 @@ func _place_camera(delta: float) -> void:
 	var goal := rest + tb + Vector3(-_sway.x * 0.18, _sway.y * 0.15 + _land * 0.18, _kick * 0.09)
 	_tool.position = _tool.position.lerp(goal, 1.0 - exp(-16.0 * delta))
 	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - 0.06 - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
-	_tool.visible = armed or _tool.position.y > -0.55
+	_tool.visible = _tool_shown and (armed or _tool.position.y > -0.55)
 
 
 func _physics_process(delta: float) -> void:
@@ -280,6 +288,8 @@ func _physics_process(delta: float) -> void:
 		aiming = armed and Input.is_action_pressed("focus")
 		if Input.is_action_just_pressed("fire"):
 			fire()
+		if Input.is_action_just_pressed("decoy"):
+			throw_decoy()
 		_interaction(delta)
 	if state == State.USING:
 		wish = Vector3.ZERO
@@ -503,6 +513,25 @@ func fire() -> void:
 	Effects.arc(get_tree().current_scene, cam.to_global(Vector3(0.14, -0.13, -0.85)), end)
 
 
+## Lobs a noisemaker along the aim line. Machines go to where it lands.
+func throw_decoy() -> void:
+	if state in [State.USING, State.DOWN]:
+		return
+	if decoys <= 0:
+		Audio.play("pulse_empty", -4.0, 1.3, "Effects")
+		Events.notice.emit("No decoys left")
+		return
+	decoys -= 1
+	Audio.play("jump", 0.0, 1.3, "Effects")
+	var dir := -cam.global_basis.z
+	var from := cam.global_position + dir * 0.35 + cam.global_basis.x * 0.12
+	# Never start on the far side of a wall the player is leaning against.
+	var hit := aim_ray(0.6, 1)
+	if hit:
+		from = cam.global_position
+	Decoy.throw(Game.level, from, dir * 11.0 + Vector3.UP * 3.2 + velocity * 0.4)
+
+
 ## The discharge jumps to a machine within a few degrees of the aim line, if nothing is in the way.
 func _assist(from: Vector3, dir: Vector3) -> Node3D:
 	var best: Node3D = null
@@ -540,7 +569,7 @@ func hurt(amount: float, from: Vector3) -> void:
 
 
 func save_state() -> Dictionary:
-	return {"p": [global_position.x, global_position.y, global_position.z], "yaw": yaw, "health": health, "charge": charge, "armed": armed}
+	return {"p": [global_position.x, global_position.y, global_position.z], "yaw": yaw, "health": health, "charge": charge, "armed": armed, "decoys": decoys}
 
 
 func load_state(d: Dictionary) -> void:
@@ -549,3 +578,4 @@ func load_state(d: Dictionary) -> void:
 	health = maxf(d.health, 50.0)
 	charge = maxf(d.charge, PULSE_COST * 2)
 	armed = d.armed
+	decoys = int(d.get("decoys", 2))

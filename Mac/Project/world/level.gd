@@ -58,7 +58,8 @@ func start(mission: Dictionary, checkpoint: Dictionary) -> void:
 	add_child(player)
 	player.place(spawn)
 	player.armed = mission.id != "last_light"
-	director = MissionDirector.new()
+	_add_cast(mission.get("cast", []))
+	director = SurvivalDirector.new() if mission.get("survival", false) else MissionDirector.new()
 	director.name = "Director"
 	add_child(director)
 	if checkpoint.is_empty():
@@ -67,6 +68,26 @@ func start(mission: Dictionary, checkpoint: Dictionary) -> void:
 	else:
 		player.load_state(checkpoint.player)
 		director.begin(mission, checkpoint)
+
+
+## Machines and pickups that belong to the mission rather than the scenery. Named by position in the
+## list, so checkpoints find them again.
+func _add_cast(cast: Array) -> void:
+	for i in cast.size():
+		var c: Array = cast[i]
+		var n: Node3D
+		if c[0] in ["listener", "sentinel"]:
+			var route := PackedVector3Array(c[1])
+			n = Listener.new() if c[0] == "listener" else Sentinel.new()
+			n.id = "%s_%d" % [c[0], i]
+			n.route = route
+			n.position = route[0] + Vector3.UP * 0.05
+		else:
+			n = Pickup.new()
+			n.kind = c[0]
+			n.position = c[1]
+		n.name = "Cast_%d" % i
+		add_child(n)
 
 
 func _make_environment() -> void:

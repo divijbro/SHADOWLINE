@@ -25,6 +25,7 @@ general/ios/session_category=1
 Events="*res://core/events.gd"
 Settings="*res://core/settings.gd"
 SaveGame="*res://core/save_game.gd"
+Profile="*res://core/profile.gd"
 Audio="*res://core/audio_director.gd"
 Game="*res://core/game.gd"
 

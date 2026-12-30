@@ -10,6 +10,8 @@ signal notice(text: String)
 signal noise_made(position: Vector3, radius: float)
 signal interacted(id: String)
 signal machine_disabled(id: String)
+signal objective_done(id: String)
+signal spotted
 signal area_entered(id: String)
 signal player_down
 signal player_hurt(amount: float, from: Vector3)

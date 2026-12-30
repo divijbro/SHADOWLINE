@@ -23,12 +23,13 @@ const ACTIONS := {
 	"jump": [KEY_SPACE, "pad:%d" % JOY_BUTTON_A], "sprint": [KEY_SHIFT, "pad:%d" % JOY_BUTTON_LEFT_STICK],
 	"crouch": [KEY_C, "pad:%d" % JOY_BUTTON_B], "interact": [KEY_E, "pad:%d" % JOY_BUTTON_X],
 	"fire": ["mouse:1", KEY_F, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT], "focus": ["mouse:2", KEY_Q, "axis:%d" % JOY_AXIS_TRIGGER_LEFT],
-	"torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
+	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
 }
-const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Interact", "fire": "Fire pulse", "focus": "Steady aim", "torch": "Torch", "pause": "Pause"}
+const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Interact", "fire": "Fire pulse", "focus": "Steady aim", "decoy": "Throw decoy", "torch": "Torch", "pause": "Pause"}
 
 var data: Dictionary = DEFAULTS.duplicate(true)
 var bindings: Dictionary = {}
+var pad_bindings: Dictionary = {}
 var hardware: Dictionary = {}
 var args: Dictionary = {}
 var active: Dictionary = {}
@@ -91,6 +92,11 @@ func load_file(path := PATH) -> void:
 		for a in cfg.get_section_keys("bindings"):
 			if ACTIONS.has(a):
 				bindings[a] = cfg.get_value("bindings", a)
+	if cfg.has_section("pad_bindings"):
+		for a in cfg.get_section_keys("pad_bindings"):
+			var v: Variant = cfg.get_value("pad_bindings", a)
+			if ACTIONS.has(a) and _is_pad(v):
+				pad_bindings[a] = v
 
 
 func save_file(path := PATH) -> void:
@@ -100,6 +106,8 @@ func save_file(path := PATH) -> void:
 			cfg.set_value(section, key, data[section][key])
 	for a in bindings:
 		cfg.set_value("bindings", a, bindings[a])
+	for a in pad_bindings:
+		cfg.set_value("pad_bindings", a, pad_bindings[a])
 	cfg.save(path)
 
 
@@ -216,8 +224,11 @@ func _setup_input() -> void:
 		InputMap.action_erase_events(a)
 		var list: Array = ACTIONS[a].duplicate()
 		if bindings.has(a):
-			list = list.filter(func(b): return b is String and (b.begins_with("pad") or b.begins_with("axis")))
+			list = list.filter(_is_pad)
 			list.push_front(bindings[a])
+		if pad_bindings.has(a):
+			list = list.filter(func(b): return not _is_pad(b))
+			list.append(pad_bindings[a])
 		for b in list:
 			InputMap.action_add_event(a, make_event(b))
 	for pair in [["ui_accept", JOY_BUTTON_A], ["ui_cancel", JOY_BUTTON_B]]:
@@ -225,6 +236,50 @@ func _setup_input() -> void:
 		e.button_index = pair[1]
 		if not InputMap.action_has_event(pair[0], e):
 			InputMap.action_add_event(pair[0], e)
+
+
+static func _is_pad(b: Variant) -> bool:
+	return b is String and (b.begins_with("pad:") or b.begins_with("axis:"))
+
+
+## Actions a controller can be remapped for: those with a pad binding by default.
+static func pad_actions() -> Array:
+	return ACTIONS.keys().filter(func(a): return ACTIONS[a].any(_is_pad))
+
+
+func pad_binding(action: String) -> String:
+	if pad_bindings.has(action):
+		return pad_bindings[action]
+	for b in ACTIONS[action]:
+		if _is_pad(b):
+			return b
+	return ""
+
+
+## Gives a controller button to an action. If another action had it, the two swap, so nothing is lost.
+func rebind_pad(action: String, event: InputEvent) -> bool:
+	var to := ""
+	if event is InputEventJoypadButton:
+		to = "pad:%d" % event.button_index
+	elif event is InputEventJoypadMotion and event.axis in [JOY_AXIS_TRIGGER_LEFT, JOY_AXIS_TRIGGER_RIGHT] and event.axis_value > 0.5:
+		to = "axis:%d" % event.axis
+	if to == "" or not action in pad_actions():
+		return false
+	var from := pad_binding(action)
+	for a in pad_actions():
+		if a != action and pad_binding(a) == to:
+			pad_bindings[a] = from
+	pad_bindings[action] = to
+	_setup_input()
+	save_file()
+	return true
+
+
+static func pad_text(b: String) -> String:
+	var n := int(b.get_slice(":", 1))
+	if b.begins_with("axis"):
+		return "RT" if n == JOY_AXIS_TRIGGER_RIGHT else "LT"
+	return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_BACK: "View", JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "L3", JOY_BUTTON_RIGHT_STICK: "R3", JOY_BUTTON_LEFT_SHOULDER: "LB", JOY_BUTTON_RIGHT_SHOULDER: "RB", JOY_BUTTON_DPAD_UP: "D-pad up", JOY_BUTTON_DPAD_DOWN: "D-pad down", JOY_BUTTON_DPAD_LEFT: "D-pad left", JOY_BUTTON_DPAD_RIGHT: "D-pad right"}.get(n, "Button %d" % n)
 
 
 static func make_event(b: Variant) -> InputEvent:
@@ -261,6 +316,7 @@ func rebind(action: String, event: InputEvent) -> bool:
 
 func reset_bindings() -> void:
 	bindings.clear()
+	pad_bindings.clear()
 	_setup_input()
 	save_file()
 
@@ -269,7 +325,7 @@ func binding_text(action: String) -> String:
 	var want_pad := last_device == "pad"
 	for e in InputMap.action_get_events(action):
 		if want_pad and e is InputEventJoypadButton:
-			return {JOY_BUTTON_A: "A", JOY_BUTTON_B: "B", JOY_BUTTON_X: "X", JOY_BUTTON_Y: "Y", JOY_BUTTON_START: "Menu", JOY_BUTTON_LEFT_STICK: "L3"}.get(e.button_index, "Pad")
+			return pad_text("pad:%d" % e.button_index)
 		if want_pad and e is InputEventJoypadMotion:
 			return "RT" if e.axis == JOY_AXIS_TRIGGER_RIGHT else "LT"
 		if not want_pad and e is InputEventKey:

@@ -57,6 +57,8 @@ func _root() -> void:
 	items.append(["New game", _confirm_new])
 	if int(SaveGame.state.unlocked) > 0:
 		items.append(["Missions", _missions])
+	items.append(["The Long Night", func(): Game.start_survival()])
+	items.append(["Achievements", _achievements])
 	items.append(["Settings", _settings])
 	items.append(["Credits", _credits])
 	if not OS.has_feature("mobile"):
@@ -81,9 +83,20 @@ func _difficulty() -> void:
 func _missions() -> void:
 	var items := []
 	for i in Campaign.MISSIONS.size():
-		items.append([Campaign.MISSIONS[i].title, Game.start_mission.bind(i), i > int(SaveGame.state.unlocked)])
+		var m: Dictionary = Campaign.MISSIONS[i]
+		var r: Dictionary = Profile.records.get(m.id, {})
+		var best := "     %s   %s" % [r.rank, clock(r.time)] if r else ""
+		items.append([m.title + best, Game.start_mission.bind(i), i > int(SaveGame.state.unlocked)])
 	items.append(["Back", _root])
 	_fill(items)
+
+
+static func clock(seconds: float) -> String:
+	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
+
+
+func _achievements() -> void:
+	_open(AchievementsPanel.new())
 
 
 func _settings() -> void:

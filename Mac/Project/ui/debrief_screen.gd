@@ -20,6 +20,18 @@ func _ready() -> void:
 	v.add_child(UiKit.gap(10))
 	v.add_child(UiKit.text("%s complete" % mission.title, 56, UiKit.INK, 0.4, 1))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
+	if Game.last_grade:
+		var run: Dictionary = SaveGame.state.run
+		var g := Game.last_grade
+		v.add_child(UiKit.gap(6))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 28)
+		h.add_child(UiKit.text("Rank " + str(g.rank), 40, UiKit.AMBER, 0.5, 2))
+		var facts := "Time %s    Spotted %d    Down %d    Machines shut down %d" % [MainMenu.clock(run.get("time", 0.0)), int(run.get("spotted", 0)), int(run.get("downs", 0)), int(run.get("disabled", 0))]
+		var l := UiKit.text(facts + ("    New best" if g.best else ""), 20, UiKit.DIM)
+		l.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(l)
+		v.add_child(h)
 	v.add_child(UiKit.gap(14))
 	_points = UiKit.text("", 23, UiKit.AMBER, 0.2)
 	v.add_child(_points)

@@ -21,15 +21,16 @@ func _ready() -> void:
 	v.add_child(UiKit.gap(28))
 	_first = UiKit.button("Resume", func(): Game.resume())
 	v.add_child(_first)
-	v.add_child(UiKit.button("Restart from checkpoint", func(): Game.retry()))
+	v.add_child(UiKit.button("Start the night again" if Game.surviving() else "Restart from checkpoint", func(): Game.retry()))
+	v.add_child(UiKit.button("Photo mode", func(): Game.photo()))
 	v.add_child(UiKit.button("Settings", func():
 		_panel = SettingsPanel.new()
 		_panel.tree_exited.connect(func():
 			if is_inside_tree():
 				_first.grab_focus())
 		add_child(_panel)))
-	v.add_child(UiKit.button("Save and quit to menu", func(): Game.to_menu()))
-	v.add_child(UiKit.text("Progress is kept from your last checkpoint.", 16, UiKit.DIM))
+	v.add_child(UiKit.button("Give up and quit to menu" if Game.surviving() else "Save and quit to menu", func(): Game.to_menu()))
+	v.add_child(UiKit.text("This run is not saved." if Game.surviving() else "Progress is kept from your last checkpoint.", 16, UiKit.DIM))
 	_first.grab_focus.call_deferred()
 
 

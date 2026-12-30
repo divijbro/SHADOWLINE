@@ -1,7 +1,7 @@
 extends Node
 ## Application flow: menu, async level loading, pause, failure, debrief and ending.
 
-enum Mode { BOOT, MENU, LOADING, PLAYING, PAUSED, DOWN, DEBRIEF, ENDING }
+enum Mode { BOOT, MENU, LOADING, PLAYING, PAUSED, DOWN, DEBRIEF, ENDING, PHOTO }
 
 const MENU_SCENE := "res://levels/menu.tscn"
 var mode := Mode.BOOT
@@ -20,6 +20,9 @@ var _hurt := 0.0
 var _menu_time := 0.0
 var _busy := false
 var _note: Label
+var _toast: Label
+var _toasts: Array = []
+var last_grade: Dictionary = {}
 var _prepared := ConfigFile.new()
 
 
@@ -28,6 +31,7 @@ func _ready() -> void:
 	Events.player_down.connect(_on_down)
 	Events.mission_completed.connect(_on_complete)
 	Events.settings_changed.connect(_refresh_mouse)
+	Profile.unlocked.connect(_on_unlocked)
 	Input.joy_connection_changed.connect(func(_id: int, on: bool):
 		if not on and mode == Mode.PLAYING and Settings.last_device == "pad":
 			pause())
@@ -62,6 +66,14 @@ func boot(host: Node) -> void:
 	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_note.visible = false
 	_top.add_child(_note)
+	_toast = UiKit.shadowed(UiKit.text("", 20, UiKit.AMBER, 0.2))
+	_toast.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_toast.anchor_left = 0.0
+	_toast.anchor_right = 1.0
+	_toast.offset_top = 64.0
+	_toast.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_toast.modulate.a = 0.0
+	_top.add_child(_toast)
 	_hud = Hud.new()
 	_hud.visible = false
 	_ui.add_child(_hud)
@@ -188,6 +200,7 @@ func new_game() -> void:
 	start_mission(0)
 
 
+## `run` in memory carries the count of times down past a reload; everything else comes from the save.
 func continue_game() -> void:
 	var i := int(SaveGame.state.mission)
 	var c: Dictionary = SaveGame.state.checkpoint
@@ -195,6 +208,29 @@ func continue_game() -> void:
 
 
 func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
+	if _busy:
+		return
+	SaveGame.state.mission = i
+	SaveGame.state.unlocked = maxi(int(SaveGame.state.unlocked), i)
+	if checkpoint.is_empty():
+		SaveGame.state.run = {"time": 0.0, "spotted": 0, "downs": 0, "disabled": 0}
+	await _launch(Campaign.by_index(i), checkpoint)
+
+
+## The Long Night uses the campaign's upgrades but never writes to its save.
+func start_survival() -> void:
+	if _busy:
+		return
+	SaveGame.read()
+	SaveGame.state.run = {}
+	await _launch(Campaign.SURVIVAL, {})
+
+
+func surviving() -> bool:
+	return mission.get("survival", false)
+
+
+func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	# A second click on a menu button must not start a second load.
 	if _busy:
 		return
@@ -204,9 +240,7 @@ func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
 	await fade(1.0)
 	_hud.visible = false
 	_touch.visible = false
-	mission = Campaign.by_index(i)
-	SaveGame.state.mission = i
-	SaveGame.state.unlocked = maxi(int(SaveGame.state.unlocked), i)
+	mission = m
 	var ls := LoadingScreen.new()
 	ls.mission = mission
 	show_screen(ls)
@@ -250,6 +284,40 @@ func pause() -> void:
 	show_screen(PauseMenu.new())
 
 
+func photo() -> void:
+	if mode != Mode.PAUSED:
+		return
+	mode = Mode.PHOTO
+	show_screen(PhotoMode.new())
+	if not Settings.is_touch():
+		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if Settings.uses_absolute_mouse() else Input.MOUSE_MODE_CAPTURED
+
+
+func leave_photo() -> void:
+	if mode != Mode.PHOTO:
+		return
+	mode = Mode.PAUSED
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_screen(PauseMenu.new())
+
+
+func _on_unlocked(id: String) -> void:
+	_toasts.append(Profile.ACHIEVEMENTS[id][0])
+	if _toasts.size() == 1:
+		_show_toasts()
+
+
+func _show_toasts() -> void:
+	while _toasts:
+		_toast.text = "Achievement: " + _toasts[0]
+		var t := create_tween()
+		t.tween_property(_toast, "modulate:a", 1.0, 0.3)
+		t.tween_interval(2.6)
+		t.tween_property(_toast, "modulate:a", 0.0, 0.6)
+		await t.finished
+		_toasts.pop_front()
+
+
 func resume() -> void:
 	if mode != Mode.PAUSED:
 		return
@@ -260,8 +328,13 @@ func resume() -> void:
 
 
 func retry() -> void:
+	if surviving():
+		await start_survival()
+		return
 	var i := int(SaveGame.state.mission)
+	var downs := int(SaveGame.state.run.get("downs", 0))
 	SaveGame.read()
+	SaveGame.state.run.downs = maxi(int(SaveGame.state.run.get("downs", 0)), downs)
 	if int(SaveGame.state.mission) == i:
 		await continue_game()
 	else:
@@ -277,10 +350,27 @@ func _on_down() -> void:
 	await get_tree().create_timer(1.6).timeout
 	if mode != Mode.DOWN:
 		return
+	if surviving():
+		_end_survival()
+		return
+	var tally: int = int(SaveGame.state.run.get("downs", 0))
 	SaveGame.read()
 	SaveGame.state.stats.downs = downs
+	SaveGame.state.run.downs = tally
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	show_screen(DownScreen.new())
+
+
+func _end_survival() -> void:
+	var d := level.director as SurvivalDirector
+	var s := SurvivalScreen.new()
+	s.wave = d.wave
+	s.kills = d.kills
+	s.score = d.score
+	s.record = Profile.finish_survival(d.wave, d.score)
+	SaveGame.read()
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_screen(s)
 
 
 func _on_complete(id: String) -> void:
@@ -294,6 +384,9 @@ func _on_complete(id: String) -> void:
 		SaveGame.state.completed.append(id)
 		SaveGame.state.points = int(SaveGame.state.points) + 2
 	SaveGame.state.checkpoint = {}
+	last_grade = Profile.finish_mission(mission, SaveGame.state.run)
+	if SaveGame.state.found.size() >= 5:
+		Profile.unlock("collector")
 	var last := i >= Campaign.MISSIONS.size() - 1
 	if not last:
 		SaveGame.state.mission = i + 1
@@ -306,6 +399,7 @@ func _on_complete(id: String) -> void:
 	_touch.visible = false
 	if last:
 		mode = Mode.ENDING
+		Profile.unlock("by_hand")
 		Audio.music("finale")
 		show_screen(EndingScreen.new())
 	else:
@@ -340,6 +434,7 @@ func _notification(what: int) -> void:
 			pause()
 	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
 		if mode == Mode.PLAYING: pause()
+		elif mode == Mode.PHOTO: leave_photo()
 		elif mode == Mode.PAUSED: resume()
 
 
@@ -347,6 +442,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if mode == Mode.PLAYING:
 			pause()
+		elif mode == Mode.PHOTO:
+			leave_photo()
 		elif mode == Mode.PAUSED and not (_screen and _screen.has_method("back") and _screen.back()):
 			resume()
 
@@ -364,9 +461,9 @@ func _process(delta: float) -> void:
 	if _host == null:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
-	_hud.modulate.a = 0.0 if mode == Mode.PAUSED or _screen is DownScreen else 1.0
+	_hud.modulate.a = 0.0 if mode in [Mode.PAUSED, Mode.PHOTO] or _screen is SurvivalScreen or _screen is DownScreen else 1.0
 	if _post:
-		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED] and Settings.active_name != "mobile_low"
+		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and Settings.active_name != "mobile_low"
 		var hidden := 0.0
 		var hurt := 0.0
 		if is_instance_valid(level) and is_instance_valid(level.player):
