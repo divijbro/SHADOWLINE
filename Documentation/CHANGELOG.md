@@ -19,6 +19,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
 - The lodge at Switchyard and the boathouses at Stillwater are furnished: a lit stove, armchairs, tables, bookshelves, firewood and framed photographs. The old school in Old Town has blackboards, benches and books again
 - Automatic resolution remembers the size that was too much and waits longer before trying it again, so a hot computer dips less often
+- Awards at the end of a match, such as Sharpshooter, Long shot and Team player, shown beside each name
 - Close strike: press V, R3 or the strike button to hit someone within arm's reach. Two hits take them down
 - Sliding: press crouch while sprinting
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them

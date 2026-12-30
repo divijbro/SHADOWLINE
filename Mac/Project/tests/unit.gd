@@ -1357,6 +1357,15 @@ func test_supplies_and_grenades() -> void:
 	check(get_tree().get_nodes_in_group("grenade").is_empty(), "and goes off")
 
 
+func test_awards() -> void:
+	var t := {1: {"heads": 5, "best": 6, "dealt": 2000.0, "far": 60.0, "helped": 0, "butts": 0}, 2: {"heads": 4, "best": 2, "dealt": 900.0, "far": 60.0, "helped": 1, "butts": 0}, 3: Awards.NEW.duplicate()}
+	var got := Awards.give(t, [1, 2, 3])
+	equal(got, {1: "Unstoppable, 6 in one life", 2: "Sharpshooter, 4 headshots"}, "each award goes to the best who has none yet")
+	equal(Awards.give({}, [1, 2]), {}, "nobody is praised for nothing")
+	equal(Awards.checked({1: "Long shot, 40 m", 9: "x", "a": "b", 2: 5}, {1: {}, 2: {}}), {1: "Long shot, 40 m"}, "odd awards from a host are left out")
+	equal(Awards.checked(null, {}), {}, "an older host sends none")
+
+
 func test_close_strike() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
 	var m := Game.level.arena

@@ -42,6 +42,8 @@ func _ready() -> void:
 		await _shot("scores")
 		Input.action_release("scores")
 		Game.level.arena.roster[Game.level.arena.me].kills = 5
+		for u in Game.level.arena.roster:
+			Game.level.arena._count(u).merge({"best": 3 + u, "heads": u, "far": 30.0 + u * 4.0, "butts": u % 4, "helped": u % 5, "dealt": 700.0 + u * 90.0}, true)
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")

@@ -159,7 +159,9 @@ static func draw_scores(on: CanvasItem, a: ArenaMatch, at: Vector2, width: float
 		var tone := a.color_of(uid)
 		on.draw_rect(Rect2(at.x, y, width, 31), Color(tone, 0.24 if uid == a.me else 0.10))
 		on.draw_rect(Rect2(at.x, y, 4, 31), tone)
-		put(on, Vector2(at.x + 18, y + 22), str(r.name) + ("" if not r.bot else "   bot"), 19, UiKit.INK if not r.bot else Color(UiKit.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, width - 240)
+		put(on, Vector2(at.x + 18, y + 22), str(r.name) + ("" if not r.bot else "   bot"), 19, UiKit.INK if not r.bot else Color(UiKit.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 168.0 if a.awards.has(uid) else width - 240)
+		if a.awards.has(uid):
+			put(on, Vector2(at.x + 190, y + 21), a.awards[uid], 15, UiKit.AMBER, HORIZONTAL_ALIGNMENT_LEFT, width - 190 - (300 if a.config.mode == "guns" else 210))
 		put(on, Vector2(at.x + width - 110, y + 22), str(r.kills), 19, UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 		put(on, Vector2(at.x + width - 14, y + 22), str(r.deaths), 19, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 		if a.config.mode == "guns":

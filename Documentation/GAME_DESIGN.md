@@ -42,6 +42,9 @@ Headshots do more. Standing still, crouching and aiming tighten the spread, and 
 - Coins earned by playing also count towards a level, from 1 to 99, with eight titles. Level 2 needs 120 and each level needs 120 more than the last one did. Reaching a level pays coins. Levels never change health, damage or guns.
 - Every match gives each player three goals of their own. Each pays 20 to 40 coins once.
 
+## Awards
+When a match ends, up to six fighters get an award for what they did best: longest run in one life, headshots, longest shot, close strikes, assists or damage. Each needs a minimum, nobody gets two, and bots can win them. It pays a player 15 coins.
+
 ## Gun mastery
 Takedowns are counted for each gun, practice excepted. 10, 40, 120 and 300 give bronze, silver, gold and master, and pay 30, 60, 120 and 250 coins once each. Ranks change nothing about the gun.
 

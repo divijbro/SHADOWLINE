@@ -49,6 +49,8 @@ var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
 var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "assists": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0}
 var goals: Array[Dictionary] = []
+var awards := {}  # uid -> words, once the match is over
+var _tally := {}  # host only: uid -> counts for the awards
 var fallen := {}  # who took this device's player down last: by, gun, head, left (their health), far
 var fx: GunFx
 var zones: Array[Vector3] = []
@@ -436,6 +438,8 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 		return
 	var share: Dictionary = _hurt_by.get_or_add(to_uid, {})
 	share[from_uid] = share.get(from_uid, 0.0) + minf(amount, health[to_uid])
+	if from_uid != to_uid:
+		_count(from_uid).dealt += minf(amount, health[to_uid])
 	health[to_uid] -= amount
 	_calm[to_uid] = 0.0
 	Net.event.rpc("hurt", {"uid": to_uid, "by": from_uid, "hp": maxf(health[to_uid], 0.0), "amount": amount, "from": from, "head": head})
@@ -448,14 +452,26 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 	if from_uid != to_uid and roster.has(from_uid):
 		roster[from_uid].kills += 1
 		roster[from_uid].streak += 1
+		var did := _count(from_uid)
+		did.best = maxi(did.best, roster[from_uid].streak)
+		did.heads += int(head)
+		did.butts += int(gun == Arsenal.BUTT_ID)
+		if units.has(from_uid) and units.has(to_uid) and gun >= 0 and gun < Arsenal.GUNS.size():
+			did.far = maxf(did.far, units[from_uid].global_position.distance_to(units[to_uid].global_position))
 		if config.mode == "guns" and gun == fixed_gun(from_uid):
 			roster[from_uid].step += 1
 	else:
 		roster[to_uid].step = maxi(roster[to_uid].step - 1, 0)
 		roster[to_uid].kills = maxi(roster[to_uid].kills - 1, 0)
 	var helped := share.keys().filter(func(u): return u != from_uid and u != to_uid and share[u] >= ASSIST)
+	for u in helped:
+		_count(u).helped += 1
 	Net.event.rpc("down", {"uid": to_uid, "by": from_uid, "gun": gun, "head": head, "helped": helped, "left": health.get(from_uid, 0.0), "roster": roster})
 	_check_end()
+
+
+func _count(uid: int) -> Dictionary:
+	return _tally.get_or_add(uid, Awards.NEW.duplicate())
 
 
 func _check_end() -> void:
@@ -464,7 +480,7 @@ func _check_end() -> void:
 		for uid in roster:
 			top = maxi(top, standing(uid))
 	if (top >= config.goal and not practice()) or time_left <= 0.0:
-		Net.event.rpc("over", {"roster": roster, "winner": _verdict()})
+		Net.event.rpc("over", {"roster": roster, "winner": _verdict(), "awards": {} if practice() else Awards.give(_tally, ranking())})
 
 
 func _verdict() -> String:
@@ -617,11 +633,12 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"over":
 			roster = d.roster
 			winner = d.winner
+			awards = Awards.checked(d.get("awards"), roster)
 			over = true
 			if not practice():
 				Profile.career.matches += 1
 				Profile.career.wins += int(did_win())
-			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0))
+			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0) + (Wardrobe.PAY.award if awards.has(me) else 0))
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()
