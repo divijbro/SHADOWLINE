@@ -127,18 +127,28 @@ func _build_graphics() -> void:
 		_toggle("Full screen", "graphics", "fullscreen")
 	_slider("Field of view", "graphics", "fov", 60, 105, 1, func(v): return "%d" % v)
 	_slider("Brightness", "graphics", "brightness", 0.6, 1.8, 0.05, func(v): return "%d%%" % roundi(v * 100))
+	var looks := []
+	for i in Settings.LOOKS.size():
+		looks.append([i, Settings.LOOKS[i][0]])
+	_cycle("Colour look", "graphics", "look", looks)
 	_toggle("Show frame rate and memory", "graphics", "show_fps")
 	body.add_child(UiKit.gap(12))
 	body.add_child(UiKit.text("Single effects", 24, UiKit.AMBER, 0.2))
 	var rd: bool = Settings.hardware.get("has_rd", false)
 	var full: bool = Settings.hardware.method == "forward_plus"
 	var on_off := [[-1, "From preset"], [0, "Off"], [1, "On"]]
+	var ups := [[-1, "From preset"]]
+	for i in Settings.upscalers():
+		ups.append([i, Settings.UPSCALER_NAMES[i]])
+	if ups.size() > 2:
+		_cycle("Upscaling", "graphics", "fx_upscaler", ups, "How a picture drawn below full resolution is enlarged.")
 	_cycle("Textures", "graphics", "fx_textures", [[-1, "From preset"], [0, "Standard (1K)"], [1, "High resolution (up to 4K)"]], "High resolution needs about 0.3 GB more graphics memory. Leave it on Standard with 8 GB of memory.")
 	_cycle("Surface detail", "graphics", "fx_surface", [[-1, "From preset"], [0, "Low"], [1, "Medium"], [2, "High"]], "Fine grain and depth on walls and floors.")
 	_cycle("Shadows", "graphics", "fx_shadows", [[-1, "From preset"], [0, "Lowest"], [1, "Low"], [2, "Medium"], [3, "High"], [4, "Highest"]])
 	var aa := [[-1, "From preset"], [0, "Off"], [2, "MSAA 2x"], [3, "MSAA 4x"]]
 	if rd:
 		aa.insert(2, [1, "FXAA (fastest)"])
+		aa.insert(3, [5, "SMAA"])
 	if full:
 		aa.append([4, "TAA"])
 	_cycle("Antialiasing", "graphics", "fx_aa", aa)

@@ -180,7 +180,7 @@ func _make_environment() -> void:
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.ssao_radius = 1.4
 	env.ssao_intensity = 2.4
 	env.ssao_power = 1.6
@@ -256,6 +256,16 @@ func apply_quality() -> void:
 		_sun.shadow_enabled = q.sun_shadows
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.shadow_quality >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		_sun.directional_shadow_max_distance = 90.0 if q.shadow_quality >= 2 else 45.0
+		# Shadow maps of different sharpness melt into each other instead of meeting in a line.
+		_sun.directional_shadow_blend_splits = q.shadow_quality >= 2
+		_sun.directional_shadow_fade_start = 0.72
+		if q.shadow_quality >= 3:
+			_sun.directional_shadow_split_1 = 0.07
+			_sun.directional_shadow_split_2 = 0.19
+			_sun.directional_shadow_split_3 = 0.46
+			# Finer maps need less of a gap, so shadows start right where things touch the ground.
+			_sun.shadow_bias = 0.06
+			_sun.shadow_normal_bias = 1.8
 	if _snow:
 		_snow.amount_ratio = clampf(q.particles / 1.5, 0.1, 1.0)
 	for g in get_tree().get_nodes_in_group("detail"):

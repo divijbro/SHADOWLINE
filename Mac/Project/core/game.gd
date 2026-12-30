@@ -545,6 +545,10 @@ func _process(delta: float) -> void:
 		var m: ShaderMaterial = _post.material
 		m.set_shader_parameter("hurt", _hurt)
 		m.set_shader_parameter("hidden", hidden)
+		var look: Array = Settings.LOOKS[clampi(int(Settings.data.graphics.look), 0, Settings.LOOKS.size() - 1)]
+		m.set_shader_parameter("saturation", look[1])
+		m.set_shader_parameter("contrast", look[2])
+		m.set_shader_parameter("split", look[3])
 		m.set_shader_parameter("grain", 0.022 if Settings.active.grain else 0.0)
 		m.set_shader_parameter("sharpen", Settings.active.sharpen)
 		m.set_shader_parameter("motion", _camera_motion(delta))

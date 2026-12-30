@@ -397,7 +397,7 @@ func _waters(s: Dictionary, eye: Vector3, delta: float) -> void:
 				ring(p, 0.55)
 	var foam: Color = Color(0.9, 0.95, 1.0) * 0.8
 	# The valley sides as the water shows them: lit like the land, and lost in the same haze.
-	var land: Color = Color(0.30, 0.35, 0.23) * (s.ambient * s.lift + s.sun * s.power * 0.35 * clampf(s.sun_dir.y * 2.0, 0.0, 1.0))
+	var land: Color = Color(0.235, 0.225, 0.165) * (s.ambient * s.lift * 0.8 + s.sun * s.power * 0.24 * clampf(s.sun_dir.y * 2.0, 0.0, 1.0))
 	var hills: Color = land.lerp(s.fog, 1.0 - exp(-s.haze * 150.0))
 	for m in _water:
 		m.set_shader_parameter("rings", _rings)

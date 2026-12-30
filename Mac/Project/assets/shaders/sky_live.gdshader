@@ -76,10 +76,10 @@ void sky() {
 	if (d.y > 0.0) {
 		vec3 high = mix(zenith, horizon, 0.6);
 		vec3 key = moon_dir * step(sun_dir.y, -0.06) + sun_dir * step(-0.06, sun_dir.y);
-		vec3 light = sun_color * min(sun_power, 1.8) * 0.42 + glow * glow_k * 0.35 + vec3(0.30, 0.37, 0.55) * moon * 0.22;
+		vec3 light = mix(sun_color, vec3(1.0, 0.93, 0.80), 0.45) * min(sun_power, 1.8) * 0.42 + glow * glow_k * 0.35 + vec3(0.30, 0.37, 0.55) * moon * 0.22;
 		// Cloud is white: it shows the light that falls on it, with only a little of the blue behind it.
 		float bare = dot(high, vec3(0.3, 0.55, 0.15));
-		vec3 plain = mix(vec3(bare) * vec3(0.95, 1.0, 1.05), high, 0.25);
+		vec3 plain = mix(vec3(bare) * vec3(0.98, 1.0, 1.0), high, 0.10);
 		vec3 bright = plain * 1.25 + light;
 		vec3 shade = plain * mix(0.80, 0.42, grey);
 		float edge = 1.0 - cover;
@@ -106,6 +106,10 @@ void sky() {
 				float h = (float(i) + 0.5) / float(steps) + jitter * 0.6;
 				vec2 p = uv * (1.0 + h * 0.028);
 				float n = puffs(p) - h * h * 0.16;
+				// Air tears at the edges: finer wisps are cut out where the cloud is thin, never from its heart.
+				float wisp = textureLod(noise_tex, p * 2.3 + drift * 5.0, 0.0).g * 0.6 + textureLod(noise_tex, p.yx * 5.1 + drift * 7.0, 0.0).r * 0.4;
+				n -= (1.0 - wisp) * 0.15 * smoothstep(edge + 0.26, edge - 0.02, n);
+				n += 0.035;
 				float dens = smoothstep(edge - 0.06, edge + 0.20, n);
 				if (dens > 0.01) {
 					float block = smoothstep(edge - 0.05, edge + 0.32, puffs(p + toward * (1.2 - h)) - h * 0.10);

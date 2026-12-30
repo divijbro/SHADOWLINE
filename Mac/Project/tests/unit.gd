@@ -143,6 +143,17 @@ func test_single_effects_override_the_preset() -> void:
 	check(not a.ssao and not a.hd_textures and a.taa and a.msaa == 0, "single choices apply")
 	check(not a.sun_shadows and a.lamp_shadows == 0 and a.probes and not a.ssr, "shadow and reflection levels apply")
 	check(a.glow and a.volumetric, "everything else stays as the preset had it")
+	g.fx_aa = 5
+	g.fx_upscaler = 2
+	Settings._apply_choices(a, g)
+	check(a.smaa and not a.taa and not a.fxaa and a.msaa == 0 and a.upscaler == 2, "SMAA and an upscaler can be chosen by themselves")
+	g.fx_upscaler = 99
+	Settings._apply_choices(a, g)
+	check(a.upscaler < Settings.UPSCALERS.size(), "a damaged choice stays in range")
+	check(0 in Settings.upscalers(), "plain enlarging always works")
+	check(Settings.UPSCALERS.size() == Settings.UPSCALER_NAMES.size(), "every upscaler has a name")
+	for p: String in Settings.PRESETS:
+		check(not (Settings.PRESETS[p].smaa and Settings.PRESETS[p].fxaa), p + " uses one kind of edge smoothing")
 	for p in ["mobile_low", "mobile_medium", "mobile_high", "desktop_low", "desktop_medium"]:
 		check(not Settings.PRESETS[p].hd_textures, p + " keeps to the small textures")
 
