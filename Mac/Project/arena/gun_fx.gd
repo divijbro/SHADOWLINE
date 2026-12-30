@@ -11,7 +11,7 @@ const PUFFS := 64
 const SCORCHES := 6
 var _tracers: Array = []  # [node, life, total]
 var _marks: Array[MeshInstance3D] = []
-var _puffs: Array = []  # [node, life, total, size, colour, rise]
+var _puffs: Array = []  # [node, life, total, size, colour, rise, thickness]
 var _t := 0
 var _m := 0
 var _p := 0
@@ -33,7 +33,8 @@ func _ready() -> void:
 	var mark := QuadMesh.new()
 	mark.size = Vector2(0.11, 0.11)
 	var mm := StandardMaterial3D.new()
-	mm.albedo_texture = load("res://assets/textures/soft_dot.png")
+	mm.albedo_texture = load("res://assets/textures/bullet_mark.png")
+	mm.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	mm.albedo_color = Color(0.02, 0.02, 0.022, 0.95)
 	mm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mm.roughness = 1.0
@@ -43,18 +44,19 @@ func _ready() -> void:
 	var burn := QuadMesh.new()
 	burn.size = Vector2(4.2, 4.2)
 	var bm: StandardMaterial3D = mm.duplicate()
-	bm.albedo_color = Color(0.02, 0.018, 0.016, 0.8)
+	bm.albedo_texture = load("res://assets/textures/scorch.png")
+	bm.albedo_color = Color(0.02, 0.018, 0.016, 1.0)
 	for i in SCORCHES:
 		_scorches.append(_mesh(burn, bm))
 	var q := QuadMesh.new()
 	for i in PUFFS:
 		var pm := StandardMaterial3D.new()
-		pm.albedo_texture = load("res://assets/textures/smoke.png")
+		pm.albedo_texture = load("res://assets/textures/smoke_dense.png")
 		pm.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		pm.billboard_keep_scale = true
-		_puffs.append([_mesh(q, pm), 0.0, 1.0, 1.0, Color.WHITE, 0.4])
+		_puffs.append([_mesh(q, pm), 0.0, 1.0, 1.0, Color.WHITE, 0.4, 0.3])
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.62, 0.3)
 	_light.omni_range = 13.0
@@ -127,7 +129,7 @@ func _impact(from: Vector3, at: Vector3, beam: bool) -> void:
 			Effects.sparks(self, hit.position, 5, Color(0.5, 0.85, 1.0) if beam else Color(1.0, 0.7, 0.35))
 
 
-func puff(at: Vector3, size: float, color := Color(0.55, 0.55, 0.57), life := 0.55, rise := 0.4) -> void:
+func puff(at: Vector3, size: float, color := Color(0.55, 0.55, 0.57), life := 0.55, rise := 0.4, thick := 0.3) -> void:
 	var p: Array = _puffs[_p]
 	_p = (_p + 1) % PUFFS
 	p[1] = life
@@ -135,6 +137,7 @@ func puff(at: Vector3, size: float, color := Color(0.55, 0.55, 0.57), life := 0.
 	p[3] = size
 	p[4] = color
 	p[5] = rise
+	p[6] = thick
 	p[0].global_position = at
 	p[0].visible = true
 
@@ -143,15 +146,15 @@ func blast(at: Vector3) -> void:
 	# Dark smoke that hangs and climbs, with the fire drawn over it.
 	for i in 9:
 		var turn := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 9.0 + randf() * 0.5)
-		puff(at + turn * randf_range(0.4, 1.3) + Vector3.UP * randf_range(0.2, 1.4), randf_range(2.4, 3.8), Color(0.16, 0.15, 0.14).lerp(Color(0.34, 0.32, 0.30), randf()), randf_range(1.3, 2.2), randf_range(0.7, 1.6))
+		puff(at + turn * randf_range(0.4, 1.3) + Vector3.UP * randf_range(0.2, 1.4), randf_range(2.4, 3.8), Color(0.16, 0.15, 0.14).lerp(Color(0.34, 0.32, 0.30), randf()), randf_range(2.2, 3.6), randf_range(0.5, 1.1), 1.0)
 	for i in 7:
-		puff(at + Vector3(randf_range(-0.8, 0.8), randf_range(0.1, 1.3), randf_range(-0.8, 0.8)), randf_range(1.8, 3.0), Color(3.4, randf_range(1.3, 2.0), 0.45), randf_range(0.28, 0.5), 1.8)
+		puff(at + Vector3(randf_range(-0.8, 0.8), randf_range(0.1, 1.3), randf_range(-0.8, 0.8)), randf_range(1.8, 3.0), Color(3.4, randf_range(1.3, 2.0), 0.45), randf_range(0.35, 0.6), 1.8, 0.6)
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 1.6, 1)
 	var under := get_world_3d().direct_space_state.intersect_ray(q)
 	if not under.is_empty() and under.normal.y > 0.7:
 		var mark := _scorches[_s]
 		_s = (_s + 1) % SCORCHES
-		mark.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), under.position + Vector3.UP * 0.012)
+		mark.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), under.position + Vector3.UP * 0.04)
 		mark.visible = true
 	Effects.sparks(self, at, 40, Color(1.0, 0.6, 0.25))
 	_light.global_position = at + Vector3.UP * 0.4
@@ -173,9 +176,9 @@ func _process(delta: float) -> void:
 			p[1] -= delta
 			var k := 1.0 - clampf(p[1] / p[2], 0.0, 1.0)
 			var n: MeshInstance3D = p[0]
-			n.scale = Vector3.ONE * p[3] * (0.5 + k)
+			n.scale = Vector3.ONE * p[3] * (0.5 + sqrt(k))
 			n.position.y += delta * p[5]
-			n.material_override.albedo_color = Color(p[4], (1.0 - k) * 0.75)
+			n.material_override.albedo_color = Color(p[4], (1.0 - k) * p[6])
 			n.visible = p[1] > 0.0
 	if _light.visible:
 		_light.light_energy = move_toward(_light.light_energy, 0.0, delta * 40.0)
