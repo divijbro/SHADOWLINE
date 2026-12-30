@@ -1,7 +1,7 @@
 extends Node
 ## Short staged shots of single features, for a demo video. Everything shown is the real game: only the
 ## camera path, the targets' places and the clock are arranged.
-## Run with --write-movie FILE.avi --fixed-fps 30. Args: --tool=demo --shot=town|fight|frag|kit|day|water|scope|guns|hall|locker
+## Run with --write-movie FILE.avi --fixed-fps 30. Args: --tool=demo --shot=town|fight|frag|strike|kit|day|water|scope|guns|hall|locker
 ## Prints FILM START with the movie frame at which the useful part begins.
 
 const START := {
@@ -9,6 +9,7 @@ const START := {
 	"fight": {"map": "arena_town", "time": "midday", "weather": "clear"},
 	"frag": {"map": "arena_town", "time": "midday", "weather": "clear"},
 	"fuel": {"map": "arena_town", "time": "midday", "weather": "clear"},
+	"strike": {"map": "arena_town", "time": "midday", "weather": "clear"},
 	"kit": {"map": "arena_town", "time": "golden", "weather": "clear"},
 	"day": {"map": "arena_lake", "time": "morning", "weather": "cloudy"},
 	"water": {"map": "arena_lake", "time": "golden", "weather": "clear"},
@@ -158,6 +159,20 @@ func _frag() -> void:
 		_look_at(spot + Vector3.UP * 1.0, 0.1)
 		if i == 6:
 			_p.throw_decoy()
+		await _step(i)
+
+
+## Two blows with the gun in hand.
+func _strike() -> void:
+	_put(Vector3(5.5, 1.25, 23.6), 90, -4)
+	_p.select(2)
+	var foe := _foes([Vector3(3.9, 1.2, 23.75)])[0]
+	await _roll()
+	for i in 130:
+		if not foe.dead:
+			_look_at(foe._to + Vector3.UP * 1.35, 0.1)
+		if i in [14, 64]:
+			_p.strike()
 		await _step(i)
 
 

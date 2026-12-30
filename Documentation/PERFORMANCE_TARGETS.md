@@ -28,7 +28,22 @@ Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics mem
 | Automatic resolution, as players get it | 65 | 52, at 92 to 100% of the resolution |
 | Fixed resolution, run straight after on the already hot computer | 56 | 43 |
 
-The second run started hotter, so not all of the gap comes from the resolution. A whole match has not been measured yet. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
+The second run started hotter, so not all of the gap comes from the resolution.
+
+A whole 8-minute match on Stillwater, High, 1080p, 8 fighters, automatic resolution, without a window, at 4c0e6c4: **66 frames a second on average, slowest second 48**. 95% of frames took 17.9 ms or less, 99% took 20.6 ms or less, and the longest took 43 ms. 65 of the 480 seconds were under 60.
+
+| Minute | Average | Slowest second | Mean resolution |
+|---|---|---|---|
+| 1 | 69 | 62 | 1.00 |
+| 2 | 70 | 60 | 1.00 |
+| 3 | 64 | 56 | 1.00 |
+| 4 | 61 | 48 | 0.92 |
+| 5 | 65 | 53 | 0.90 |
+| 6 | 63 | 52 | 0.88 |
+| 7 | 69 | 56 | 0.84 |
+| 8 | 68 | 54 | 0.82 |
+
+**Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
 
 ## Lighter maps
 Draw calls in one frame, counted by `tests/bench.gd` in Old Town's main view at midday:
