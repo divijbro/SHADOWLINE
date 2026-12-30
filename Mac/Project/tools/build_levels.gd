@@ -1158,6 +1158,7 @@ func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
 	var big := []
 	var small := []
 	var far := []
+	var cards := [[], []]
 	# A few trees inside the map give shade, cover and something for the light to fall through.
 	for p in [[-10.0, 18.0, 1.0], [11.5, 21.5, 1.1], [-30.5, 17.5, 0.95], [30.8, 7.0, 1.0], [-15.5, -10.5, 0.85], [15.0, -11.5, 0.9], [0.5, 15.5, 1.05], [-31.5, -12.0, 1.0], [31.5, -10.5, 0.95], [22.5, 23.5, 0.9]]:
 		big.append(put.call(p[0], p[1], p[2]))
@@ -1180,10 +1181,13 @@ func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
 		var up := float(h.call(x, z))
 		if up < 1.2 or up > 62.0 or _noise.get_noise_2d(x * 0.8 + 50, z * 0.8) < 0.02 or b.rng.randf() < up / 80.0:
 			continue
-		far.append(put.call(x, z, b.rng.randf_range(0.9, 1.7)))
+		# Beyond about ninety metres a picture of a tree looks the same as the tree, for 4 triangles in place of 1,000.
+		(far if d < 80.0 else cards[i % 2]).append(put.call(x, z, b.rng.randf_range(0.9, 1.7)))
 	b.scatter("tree_0", big, 170.0)
 	b.scatter("tree_1", small, 130.0)
-	b.scatter("tree_far", far, 420.0, false, false)
+	b.scatter("tree_far", far, 200.0, false, false)
+	for k in 2:
+		b.scatter("tree_card_%d" % k, cards[k], 600.0, false, false)
 	var stones := [[], [], []]
 	for i in 420:
 		var x := b.rng.randf_range(-44.0, 44.0)

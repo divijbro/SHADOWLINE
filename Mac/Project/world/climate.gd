@@ -178,7 +178,7 @@ static func at(p: Dictionary, t: float, turn := 0.0) -> Dictionary:
 	s.wet = wet_at(p, t)
 	s.dawn = dawn
 	# Fog per metre. The same for every player at every quality level.
-	s.haze = 0.0016 + dawn * 0.0035 + (0.0012 if sun.y < 0.12 else 0.0) + w.mist * 0.024 + w.rain * 0.0035
+	s.haze = 0.0016 + dawn * 0.0026 + (0.0012 if sun.y < 0.12 else 0.0) + w.mist * 0.024 + w.rain * 0.0035
 	s.erase("h")
 	return s
 

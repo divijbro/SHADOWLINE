@@ -307,7 +307,7 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	sun.visible = key_power > 0.004
 	# Low sun and thin cloud both soften shadows.
 	sun.light_angular_distance = lerpf(0.6, 2.4, smoothstep(0.3, 0.9, s.cover))
-	sun.light_volumetric_fog_energy = 0.35 + s.dawn * 0.8 + s.mist * 0.5
+	sun.light_volumetric_fog_energy = 0.22 + s.dawn * 0.30 + s.mist * 0.2
 	env.ambient_light_color = s.ambient.lerp(Color(0.78, 0.86, 1.0), flash * 0.7)
 	env.ambient_light_energy = s.lift * level.ambient_scale * (1.0 + flash * 2.6) * (1.15 if Settings.hardware.get("method", "") != "forward_plus" else 1.0)
 	env.fog_light_color = s.fog.lerp(Color(0.6, 0.68, 0.85), flash * 0.4)
@@ -321,7 +321,7 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	env.fog_height_density = 0.05 * s.dawn + 0.03 * s.mist
 	env.volumetric_fog_density = s.haze * deep
 	env.volumetric_fog_emission = s.fog
-	env.volumetric_fog_emission_energy = 0.10
+	env.volumetric_fog_emission_energy = 0.05
 	env.adjustment_saturation = 1.08 - s.grey * 0.14 - s.night * 0.26
 	env.tonemap_exposure = level.exposure * s.expose * Settings.data.graphics.brightness * (0.78 if gl else 1.0)
 	RenderingServer.global_shader_parameter_set("cloud_now", Vector4(_drift.x, _drift.y, 1.0 - s.cover, 0.42 * smoothstep(0.1, 0.4, s.cover) * (1.0 - smoothstep(0.8, 0.98, s.cover)) * clampf(key_power * 0.5, 0.0, 1.0) if Settings.active.surface >= 1 else 0.0))

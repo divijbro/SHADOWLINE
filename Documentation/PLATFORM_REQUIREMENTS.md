@@ -10,7 +10,9 @@ Only the Mac listed under [PERFORMANCE_TARGETS](PERFORMANCE_TARGETS.md) has run 
 | **iPad** | iPadOS 15, 4 GB | A14, M1 or newer |
 | **Android** | Android 7, 64-bit, 4 GB, OpenGL ES 3.0 | 6 GB or more, Vulkan 1.1 |
 
-Storage: about 250 MB. No internet connection is used.
+Storage: about 700 MB. No internet connection is used, except by matches you choose to host or join.
+
+Day and night, weather, water and all three maps work on every renderer and every profile, including OpenGL ES 3.0. Volumetric fog, ambient occlusion, screen-space reflections and real-time global illumination need Forward+ (Mac and Windows). [GRAPHICS_PROFILES](GRAPHICS_PROFILES.md) has the full table, and each platform's own choices are in its `Configuration/graphics.json`.
 
 ## Virtual machines
 The game is built to run in virtual machines. **The downloads have not been run inside one**, because this Mac has none installed. What was tested is the same OpenGL path virtual machines use, on real hardware. The project itself also passed its tests with software OpenGL in a Linux container without a GPU; see [TESTING_STRATEGY](TESTING_STRATEGY.md#software-rendering-on-linux).

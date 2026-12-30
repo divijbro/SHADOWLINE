@@ -50,6 +50,25 @@ A match against bots is a hosted match with nobody connected, so there is one se
 
 ENet carries the messages over UDP port 47810. It behaves the same on every platform Godot exports to, which is what makes mixed matches possible. Everyone must have the same version of the game.
 
+## Sky and weather
+| File | Job |
+|---|---|
+| `world/climate.gd` | Pure arithmetic: a plan (time of day, speed, weather, seed) and a match time give the whole state of the sky |
+| `world/living_sky.gd` | Draws that state: light, sky, fog, rain, snow, water, lamps, wildlife and sound |
+| `world/lake_water.gd`, `world/flag_pole.gd` | Open water with a shore, and flags |
+| `shaders/weather.gdshaderinc` | What rain, puddles and cloud shadows do to every surface |
+| `shaders/air.gdshader` | Rain, snow, dust and leaves as one mesh each, moved on the GPU |
+
+**How it stays the same for everyone.** The host picks the plan and sends it once, when a player joins. The match clock is already in every position update. Everything else is worked out from those two, including the order of the weather and each lightning strike, so the sky adds no network traffic. A guest's clock eases towards the host's and jumps only when more than 1.5 seconds out.
+
+**Roofs.** At the start of a match the game looks straight down on the map and stores the highest solid thing in each half metre. Rain, snow, splashes and wetness stop at that height, on every renderer.
+
+**Cost.** The sky's colours change every 0.75 seconds, because each change makes the engine blur its reflection again. What moves every frame (sun, clouds, stars) reaches the shader another way that does not trigger that.
+
+**Light by day and night.** One directional light is the sun by day and the moon by night. Two would double the cost of shadows. Outdoor lamps switch on at dusk, and in storms.
+
+**Water.** The mesh stores the depth of the ground below it, so shallows, colour and foam need no depth buffer. All profiles reflect the sky and a painted version of the hills. Medium and up also trace the picture on screen for bridges and trees.
+
 ## Decisions worth knowing
 - **Missions are data.** An objective lists its target ids and effects. A test proves that every id exists in its level.
 - **Saves are defensive.** JSON with a SHA-256 checksum, written to a temporary file, verified, then renamed. The previous save is kept as a backup and used if the main file is damaged. Old versions are migrated.

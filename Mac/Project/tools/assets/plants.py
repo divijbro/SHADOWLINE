@@ -363,3 +363,71 @@ if want("wood"):
     posts = [((x, y, z), (.2, .2, h)) for x in (-1.7,) for y in (-1.12, 1.12) for z, h in ((-.9, 2.7),)]
     boxes("dock", "planks", deck + beams + posts)
     boxes("bridge", "planks", deck + beams + [((0, y, z), (4.0, .08, .10)) for y in (-1.15, 1.15) for z in (.55, .95)] + [((x, y, .4), (.11, .11, 1.2)) for x in (-1.9, 0, 1.9) for y in (-1.15, 1.15)])
+
+
+def portrait(model):
+    """A picture of one of the trees above, softly lit from the sky, for the far side of the valley."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=f"{PROJECT}/assets/models/{model}.glb")
+    obs = [o for o in bpy.data.objects if o.type == "MESH"]
+    for ob in obs:
+        for m in ob.data.materials:
+            m.use_nodes = True
+            t, l = m.node_tree.nodes, m.node_tree.links
+            t.clear()
+            im = t.new("ShaderNodeTexImage")
+            im.image = bpy.data.images.load(f"{PROJECT}/assets/textures/{m.name.split('.')[0]}_albedo.webp")
+            d, tr, mix, cut, out = [t.new("ShaderNode" + n) for n in ("BsdfDiffuse", "BsdfTransparent", "MixShader", "Math", "OutputMaterial")]
+            cut.operation = "GREATER_THAN"
+            cut.inputs[1].default_value = .38
+            l.new(im.outputs["Color"], d.inputs["Color"])
+            if m.name.startswith("leaf"):
+                l.new(im.outputs["Alpha"], cut.inputs[0])
+            else:
+                cut.inputs[0].default_value = 1
+            l.new(cut.outputs[0], mix.inputs[0])
+            l.new(tr.outputs[0], mix.inputs[1])
+            l.new(d.outputs[0], mix.inputs[2])
+            l.new(mix.outputs[0], out.inputs["Surface"])
+    pts = [o.matrix_world @ v.co for o in obs for v in o.data.vertices]
+    wide = max(max(abs(p.x) for p in pts) * 2, max(p.z for p in pts)) * 1.03
+    sc = bpy.context.scene
+    cam = bpy.data.objects.new("c", bpy.data.cameras.new("c"))
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = wide
+    cam.location = (0, -40, wide / 2)
+    cam.rotation_euler = (math.pi / 2, 0, 0)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    sun = bpy.data.objects.new("s", bpy.data.lights.new("s", "SUN"))
+    sun.data.energy = 1.6
+    sun.rotation_euler = (.5, .3, 0)
+    sc.collection.objects.link(sun)
+    sc.world = bpy.data.worlds.new("w")
+    sc.world.use_nodes = True
+    sc.world.node_tree.nodes["Background"].inputs[0].default_value = (.8, .85, 1, 1)
+    sc.world.node_tree.nodes["Background"].inputs[1].default_value = .75
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 48
+    sc.cycles.transparent_max_bounces = 24
+    sc.render.film_transparent = True
+    sc.view_settings.view_transform = "Standard"
+    sc.render.resolution_x = sc.render.resolution_y = 512
+    sc.render.filepath = f"/tmp/portrait_{model}.png"
+    bpy.ops.render.render(write_still=True)
+    im = Image.open(sc.render.filepath).convert("RGBA")
+    return filled(im.convert("RGB"), im.getchannel("A")), wide
+
+
+if want("far"):
+    strip = Image.new("RGBA", (1024, 512))
+    sizes = []
+    for i, n in enumerate(["tree_0", "tree_1"]):
+        im, wide = portrait(n)
+        strip.paste(im, (i * 512, 0))
+        sizes.append(wide)
+    save("tree_card", "albedo", strip)
+    save("tree_card", "normal", Image.new("RGB", (64, 32), (128, 128, 255)))
+    save("tree_card", "orm", Image.new("RGB", (64, 32), (255, 235, 0)))
+    for i, wide in enumerate(sizes):
+        cards(f"tree_card_{i}", "tree_card", [(0, 0, a, 0, 1, 0) for a in (0, math.pi / 2)], [(i * .5, 0, i * .5 + .5, 1, wide, wide)])

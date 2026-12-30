@@ -68,7 +68,7 @@ func _materials() -> void:
 			if id.begins_with("ph_"):
 				m.set_shader_parameter("scanned", true)
 			_save(m, id + ("_snow" if snow > 0.0 else ""))
-	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25], ["leaf", 1.0, 0.010, 0.38, 0.55], ["fern", 1.0, 0.05, 0.4, 0.4], ["tuft", 1.0, 0.16, 0.36, 0.35]]:
+	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25], ["leaf", 1.0, 0.010, 0.38, 0.55], ["tree_card", 1.0, 0.003, 0.36, 0.45], ["fern", 1.0, 0.05, 0.4, 0.4], ["tuft", 1.0, 0.16, 0.36, 0.35]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/cutout.gdshader")
 		for k in ["albedo", "normal", "orm"]:
@@ -78,7 +78,7 @@ func _materials() -> void:
 		m.set_shader_parameter("cutoff", c[3])
 		m.set_shader_parameter("backlight", c[4])
 		m.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
-		if c[0] in ["leaf", "fern", "tuft"]:
+		if c[0] in ["leaf", "fern", "tuft", "tree_card"]:
 			m.set_shader_parameter("through", Color(0.42, 0.55, 0.12))
 		if c[0] == "tuft":
 			m.set_shader_parameter("reach", 30.0)

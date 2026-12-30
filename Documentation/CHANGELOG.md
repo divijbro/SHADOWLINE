@@ -10,7 +10,17 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Ten guns, all owned by everyone, with their own models, sounds, recoil and range
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join
-- Two maps built for matches: Turbine Hall and Switchyard
+- Three maps built for matches: Turbine Hall, Switchyard and Stillwater
+- **A living world**:
+  - Stillwater, a green valley with a lake you can wade in, a bridge, two pump houses, trees, ferns, grass, flags and birds
+  - Day and night: a moving sun with long shadows at dawn and dusk, a moon, stars, and lamps that come on at dusk. The host picks the starting time and how fast it passes, or stops the clock
+  - Eight kinds of weather that change slowly from one to the next: clear, cloudy, overcast, light and heavy rain, fog, wind and thunderstorm. It snows instead on Switchyard
+  - Rain soaks the ground, makes puddles and rings, and stops at roofs. Lightning lights the land and thunder follows by distance
+  - Every player in a match sees the same sky, clouds and lightning, and fog and rain hide the same on every device. Bots are bound by them too
+  - Water with waves driven by the wind, foam, reflections, rings from steps and bullets, and a dim green world below the surface with muffled sound
+  - Light shafts through windows and around trees and hills, haze that thickens at dawn, cloud shadows, dust and falling leaves
+  - Turbine Hall has windows under its roof that show the time of day and let the sun in
+- Mobile Medium profile; per-platform graphics files; resolution that fits the screen; steadier adaptive resolution; a reaction to low-memory warnings
 - Shared matches between any mix of platforms, hosted by one of the players, found on the local network or joined by address
 - Crosshair that shows real spread and turns red over an enemy, with a choice of shape, colour and size
 - Every gun aims down its own sights. Red-dot sights have a lit reticle, and the two scopes have two zoom steps
@@ -25,7 +35,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
   - Reflection probes, lit clouds, distant haze, painted floor lines, pipes, cables and stones
   - Sharpening, motion blur, depth of field, FXAA and TAA, and a separate setting for every costly effect
   - Loading screens show the place being loaded
-  - A benchmark with eight tests: outdoor, shadows, indoor, lighting, materials, transparency, particles and characters
+  - A benchmark with seventeen tests, among them day, sunset, night, rain, storm, fog, water, underwater and vegetation
 - Graphics, earlier in this version: surface relief and soft reflections now respond to baked light on every renderer, calmer concrete and paint, sparkling and wind-rippled snow, colder shadows and warmer lamps
 - Bots no longer get stuck pushing against door sills
 - Controller buttons can be rebound

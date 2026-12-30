@@ -18,6 +18,12 @@
 - No person has played the whole campaign, so difficulty and length are unproven. The bot's direct route takes about four minutes of play. A careful first run will take longer.
 
 ## Current limits
+- Contact shadows are not available in Godot. Ambient occlusion covers for them on Medium and up.
+- Clouds are drawn on the sky and have no real volume. You cannot see them from the side or fly through them.
+- The lake is too shallow to swim in: it is up to 1.3 metres deep inside the map. Crouch to go under.
+- There is no heat haze. The maps are a lake valley, a snowfield and a cool hall, where it would look wrong.
+- Reflections of moving people appear in the water only on Medium and up, and only while they are on screen.
+- Interior bounce light is baked for lamps only. Daylight through windows is lit by small lamps at each window.
 - **First launch is slow.** macOS compiles shaders once: about 25 seconds on Desktop Medium and 48 on Desktop Ultra, measured on an M5. A message explains it. Changing preset during play can cause a shorter freeze without a message.
 - **Desktop Ultra** drops to about 29 fps in the heaviest view on an Apple M5.
 - Very dark rooms can look close to black in the Compatibility renderer. Settings has a brightness control.
