@@ -38,6 +38,10 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
   - Reflection probes, lit clouds, distant haze, painted floor lines, pipes, cables and stones
   - Sharpening, motion blur, depth of field, FXAA and TAA, and a separate setting for every costly effect
   - Loading screens show the place being loaded
+  - Stronger sunlight, bluer skies, white clouds with torn edges, brighter shade and more contrast. Turbine Hall has deeper shade
+  - Water stains and warm or cold tones on walls, close-up grain and moss on rock, and trees that all differ
+  - Lake water reflects the rock of the valley instead of flat green
+  - New settings: upscaling (FSR 1, FSR 2, MetalFX), SMAA, and three colour looks
   - A benchmark with seventeen tests, among them day, sunset, night, rain, storm, fog, water, underwater and vegetation
 - Graphics, earlier in this version: surface relief and soft reflections now respond to baked light on every renderer, calmer concrete and paint, sparkling and wind-rippled snow, colder shadows and warmer lamps
 - Bots no longer get stuck pushing against door sills

@@ -80,7 +80,8 @@ void fragment() {
 		// Water has run down upright faces for years: long thin stains, broken along their length.
 		float upright = 1.0 - smoothstep(0.25, 0.55, abs(wnrm.y));
 		if (upright > 0.01) {
-			float run = texture(macro_tex, vec2(across * 0.41, wpos.y * 0.016 + 0.3)).g * 0.65 + texture(macro_tex, vec2(across * 1.35 + 0.5, wpos.y * 0.045)).r * 0.35;
+			// The second, finer set of stains is only read where it can be seen.
+			float run = texture(macro_tex, vec2(across * 0.41, wpos.y * 0.016 + 0.3)).g * 0.65 + (length(VERTEX) < 14.0 ? texture(macro_tex, vec2(across * 1.35 + 0.5, wpos.y * 0.045)).r : 0.5) * 0.35;
 			streak = smoothstep(0.50, 0.74, run) * smoothstep(0.25, 0.60, macro.b + 0.12) * upright * clamp(grime, 0.0, 1.0);
 			alb *= mix(vec3(1.0), vec3(0.58, 0.54, 0.48), streak * 0.75);
 		}

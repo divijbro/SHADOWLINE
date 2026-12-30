@@ -257,7 +257,7 @@ func apply_quality() -> void:
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.shadow_quality >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		_sun.directional_shadow_max_distance = 90.0 if q.shadow_quality >= 2 else 45.0
 		# Shadow maps of different sharpness melt into each other instead of meeting in a line.
-		_sun.directional_shadow_blend_splits = q.shadow_quality >= 2
+		_sun.directional_shadow_blend_splits = q.shadow_quality >= 4
 		_sun.directional_shadow_fade_start = 0.72
 		if q.shadow_quality >= 3:
 			_sun.directional_shadow_split_1 = 0.07

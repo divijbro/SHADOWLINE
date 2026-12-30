@@ -107,8 +107,9 @@ void sky() {
 				vec2 p = uv * (1.0 + h * 0.028);
 				float n = puffs(p) - h * h * 0.16;
 				// Air tears at the edges: finer wisps are cut out where the cloud is thin, never from its heart.
-				float wisp = textureLod(noise_tex, p * 2.3 + drift * 5.0, 0.0).g * 0.6 + textureLod(noise_tex, p.yx * 5.1 + drift * 7.0, 0.0).r * 0.4;
-				n -= (1.0 - wisp) * 0.15 * smoothstep(edge + 0.26, edge - 0.02, n);
+				if (n > edge - 0.12 && n < edge + 0.26) {
+					n -= (1.0 - textureLod(noise_tex, p * 2.9 + drift * 5.0, 0.0).g) * 0.15 * smoothstep(edge + 0.26, edge - 0.02, n);
+				}
 				n += 0.035;
 				float dens = smoothstep(edge - 0.06, edge + 0.20, n);
 				if (dens > 0.01) {
