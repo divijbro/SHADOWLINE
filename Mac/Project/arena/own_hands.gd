@@ -12,7 +12,7 @@ func _ready() -> void:
 	add_child(rig)
 	_man = HumanRig.new(rig.find_children("*", "Skeleton3D", true, false)[0])
 	for m: MeshInstance3D in rig.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = FighterBody._material("soldier_a", FighterBody.OWN)
+		m.material_override = FighterBody._material("soldier_a", Wardrobe.checked(Profile.look())[0])
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		m.custom_aabb = AABB(Vector3(-1, -1, -1), Vector3(2, 2, 2))
 

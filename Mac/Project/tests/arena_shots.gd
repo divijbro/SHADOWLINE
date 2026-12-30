@@ -1,5 +1,5 @@
 extends Node
-## Pictures of matches, guns and the new screens. Args: --tool=arena_shots --out=FOLDER --set=hall|yard|guns|ui|touch
+## Pictures of matches, guns and the new screens. Args: --tool=arena_shots --out=FOLDER --set=hall|yard|guns|ui|touch|head
 ## Matches run at normal speed with drawing off, then a few frames are drawn for each picture.
 
 var _out := ""
@@ -42,11 +42,52 @@ func _ready() -> void:
 		await _shot("results")
 	else:
 		await Game.start_match({"map": "arena_yard" if set_name == "yard" else "arena_hall", "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
-		if set_name == "guns":
+		if set_name == "head":
+			await _head()
+		elif set_name == "guns":
 			await _guns()
 		else:
 			await _match(set_name)
 	get_tree().quit()
+
+
+## Aims real shots at a fighter's head and chest, standing and crouched, and pictures a headshot.
+func _head() -> void:
+	var p := Game.level.player as ArenaPlayer
+	var m := Game.level.arena
+	var foe: Fighter
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+			u.driven = false
+			if m.enemies(m.me, u.uid) and foe == null:
+				foe = u
+	p.invulnerable = true
+	p.place(Transform3D(Basis(Vector3.UP, 0.4), Vector3(13, 0.1, 25)))
+	await _idle(0.3)
+	foe._to = p.global_position + Basis(Vector3.UP, 0.4) * Vector3(0, 0, -5.0)
+	foe.global_position = foe._to
+	foe._to_yaw = 0.4 + PI
+	foe.set_physics_process(true)
+	foe.show()
+	p.select(2)
+	for low in [true, false]:
+		foe._crouch(low)
+		await _idle(1.2)
+		print("head height %.2f" % (foe.head_point().y - foe.global_position.y))
+		for part in [["chest", foe.aim_point(), false], ["head", foe.head_point(), true]]:
+			var from := p.cam.global_position
+			var claims: Array = ArenaPlayer.trace(p, m, 2, from, PackedVector3Array([(part[1] - from).normalized()]))[1]
+			print("HEAD %s %s: %s" % ["crouched" if low else "standing", part[0], "ok" if claims.size() == 1 and claims[0][2] == part[2] else "FAIL %s" % [claims]])
+	var to := foe.head_point() - p.cam.global_position
+	p.yaw = atan2(-to.x, -to.z)
+	p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+	await _idle(0.3)
+	m.roster[foe.uid].name = "Ember"
+	m.on_event("down", {"uid": foe.uid, "by": m.me, "gun": 2, "head": true, "roster": m.roster})
+	p.landed(true, true)
+	await _idle(0.15)
+	await _shot("headshot")
 
 
 func _guns() -> void:

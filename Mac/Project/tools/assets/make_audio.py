@@ -93,6 +93,7 @@ def effects():
     x = t(.09)
     save("gun_hit", (np.sin(2 * np.pi * 1900 * x) + .5 * np.sin(2 * np.pi * 2850 * x)) * env(x, .0008, .016), .5, .02)
     x = t(.4)
+    save("gun_head", (np.sin(2 * np.pi * 2350 * x) + .7 * np.sin(2 * np.pi * 3740 * x) + .4 * np.sin(2 * np.pi * 6120 * x)) * env(x, .0006, .11), .55, .12)
     save("gun_kill", np.sin(2 * np.pi * 880 * x) * env(x, .001, .05) + np.sin(2 * np.pi * 1320 * x) * env(np.maximum(x - .07, 0), .001, .09) * (x > .07), .6, .08)
     x = t(1.0)
     clicks = sum(noise(len(x), 380 + i, 900, 8000) * env(np.maximum(x - at, 0), .0008, d) * (x >= at) * g for i, (at, d, g) in enumerate([(.03, .010, .7), (.14, .018, .5), (.56, .014, 1.0), (.60, .03, .4), (.82, .012, .8), (.87, .02, .9)]))

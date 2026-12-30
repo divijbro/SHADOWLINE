@@ -20,6 +20,7 @@ func _ready() -> void:
 	if a.teams():
 		var mine: int = a.roster[a.me].team if a.roster.has(a.me) else 0
 		v.add_child(UiKit.text("Your team %d     Their team %d" % [a.team_score(mine), a.team_score(1 - mine)], 24, UiKit.AMBER))
+	v.add_child(UiKit.text("You earned %d coins.  You have %d." % [a.earned, Profile.coins], 20, UiKit.DIM))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
 	var table := Control.new()
 	table.custom_minimum_size = Vector2(640, 34.0 * (a.roster.size() + 1))

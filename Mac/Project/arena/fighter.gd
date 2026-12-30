@@ -68,7 +68,7 @@ func _ready() -> void:
 	_shape.shape = _capsule
 	_shape.position.y = 0.9
 	add_child(_shape)
-	body = FighterBody.new(arena.color_of(uid), uid)
+	body = FighterBody.new(arena.color_of(uid), uid, arena.roster[uid].get("look", [0, 0]))
 	add_child(body)
 	body.visible = false
 	_rng.randomize()
@@ -90,6 +90,10 @@ func muzzle() -> Vector3:
 
 func aim_point() -> Vector3:
 	return global_position + Vector3.UP * (0.75 if crouched else 1.25)
+
+
+func head_point() -> Vector3:
+	return body.head_point()
 
 
 func eye_point() -> Vector3:
@@ -159,7 +163,7 @@ func _carry(i: int) -> void:
 func _crouch(on: bool) -> void:
 	if on != crouched:
 		crouched = on
-		_capsule.height = 1.1 if on else 1.8
+		_capsule.height = 1.46 if on else 1.8
 		_shape.position.y = _capsule.height / 2
 
 

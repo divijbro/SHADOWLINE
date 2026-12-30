@@ -1,6 +1,6 @@
 extends Node
 ## Player profile kept apart from the campaign, so a new game never erases it:
-## best ranks, survival records and achievements.
+## best ranks, survival records, achievements, and the coins and clothes earned in matches.
 
 const ACHIEVEMENTS := {
 	"first_light": ["First light", "Restore the gate breaker"],
@@ -21,11 +21,15 @@ const ACHIEVEMENTS := {
 const RANKS := ["C", "B", "A", "S"]
 
 signal unlocked(id: String)
+const MOST_COINS := 999999
 
 var path := "user://profile.cfg"
 var records: Dictionary = {}
 var achieved: Array = []
 var survival := {"wave": 0, "score": 0}
+var coins := 0
+var owned := {"outfit": ["field"], "finish": ["factory"]}
+var worn := {"outfit": "field", "finish": "factory"}
 
 
 func _ready() -> void:
@@ -45,6 +49,9 @@ func read() -> void:
 	records = {}
 	achieved = []
 	survival = {"wave": 0, "score": 0}
+	coins = 0
+	owned = {"outfit": ["field"], "finish": ["factory"]}
+	worn = {"outfit": "field", "finish": "factory"}
 	var c := ConfigFile.new()
 	if c.load(path) != OK:
 		return
@@ -59,6 +66,18 @@ func read() -> void:
 	for k in survival:
 		var v: Variant = c.get_value("survival", k, 0)
 		survival[k] = int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
+	var purse: Variant = c.get_value("locker", "coins", 0)
+	coins = clampi(int(purse), 0, MOST_COINS) if typeof(purse) in [TYPE_INT, TYPE_FLOAT] else 0
+	for kind: String in Wardrobe.KINDS:
+		var known: Array = Wardrobe.KINDS[kind].map(func(x): return x.id)
+		var list: Variant = c.get_value("locker", kind + "_owned", [])
+		if list is Array:
+			for id in list:
+				if id in known and id not in owned[kind]:
+					owned[kind].append(id)
+		var on: Variant = c.get_value("locker", kind, "")
+		if on in owned[kind]:
+			worn[kind] = on
 
 
 func write() -> void:
@@ -67,7 +86,36 @@ func write() -> void:
 	c.set_value("profile", "achieved", achieved)
 	for k in survival:
 		c.set_value("survival", k, survival[k])
+	c.set_value("locker", "coins", coins)
+	for kind: String in owned:
+		c.set_value("locker", kind + "_owned", owned[kind])
+		c.set_value("locker", kind, worn[kind])
 	c.save(path)
+
+
+func earn(n: int) -> void:
+	coins = clampi(coins + n, 0, MOST_COINS)
+	write()
+
+
+## Buys a uniform or finish and puts it on. Returns false when there are not enough coins.
+func buy(kind: String, id: String) -> bool:
+	var item: Dictionary = Wardrobe.KINDS[kind][Wardrobe.index(kind, id)]
+	if item.id != id:
+		return false
+	if id not in owned[kind]:
+		if coins < item.price:
+			return false
+		coins -= item.price
+		owned[kind].append(id)
+	worn[kind] = id
+	write()
+	return true
+
+
+## What the player wears, as the two numbers sent to other players.
+func look() -> Array:
+	return [Wardrobe.index("outfit", worn.outfit), Wardrobe.index("finish", worn.finish)]
 
 
 func unlock(id: String) -> void:

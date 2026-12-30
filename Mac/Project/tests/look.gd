@@ -4,7 +4,7 @@ extends Node
 
 const VIEWS := {
 	"hall": [[14, 1.7, 6, -60, 0], [22, 5.7, 18, -90, -8], [13, 1.7, 25, 23, 0]],
-	"cover": [[3.0, 1.7, -11.0, 330, -2], [-11.5, 1.7, -1.5, 75, 6], [-12.0, 1.7, 20.5, 52, -6], [-23.5, 1.7, -14.8, 200, 6], [-18.5, 1.7, 6.5, 40, 0], [-31.0, 1.7, -3.0, 235, 8]],
+	"cover": [[3.6, 1.7, -13.0, 312, -4], [-11.5, 1.7, -1.5, 75, 6], [-12.0, 1.7, 20.5, 52, -6], [-23.5, 1.7, -14.8, 200, 6], [-18.5, 1.7, 6.5, 40, 0], [-31.0, 1.7, -3.0, 235, 8]],
 	"stores": [[12.0, 1.7, 11.0, -40, -4], [10.0, 1.7, 4.0, 60, 0], [22.0, 1.7, 6.0, 110, 0]],
 	"yard": [[0, 1.9, 24, 0, 2], [-22, 1.9, -6, -90, 0], [10, 1.8, -14, 150, 3]],
 }
@@ -19,6 +19,15 @@ func _ready() -> void:
 	if set_name == "menu":
 		await Game.to_menu()
 		await _shot("menu")
+		Profile.coins = 640
+		Profile.owned = {"outfit": ["field", "olive"], "finish": ["factory"]}
+		var locker := LockerPanel.new()
+		Game._ui.add_child(locker)
+		locker._turn = 0.5
+		for pick in [[1, 0], [2, 7], [4, 3]]:
+			locker._try_on("finish", Wardrobe.FINISHES[pick[1]])
+			locker._doll.wear(pick)
+			await _shot("locker_%d" % pick[0])
 		get_tree().quit()
 		return
 	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall"}.get(set_name, set_name), "fighters": 4, "mode": "teams"})

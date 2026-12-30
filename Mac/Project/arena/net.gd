@@ -16,7 +16,7 @@ const HEADER := "SHADOWLINE"
 
 var online := false
 var config: Dictionary = {}
-var waiting: Dictionary = {}  # peer -> name, for players whose level loaded before the host's did
+var waiting: Dictionary = {}  # peer -> [name, look], for players whose level loaded before the host's did
 signal chatted(who: String, text: String, tone: Color)
 const CHAT_LENGTH := 120
 var _talk: Dictionary = {}
@@ -231,14 +231,14 @@ func begin(c: Dictionary) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func ready_up(who: String) -> void:
+func ready_up(who: String, look: Array) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if arena():
-		arena().admit(id, clean_name(who))
+		arena().admit(id, clean_name(who), Wardrobe.checked(look))
 	else:
-		waiting[id] = clean_name(who)
+		waiting[id] = [clean_name(who), Wardrobe.checked(look)]
 
 
 # --- during a match ------------------------------------------------------------------------

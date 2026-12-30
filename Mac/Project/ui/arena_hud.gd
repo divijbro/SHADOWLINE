@@ -9,6 +9,7 @@ var _hits: Array = []
 var _mark := 0.0
 var _mark_kill := false
 var _mark_head := false
+var _head_left := 0.0
 var _notice: Label
 var _notice_left := 0.0
 var _gap := 10.0
@@ -48,7 +49,9 @@ func bind(l: Level) -> void:
 	(l.player as ArenaPlayer).hit_marker.connect(func(head: bool, kill: bool):
 		_mark = 1.0
 		_mark_head = head
-		_mark_kill = kill)
+		_mark_kill = kill
+		if head:
+			_head_left = 0.9)
 
 
 func _process(delta: float) -> void:
@@ -56,6 +59,7 @@ func _process(delta: float) -> void:
 		return
 	_mark = move_toward(_mark, 0.0, delta * 3.5)
 	_notice_left -= delta
+	_head_left -= delta
 	_notice.modulate.a = clampf(_notice_left * 2.0, 0.0, 1.0)
 	for f in _feed:
 		f[5] -= delta
@@ -116,6 +120,8 @@ func _draw() -> void:
 		var far := 15.0 + (1.0 - _mark) * 5.0 + (4.0 if _mark_kill else 0.0)
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(c + d * 7.0, c + d * far, tone, 2.5, true)
+	if _head_left > 0.0:
+		put(self, c + Vector2(0, -44 - (0.9 - _head_left) * 14.0), "Headshot", 24, Color(UiKit.AMBER, clampf(_head_left * 2.5, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
 	for h in _hits:
 		var b := Hud._bearing(p.cam, h[0])
 		draw_arc(c, 128, b - 0.35, b + 0.35, 20, Color(UiKit.DANGER, h[1]), 9.0, true)

@@ -64,6 +64,7 @@ func _root() -> void:
 	Net.listen(false)
 	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join]]
 	items.append(["Guns", func(): _open(GunsPanel.new())])
+	items.append(["Locker     %d coins" % Profile.coins, func(): _open(LockerPanel.new())])
 	items.append(["Settings", _settings])
 	items.append(["Credits", _credits])
 	if not OS.has_feature("mobile"):
@@ -181,5 +182,7 @@ func _open(p: Control) -> void:
 	_side = p
 	add_child(p)
 	p.tree_exited.connect(func():
-		if is_inside_tree() and is_instance_valid(_focus):
+		if is_inside_tree() and p is LockerPanel:
+			_root()
+		elif is_inside_tree() and is_instance_valid(_focus):
 			_focus.grab_focus())

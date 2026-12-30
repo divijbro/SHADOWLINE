@@ -1,10 +1,15 @@
 shader_type spatial;
-// Skinned fighters. orm: occlusion, roughness, and how much of the surface is cloth. Cloth is dyed in the
-// team's colour, while faces, boots, webbing buckles and equipment keep their own.
+// Skinned fighters. orm: occlusion, roughness, and how much of the surface is cloth. Cloth takes the colours
+// of the chosen uniform, while faces, boots, buckles and equipment keep their own. Bands on the arms and
+// helmet show the team: UV2 holds how far along the upper arm, and how far up the helmet, a point is.
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform sampler2D orm_tex : hint_default_white, filter_linear_mipmap;
-uniform vec4 dye : source_color = vec4(0.3, 0.3, 0.3, 1.0);
+uniform vec3 tone_light : source_color = vec3(0.5);
+uniform vec3 tone_dark : source_color = vec3(0.2);
+uniform float dyed = 0.0;
+uniform vec3 band : source_color = vec3(0.5);
+uniform float banded = 0.0;
 global uniform float baked_strength;
 global uniform vec3 baked_origin;
 global uniform vec3 baked_extent;
@@ -22,9 +27,22 @@ void fragment() {
 	vec3 orm = texture(orm_tex, UV).rgb;
 	vec3 nm = texture(normal_tex, UV).rgb;
 	float l = dot(alb, vec3(0.3, 0.6, 0.1));
-	// The photographed weave and pattern stay, only their hue changes.
-	vec3 dyed = dye.rgb * l * 2.5;
-	alb = mix(alb, mix(alb * 0.5, dyed, 0.72), orm.b * smoothstep(0.012, 0.06, l));
+	// Warm, saturated and not cloth: that is skin. Light passes a little way through it.
+	float skin = (1.0 - orm.b) * smoothstep(1.18, 1.45, alb.r / max(alb.b, 0.004)) * smoothstep(0.03, 0.09, l);
+	alb = mix(alb, vec3(l), 0.22 * skin);
+	// Flash photography made the pattern harsh, so bring the light and dark parts of the cloth closer.
+	float soft = 0.95 * pow(max(l, 0.001), 0.8) * 0.72;
+	alb = mix(alb, alb * soft / max(l, 0.001), orm.b);
+	// A blurred copy of the picture holds the printed pattern. What differs from it is creases and weave.
+	float broad = dot(textureLod(albedo_tex, UV, 3.0).rgb, vec3(0.3, 0.6, 0.1));
+	vec3 cloth = mix(tone_dark, tone_light, smoothstep(0.075, 0.21, broad)) * clamp(l / max(broad, 0.02), 0.35, 1.5) * 0.62;
+	alb = mix(alb, cloth, orm.b * dyed * smoothstep(0.012, 0.05, l));
+	float edge = fwidth(UV2.x) + 0.002;
+	float on_arm = smoothstep(0.40 - edge, 0.40, UV2.x) * (1.0 - smoothstep(0.66, 0.66 + edge, UV2.x));
+	edge = fwidth(UV2.y) + 0.002;
+	float on_head = smoothstep(0.0, edge, UV2.y) * (1.0 - smoothstep(1.0, 1.0 + edge, UV2.y)) * orm.b;
+	float mark = clamp(on_arm + on_head, 0.0, 1.0) * banded;
+	alb = mix(alb, mix(band * band, band, 0.35) * clamp(0.22 + l * 1.5, 0.22, 0.7), mark);
 	if (baked_strength > 0.0) {
 		vec3 at = wpos - baked_origin;
 		vec3 vn = normalize(TANGENT * (nm.x * 2.0 - 1.0) + BINORMAL * (nm.y * 2.0 - 1.0) + NORMAL);
@@ -35,6 +53,7 @@ void fragment() {
 	}
 	ALBEDO = alb;
 	ROUGHNESS = orm.g;
+	BACKLIGHT = alb * vec3(0.55, 0.20, 0.13) * skin;
 	METALLIC = 0.0;
 	SPECULAR = 0.4;
 	NORMAL_MAP = nm;

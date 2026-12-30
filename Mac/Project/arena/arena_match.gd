@@ -25,6 +25,7 @@ var time_left := 480.0
 var over := false
 var winner := ""
 var me := 0
+var earned := 0  # coins this device's player made in this match
 var fx: GunFx
 var _next := 1
 var _due: Dictionary = {}  # uid -> seconds until respawn
@@ -56,18 +57,18 @@ func begin(level: Level, c: Dictionary) -> void:
 	fx = GunFx.new()
 	level.add_child(fx)
 	if Net.is_host():
-		me = _enlist(Net.player_name(), 1, false)
+		me = _enlist(Net.player_name(), 1, false, Profile.look())
 		for i in config.fighters - 1:
 			_add_bot()
 		for id in Net.waiting:
-			admit(id, Net.waiting[id])
+			admit(id, Net.waiting[id][0], Net.waiting[id][1])
 		Net.waiting.clear()
 		_sync_units()
 		for uid in roster:
 			_spawn(uid)
 	else:
 		level.player.stand_by()
-		Net.ready_up.rpc_id(1, Net.player_name())
+		Net.ready_up.rpc_id(1, Net.player_name(), Profile.look())
 
 
 func teams() -> bool:
@@ -117,13 +118,13 @@ func ranking() -> Array:
 
 # --- roster, host side ---------------------------------------------------------------------
 
-func _enlist(who: String, peer: int, bot: bool) -> int:
+func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	var uid := _next
 	_next += 1
 	var count := [0, 0]
 	for r in roster.values():
 		count[r.team] += 1
-	roster[uid] = {"name": who, "team": 0 if count[0] <= count[1] else 1, "kills": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer}
+	roster[uid] = {"name": who, "team": 0 if count[0] <= count[1] else 1, "kills": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
 	return uid
 
 
@@ -131,12 +132,13 @@ func _add_bot() -> void:
 	var taken := roster.values().map(func(r): return r.name)
 	for n in BOT_NAMES:
 		if n not in taken:
-			_enlist(n, 0, true)
+			# Most bots wear plain kit, so bought things stay special.
+			_enlist(n, 0, true, [randi_range(0, 4) if randf() < 0.6 else 0, randi_range(0, 3) if randf() < 0.4 else 0])
 			return
 
 
 ## A person joined: they take a bot's place, on the team that needs them.
-func admit(peer: int, who: String) -> void:
+func admit(peer: int, who: String, look := [0, 0]) -> void:
 	if uid_of(peer) or roster.size() >= Net.MAX_PLAYERS and roster.values().all(func(r): return not r.bot):
 		return
 	var bots := roster.keys().filter(func(u): return roster[u].bot)
@@ -147,7 +149,7 @@ func admit(peer: int, who: String) -> void:
 		var thin := 0 if count[0] < count[1] else 1
 		bots.sort_custom(func(a, b): return int(roster[a].team == thin) > int(roster[b].team == thin))
 		_drop(bots[0])
-	var uid := _enlist(who, peer, false)
+	var uid := _enlist(who, peer, false, look)
 	_share()
 	Net.event.rpc_id(peer, "welcome", {"uid": uid, "config": config, "time": time_left})
 	for u in units:
@@ -341,7 +343,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])
 			if d.by == me and d.uid != me:
-				Events.notice.emit("You took down %s" % roster[d.uid].name)
+				var pay := Wardrobe.reward(d.head, roster[me].streak)
+				_earn(pay)
+				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
 			elif d.uid == me and not self_made:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
 		"chat":
@@ -351,9 +355,15 @@ func on_event(kind: String, d: Dictionary) -> void:
 			roster = d.roster
 			winner = d.winner
 			over = true
+			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0))
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()
+
+
+func _earn(n: int) -> void:
+	earned += n
+	Profile.earn(n)
 
 
 func on_snap(s: PackedFloat32Array) -> void:

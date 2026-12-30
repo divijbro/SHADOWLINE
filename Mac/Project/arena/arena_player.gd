@@ -4,6 +4,8 @@ extends Player
 
 signal hit_marker(head: bool, kill: bool)
 
+const HEAD := 0.17  # radius in metres, helmet included
+
 var arena: ArenaMatch
 var uid := 0
 var dead := true
@@ -59,6 +61,7 @@ func select(i: int) -> void:
 	_burst = 0
 	_draw_time = 0.32
 	_model.mesh = GunModel.get_gun(i).mesh
+	Wardrobe.paint(_model, Profile.look()[1])
 	_gloves.carry(i)
 	var g := current()
 	aim_rest = Vector3(0, -GunModel.get_gun(i).sight * 0.82, -0.30)
@@ -115,6 +118,10 @@ func aim_point() -> Vector3:
 	return global_position + Vector3.UP * (0.75 if crouched else 1.25)
 
 
+func head_point() -> Vector3:
+	return cam.global_position
+
+
 func stand_by() -> void:
 	controls_on = false
 	_held = false
@@ -153,7 +160,9 @@ func drop() -> void:
 
 func landed(head: bool, kill: bool) -> void:
 	hit_marker.emit(head, kill)
-	Audio.play("gun_kill" if kill else "gun_hit", -4.0, 1.25 if head else 1.0, "Effects")
+	Audio.play("gun_kill" if kill else "gun_hit", -4.0, 1.0, "Effects")
+	if head:
+		Audio.play("gun_head", -3.0, 1.0, "Effects")
 
 
 ## Falls and leaving the map are the only harm that does not come from a gun.
@@ -296,11 +305,17 @@ static func trace(who: CollisionObject3D, m: ArenaMatch, gun_i: int, from: Vecto
 		ends.append(hit.position)
 		var c: Object = hit.collider
 		if (c is Fighter or c is ArenaPlayer) and m.enemies(who.uid, c.uid):
-			var head: bool = hit.position.y > c.global_position.y + (0.86 if c.crouched else 1.50)
+			var head := is_head(from, d, c.head_point())
 			var a := Arsenal.damage_at(g, from.distance_to(hit.position), head)
 			var was: Array = sum.get(c.uid, [c.uid, 0.0, false])
 			sum[c.uid] = [c.uid, was[1] + a, was[2] or head]
 	return [ends, sum.values()]
+
+
+## True when a shot passes through the head itself, not just at head height.
+static func is_head(from: Vector3, dir: Vector3, at: Vector3) -> bool:
+	var along := (at - from).dot(dir)
+	return along > 0.0 and at.distance_to(from + dir * along) < HEAD
 
 
 func _process(delta: float) -> void:

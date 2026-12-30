@@ -12,12 +12,14 @@ func _ready() -> void:
 	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2))})
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
+		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}
 		await get_tree().create_timer(3.0).timeout
 		_check(Net.join(a.join) == OK, "client opened")
 		while not Game.in_match() or Game.mode != Game.Mode.PLAYING:
 			await get_tree().process_frame
 	else:
 		Settings.data.game.name = "Host"
+		Profile.worn = {"outfit": "olive", "finish": "sand"}
 		Net.config = c
 		if a.has("host"):
 			_check(Net.host() == OK, "host opened")
@@ -79,6 +81,7 @@ func _ready() -> void:
 				next = 2.0
 				p.select(p.gun + 1)
 				_check(p._model.mesh != null, "gun %d has a model" % p.gun)
+	_check(m.earned >= m.roster[m.me].kills * Wardrobe.PAY.kill, "every takedown paid coins")
 	var kills := 0
 	var deaths := 0
 	for r in m.roster.values():
@@ -103,6 +106,7 @@ func _ready() -> void:
 		var other: Array = m.roster.keys().filter(func(u): return u != m.me and not m.roster[u].bot)
 		if other:
 			_check(m.roster[other[0]].kills + m.roster[other[0]].deaths > 0, "the other person took part")
+			_check(m.roster[other[0]].look == ([1, 1] if a.has("join") else [3, 4]), "the other person's skins arrived")
 	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
 		print("  FAIL ", f)

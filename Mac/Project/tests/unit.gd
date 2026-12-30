@@ -379,6 +379,47 @@ func test_ranks() -> void:
 	equal(Profile.grade({"time": 9999.0, "spotted": 20, "downs": 9}, 300.0), {"score": 0, "rank": "C"}, "never below zero")
 
 
+func test_wardrobe() -> void:
+	var keep := [Profile.path, Profile.coins, Profile.owned, Profile.worn]
+	Profile.path = "user://unit_locker.cfg"
+	Profile.coins = 0
+	Profile.owned = {"outfit": ["field"], "finish": ["factory"]}
+	Profile.worn = {"outfit": "field", "finish": "factory"}
+	for kind: String in Wardrobe.KINDS:
+		var ids := []
+		for item: Dictionary in Wardrobe.KINDS[kind]:
+			check(item.id not in ids, item.id + " is listed once")
+			ids.append(item.id)
+		equal(Wardrobe.KINDS[kind][0].price, 0, "the first %s is free" % kind)
+	check(Wardrobe.reward(true, 1) > Wardrobe.reward(false, 1), "headshots pay more")
+	check(not Profile.buy("outfit", "olive"), "nothing is bought without coins")
+	equal([Profile.coins, Profile.worn.outfit], [0, "field"], "a refused purchase changes nothing")
+	Profile.earn(200)
+	check(Profile.buy("outfit", "olive"), "coins buy a uniform")
+	equal([Profile.coins, Profile.worn.outfit], [50, "olive"], "the price is taken once and it is worn")
+	check(Profile.buy("outfit", "field") and Profile.buy("outfit", "olive"), "owned things can be swapped")
+	equal(Profile.coins, 50, "swapping costs nothing")
+	check(not Profile.buy("finish", "no such thing"), "unknown finishes are refused")
+	equal(Profile.look(), [Wardrobe.index("outfit", "olive"), 0], "the look follows what is worn")
+	Profile.read()
+	equal([Profile.coins, Profile.worn.outfit, "olive" in Profile.owned.outfit], [50, "olive", true], "the locker survives a reload")
+	_write(Profile.path, "[locker]\ncoins=-5\noutfit_owned=[1, \"stolen\"]\noutfit=\"gold\"\n")
+	Profile.read()
+	equal([Profile.coins, Profile.owned.outfit, Profile.worn.outfit], [0, ["field"], "field"], "a damaged locker falls back")
+	for bad in [null, "x", [], [1], [99, 0], [-1, 0], ["1", 2.5]]:
+		equal(Wardrobe.checked(bad), [0, 0], "odd looks from other machines become plain")
+	equal(Wardrobe.checked([3, 2]), [3, 2], "a good look is kept")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.coins = keep[1]
+	Profile.owned = keep[2]
+	Profile.worn = keep[3]
+	var eye := Vector3(0, 1.6, 0)
+	check(ArenaPlayer.is_head(eye, Vector3.FORWARD, Vector3(0.1, 1.6, -20)), "a shot through the head counts")
+	check(not ArenaPlayer.is_head(eye, Vector3.FORWARD, Vector3(0.3, 1.6, -20)), "a shot past the head does not")
+	check(not ArenaPlayer.is_head(eye, Vector3.FORWARD, Vector3(0, 1.6, 20)), "nor one behind the shooter")
+
+
 func test_profile() -> void:
 	var keep := [Profile.path, Profile.records, Profile.achieved, Profile.survival]
 	Profile.path = "user://unit_profile.cfg"

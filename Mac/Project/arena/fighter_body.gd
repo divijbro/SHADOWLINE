@@ -6,7 +6,6 @@ extends Node3D
 
 const BLUE := Color(0.20, 0.62, 1.0)
 const RED := Color(1.0, 0.30, 0.16)
-const OWN := Color(0.30, 0.31, 0.29)  # the player's own sleeves
 const PEOPLE := ["soldier_a", "soldier_d", "soldier_b", "soldier_e", "soldier_c"]
 const DIR := "res://assets/people/"
 # Where the grip of the gun sits from the base of the neck, in the direction of aim. +X is the fighter's left.
@@ -21,6 +20,7 @@ var crouch := 0.0
 var airborne := false
 var color := RED
 var who := 0
+var look := [0, 0]  # uniform and gun finish, see Wardrobe
 var _rig: Node3D
 var _gun: MeshInstance3D
 var _gun_index := -1
@@ -45,8 +45,9 @@ var _man: HumanRig
 var _tall := 1.0
 
 
-func _init(c := RED, id := 0) -> void:
+func _init(c := RED, id := 0, wears := [0, 0]) -> void:
 	color = c
+	look = Wardrobe.checked(wears)
 	who = posmod(id, PEOPLE.size())
 
 
@@ -62,7 +63,7 @@ func _ready() -> void:
 	_man = HumanRig.new(_rig.find_children("*", "Skeleton3D", true, false)[0])
 	_tall = _man.bind_height() / 0.895
 	for m: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = _material(id, color)
+		m.material_override = _material(id, look[0], color)
 		# Room for crouching, falling and reaching, so a fighter at the edge of view never vanishes.
 		m.custom_aabb = AABB(Vector3(-1.2, -0.4, -1.2), Vector3(2.4, 2.6, 2.4))
 	_gun = MeshInstance3D.new()
@@ -77,15 +78,22 @@ func _ready() -> void:
 	carry(maxi(_gun_index, 0))
 
 
-static func _material(id: String, c: Color) -> ShaderMaterial:
-	var key := id + c.to_html()
+## Pass no team colour for someone who needs no band, such as the player's own arms.
+static func _material(id: String, outfit: int, team := Color.TRANSPARENT) -> ShaderMaterial:
+	var key := "%s/%d/%s" % [id, outfit, team.to_html()]
 	if not _mats.has(key):
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/soldier.gdshader")
 		for k in ["albedo", "normal", "orm"]:
 			m.set_shader_parameter(k + "_tex", Kit.texture("%s_%s.webp" % [id, k]))
-		# Blue teams wear slate, red teams wear rust. Quiet enough to look like cloth, clear enough to tell apart.
-		m.set_shader_parameter("dye", Color(0.20, 0.205, 0.19) if c == OWN else Color(0.28, 0.35, 0.43) if c.b > c.r else Color(0.50, 0.31, 0.22))
+		var tones: Array = Wardrobe.OUTFITS[outfit].get("tones", [])
+		if tones:
+			m.set_shader_parameter("tone_light", tones[0])
+			m.set_shader_parameter("tone_dark", tones[1])
+			m.set_shader_parameter("dyed", 1.0)
+		if team.a > 0.0:
+			m.set_shader_parameter("band", team)
+			m.set_shader_parameter("banded", 1.0)
 		_mats[key] = m
 	return _mats[key]
 
@@ -94,18 +102,35 @@ static func _material(id: String, c: Color) -> ShaderMaterial:
 static func dress() -> void:
 	for key: String in _mats:
 		for k in ["albedo", "normal", "orm"]:
-			_mats[key].set_shader_parameter(k + "_tex", Kit.texture("%s_%s.webp" % [key.substr(0, 9), k]))
+			_mats[key].set_shader_parameter(k + "_tex", Kit.texture("%s_%s.webp" % [key.get_slice("/", 0), k]))
 
 
 func carry(i: int) -> void:
 	if _gun and (i != _gun_index or _gun.mesh == null):
 		_gun.mesh = GunModel.get_gun(i).mesh
+		Wardrobe.paint(_gun, look[1])
 		_swap = 1.0
 	_gun_index = i
 
 
 func muzzle() -> Vector3:
 	return _gun.global_transform * (GunModel.get_gun(_gun_index).muzzle as Vector3)
+
+
+## Changes clothes on the spot, for the locker's preview.
+func wear(wears: Array) -> void:
+	look = Wardrobe.checked(wears)
+	for m: MeshInstance3D in _rig.find_children("*", "MeshInstance3D", true, false):
+		if m != _gun:
+			m.material_override = _material(PEOPLE[who], look[0], color)
+	Wardrobe.paint(_gun, look[1])
+
+
+## The middle of the head, where a headshot lands.
+func head_point() -> Vector3:
+	if _man == null or not _man.p.has("Head"):
+		return global_position + Vector3.UP * (1.62 - crouch * 0.34)
+	return _rig.global_transform * ((_man.p["Head"] as Vector3) + (_man.g["Head"] as Quaternion) * (_man.bind["Head"] as Quaternion).inverse() * Vector3(0, 0.09, 0.02))
 
 
 func shot() -> void:

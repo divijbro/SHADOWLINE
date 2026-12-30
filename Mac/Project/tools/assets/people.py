@@ -136,6 +136,25 @@ def models():
         for f in bm.faces:
             f.material_index = 0
         bm.to_mesh(me)
+        # Second UV set: how far along the upper arm a point lies, and how far up the helmet's team band.
+        b2 = me.uv_layers.new(name="Bands").data
+        gi = {g.index: g.name for g in mesh.vertex_groups}
+        along = {}
+        for s in "LR":
+            a, b = (arm.matrix_world @ arm.data.bones[f"Bip01 {s} {q}"].head_local for q in ("UpperArm", "Forearm"))
+            along[s] = (a, (b - a) / (b - a).length_squared)
+        hz = [v.co.z for v in me.vertices if any("Head" in gi[g.group] and g.weight > 0.9 for g in v.groups)]
+        top = max(hz)
+        val = []
+        for v in me.vertices:
+            t = -1.0
+            for s in "LR":
+                if sum(g.weight for g in v.groups if any(k in gi[g.group] for k in (f" {s} UpperArm", f" {s} Forearm", f" {s} Hand", f" {s} Finger"))) > 0.5:
+                    t = (v.co - along[s][0]).dot(along[s][1])
+            on_head = any("Head" in gi[g.group] and g.weight > 0.5 for g in v.groups)
+            val.append((t, (v.co.z - (top - 0.135)) / 0.035 if on_head else -1.0))
+        for l in me.loops:
+            b2[l.index].uv = (val[l.vertex_index][0], 1.0 - val[l.vertex_index][1])  # glTF flips V
         me.materials.clear()
         me.materials.append(bpy.data.materials.new("soldier"))
         bpy.ops.object.mode_set(mode="EDIT")

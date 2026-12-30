@@ -9,7 +9,7 @@ var heading := ""
 func _ready() -> void:
 	UiKit.full(self)
 	var bg := ColorRect.new()
-	bg.color = Color(0.016, 0.021, 0.028, 0.965)
+	bg.color = Color(0.016, 0.021, 0.028, 0.985)
 	add_child(UiKit.full(bg))
 	var m := UiKit.margins(self)
 	add_child(m)

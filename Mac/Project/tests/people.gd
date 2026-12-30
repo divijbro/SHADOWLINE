@@ -66,7 +66,7 @@ func _ready() -> void:
 
 
 func _one(i: int, at: Vector3, gun: int, speed: Vector2, crouch := 0.0, look := 0.0) -> FighterBody:
-	var b := FighterBody.new(FighterBody.RED if i % 2 else FighterBody.BLUE, i)
+	var b := FighterBody.new(FighterBody.RED if i % 2 else FighterBody.BLUE, i, [i if Settings.args.has("outfits") else 0, i if Settings.args.has("outfits") else 0])
 	add_child(b)
 	b.position = at
 	b.carry(gun)

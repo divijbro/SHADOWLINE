@@ -3,6 +3,10 @@
 ## 2.0.0, not yet released
 SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Their files and tests stay in the project.
 
+- Coins, earned only by playing: 10 for a takedown, 5 more for a headshot or a streak of three, 20 for finishing a match and 50 for winning. There is no way to pay with money
+- The locker: ten uniforms and eight gun finishes, tried on by a turning soldier before buying, and seen by everyone in the match. They change looks only. Coins are kept on the device
+- Soldiers wear the natural colours of their photographed uniforms. Teams are told apart by bands on the arms and helmet, on every uniform
+- Headshots say so on screen, have their own sound, and count only when the shot passes through the head. Shots at a crouching fighter's head used to pass over; they now land
 - Ten guns, all owned by everyone, with their own models, sounds, recoil and range
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join

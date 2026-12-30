@@ -42,6 +42,7 @@ The game exists once, in [`Mac/Project`](../Mac/Project). Each platform folder h
 | `fighter.gd` | Bots on the host, and everyone else's figure everywhere |
 | `net.gd` | Hosting, joining and every network message |
 | `gun_model.gd`, `shapes.gd` | Guns built from parts in code |
+| `wardrobe.gd` | Uniforms, gun finishes, their prices in coins, and what earns coins |
 | `fighter_body.gd`, `human_rig.gd`, `own_hands.gd` | Soldiers: motion capture for legs and back, worked-out arms that reach for the gun |
 | `gun_fx.gd`, `rocket.gd` | Tracers, marks, smoke, blasts |
 

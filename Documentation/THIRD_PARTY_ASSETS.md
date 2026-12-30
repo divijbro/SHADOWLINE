@@ -11,7 +11,7 @@ The five soldiers, the player's own arms, and the walking, running and standing 
 | soldier_d | Military_Female_01 |
 | soldier_e | Military_Female_02 |
 
-`Mac/Project/tools/assets/people.py` joins each soldier into one mesh with one material, folds the face bones into the head, paints out flags, badges and name tapes, and marks the cloth that the game dyes in team colours.
+`Mac/Project/tools/assets/people.py` joins each soldier into one mesh with one material, folds the face bones into the head, paints out flags, badges and name tapes, and marks the cloth that takes the colours of the uniform a player has chosen. It also works out where the team bands go on the arms and helmet.
 
 ## Scanned objects
 Barrels, road barriers, cases, the covered car, shutters, air conditioners, ducts and other fittings are [Poly Haven](https://polyhaven.com) models, released to the public domain (CC0). `Mac/Project/tools/assets/props.py` makes each one lighter and packs its textures.
