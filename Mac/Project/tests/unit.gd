@@ -1364,6 +1364,12 @@ func test_supplies_and_grenades() -> void:
 	check(get_tree().get_nodes_in_group("grenade").is_empty(), "and goes off")
 
 
+func test_opening_title() -> void:
+	for mode in ArenaMatch.MODES:
+		var line := ArenaHud.goal_line({"mode": mode, "goal": 40})
+		check(line.begins_with(ArenaMatch.MODES[mode].left(4)) and not "%" in line, "%s says what wins" % mode)
+
+
 func test_awards() -> void:
 	var t := {1: {"heads": 5, "best": 6, "dealt": 2000.0, "far": 60.0, "helped": 0, "butts": 0}, 2: {"heads": 4, "best": 2, "dealt": 900.0, "far": 60.0, "helped": 1, "butts": 0}, 3: Awards.NEW.duplicate()}
 	var got := Awards.give(t, [1, 2, 3])

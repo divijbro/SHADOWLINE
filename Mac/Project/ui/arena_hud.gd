@@ -3,6 +3,8 @@ extends Control
 ## Match display, drawn directly: crosshair, health, ammunition, guns, score, names and who got whom.
 
 const FEED_TIME := 5.0
+const INTRO := 4.5  # seconds the opening title stays
+var _intro_left := 0.0
 var level: Level
 var _feed: Array = []  # [killer, victim, gun name, head, colors, seconds]
 var _hits: Array = []
@@ -65,6 +67,7 @@ func bind(l: Level) -> void:
 	level = l
 	_radar.bind(l)
 	_coach.reset()
+	_intro_left = 0.0 if Settings.args.has("shot") else INTRO
 	_streak_left = 0.0
 	_announcer = Announcer.new()
 	_news_left = 0.0
@@ -97,6 +100,7 @@ func _process(delta: float) -> void:
 	_head_left -= delta
 	_dealt_left -= delta
 	_streak_left -= delta
+	_intro_left -= delta
 	_goal_left -= delta
 	var corner := UiKit.insets(self)
 	var wide := 140.0 if Settings.is_touch() else 200.0
@@ -130,7 +134,8 @@ func _process(delta: float) -> void:
 		if "win" in news[0] or "last gun" in news[0] or "minute" in news[0]:
 			Audio.music("finale")
 	_down_for = _down_for + delta if p.dead else 0.0
-	_coach.run(delta, p, level.arena)
+	if _intro_left <= 0.0:
+		_coach.run(delta, p, level.arena)
 	# The gap matches the real spread, so the crosshair tells the truth.
 	var per_degree := size.y / maxf(p.cam.fov, 1.0)
 	_gap = lerpf(_gap, clampf(p.spread() * per_degree, 4.0, 160.0), 1.0 - exp(-22.0 * delta))
@@ -204,6 +209,8 @@ func _draw() -> void:
 		_banner(c.x, "Match", _news[0], UiKit.AMBER if _news[1] else UiKit.DANGER, clampf(minf(_news_left * 2.0, (3.0 - _news_left) * 5.0), 0.0, 1.0))
 	elif _coach.alpha > 0.0:
 		_banner(c.x, "Tip", _coach.text, UiKit.INK, _coach.alpha)
+	if _intro_left > 0.0 and _streak_left <= 0.0 and not p.dead:
+		_intro(a, c.x, clampf(minf(_intro_left * 1.5, (INTRO - _intro_left) * 3.0), 0.0, 1.0))
 	if _streak_left > 0.0:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
 		put(self, Vector2(c.x, size.y * 0.32), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
@@ -256,6 +263,25 @@ func _draw() -> void:
 			put(self, row + Vector2(620, 0), "Done, +%d coins" % goal.pay if goal.done else "%d / %d     %d coins" % [Challenges.progress(goal, a.mine), goal.need, goal.pay], 18, tone, HORIZONTAL_ALIGNMENT_RIGHT, 200)
 	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
 		put(self, Vector2(ins.x, ins.y + 14 + (_radar.size.y + 10.0 if _radar.visible and not touch else 0.0)), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
+
+
+## The first seconds: where this is, what wins, and which side you are on.
+func _intro(a: ArenaMatch, x: float, alpha: float) -> void:
+	var y := size.y * 0.33
+	draw_rect(Rect2(x - 270, y - 58, 540, 138 if a.teams() and not a.practice() else 106), Color(0.012, 0.016, 0.022, 0.55 * alpha))
+	draw_rect(Rect2(x - 270, y - 58, 540, 2), Color(UiKit.AMBER, alpha))
+	put(self, Vector2(x, y), ArenaMatch.MAPS[a.config.map].title, 52, Color(UiKit.INK, alpha), HORIZONTAL_ALIGNMENT_CENTER, 800, 0.5)
+	put(self, Vector2(x, y + 34), goal_line(a.config), 21, Color(UiKit.INK, alpha * 0.95), HORIZONTAL_ALIGNMENT_CENTER, 900)
+	if a.teams() and not a.practice():
+		put(self, Vector2(x, y + 64), "Blue bands are your team, red bands are not", 19, Color(FighterBody.BLUE.lightened(0.35), alpha), HORIZONTAL_ALIGNMENT_CENTER, 900, 0.3)
+
+
+static func goal_line(c: Dictionary) -> String:
+	match c.mode:
+		"practice": return "Practice range. Nobody shoots back"
+		"guns": return "Gun game. First through all ten guns wins"
+		"zones": return "Zones. Hold them, first to %d points" % c.goal
+	return "%s. First to %d takedowns" % [ArenaMatch.MODES[c.mode], c.goal]
 
 
 ## A live grenade close by gets a marker, on the grenade itself or at the edge of the view.

@@ -47,6 +47,11 @@ func _ready() -> void:
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")
+	elif set_name == "intro":
+		for c: Array in [["arena_town", "teams"], ["arena_lake", "zones"]]:
+			await Game.start_match({"map": c[0], "mode": c[1], "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+			await _idle(1.3)
+			await _shot("intro_" + c[1])
 	elif set_name == "strike":
 		await Game.start_match({"map": "arena_town", "mode": "practice", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var p := Game.level.player as ArenaPlayer
