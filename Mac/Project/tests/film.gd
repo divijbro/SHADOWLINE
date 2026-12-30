@@ -29,7 +29,7 @@ func _ready() -> void:
 		await get_tree().physics_frame
 		t += dt
 		# The take must not end early, so the player cannot be taken down while recording.
-		p.health = maxf(p.health, 60.0)
+		p.health = 100.0
 		if t > -0.4 and not drawn:
 			drawn = true
 			RenderingServer.render_loop_enabled = true

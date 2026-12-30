@@ -19,7 +19,7 @@ var _tap := 0.0
 var _climb := 0.0
 var scope_step := 0
 var _model: MeshInstance3D
-var _gloves: MeshInstance3D
+var _gloves: OwnHands
 var _rng := RandomNumberGenerator.new()
 
 
@@ -31,10 +31,10 @@ func _ready() -> void:
 	for c in _tool.get_children():
 		c.queue_free()
 	_model = MeshInstance3D.new()
-	_gloves = MeshInstance3D.new()
-	for m in [_model, _gloves]:
-		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		_tool.add_child(m)
+	_gloves = OwnHands.new()
+	_model.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_tool.add_child(_model)
+	_tool.add_child(_gloves)
 	_muzzle.light_color = Color(1.0, 0.75, 0.42)
 	_muzzle.omni_range = 5.0
 	for g in Arsenal.GUNS:
@@ -59,7 +59,7 @@ func select(i: int) -> void:
 	_burst = 0
 	_draw_time = 0.32
 	_model.mesh = GunModel.get_gun(i).mesh
-	_gloves.mesh = GunModel.hands(i)
+	_gloves.carry(i)
 	var g := current()
 	aim_rest = Vector3(0, -GunModel.get_gun(i).sight * 0.82, -0.30)
 	scope_step = 0

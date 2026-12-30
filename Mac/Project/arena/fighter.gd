@@ -68,7 +68,7 @@ func _ready() -> void:
 	_shape.shape = _capsule
 	_shape.position.y = 0.9
 	add_child(_shape)
-	body = FighterBody.new(arena.color_of(uid))
+	body = FighterBody.new(arena.color_of(uid), uid)
 	add_child(body)
 	body.visible = false
 	_rng.randomize()

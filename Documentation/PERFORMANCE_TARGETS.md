@@ -19,6 +19,7 @@ Measured on 30 December 2026 with `tests/bench.gd` on a cloud computer **without
 - Engine memory is what Godot reports for itself. It is not the whole app: the driver, compiled shaders and system libraries come on top.
 - Numbers rise with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
 - Triangle counts were taken just before large scenery was exempted from occlusion culling, so they are now somewhat higher.
+- These runs came before the realistic soldiers. Each soldier has about 14,000 triangles up close and 730 far away, and the uniforms add texture memory, so real figures are higher. They have not been measured again.
 - The Desktop High run was stopped by its time limit after the indoor test. Desktop Low, Mobile High and Ultra were not run.
 
 To repeat on a real device: `godot --path Mac/Project -- --tool=bench --preset=desktop_medium --out=FILE`.

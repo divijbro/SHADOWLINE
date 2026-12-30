@@ -136,7 +136,7 @@ func _stage(kind: String, at: Vector3, turn: Basis) -> Node3D:
 				Effects.sparks(root, root.to_global(Vector3((i % 6 - 2.5) * 0.7, 1.6, -3.5)), 40)
 		"fighters":
 			for i in 12:
-				var f := FighterBody.new(FighterBody.RED if i % 2 else FighterBody.BLUE)
+				var f := FighterBody.new(FighterBody.RED if i % 2 else FighterBody.BLUE, i)
 				f.position = Vector3((i % 6 - 2.5) * 0.95, 0, -3.2 - (i / 6) * 1.6)
 				f.rotation.y = PI + (i - 6) * 0.12
 				f.speed = Vector2(0, 0.0 if i % 3 == 0 else 4.0)

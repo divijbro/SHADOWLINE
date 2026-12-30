@@ -204,25 +204,3 @@ static func _build(id: String) -> Dictionary:
 			muzzle = 0.6
 			hold = Vector3(0, -0.02, 0.30)
 	return {"mesh": s.done(), "muzzle": Vector3(0, 0.02 if id != "sluice" else 0.055, muzzle), "sight": sight, "hold": hold}
-
-
-## First-person gloves and sleeves for a gun, in the same space as its model.
-static func hands(i: int) -> ArrayMesh:
-	var hold: Vector3 = get_gun(i).hold
-	var s := Shapes.Sculpt.new()
-	_hand(s, Vector3(0, -0.075, -0.012), Vector3(-0.13, -0.24, -0.42), 1.0)
-	_hand(s, hold, hold + Vector3(0.20, -0.24, -0.52), -1.0)
-	return s.done()
-
-
-static func _hand(s: Shapes.Sculpt, at: Vector3, elbow: Vector3, side: float) -> void:
-	# Palm beside the grip, fingers wrapped around the front.
-	s.box(Vector3(0.036, 0.09, 0.075), at + Vector3(-side * 0.028, 0.0, -0.012), "fabric", Vector3(0.28, 0, 0), 0.5)
-	for f in 4:
-		var y := 0.034 - f * 0.024
-		s.bar(at + Vector3(-side * 0.034, y, 0.022), at + Vector3(side * 0.004, y - 0.002, 0.046), 0.012, 0.011, "fabric", 8)
-		s.bar(at + Vector3(side * 0.004, y - 0.002, 0.046), at + Vector3(side * 0.028, y - 0.004, 0.018), 0.011, 0.009, "fabric", 8)
-	s.bar(at + Vector3(-side * 0.02, 0.045, -0.02), at + Vector3(side * 0.024, 0.052, 0.018), 0.012, 0.010, "fabric", 8)
-	var wrist := at + Vector3(-side * 0.036, -0.03, -0.05)
-	s.bar(wrist, elbow, 0.036, 0.056, "fabric", 14)
-	s.bar(wrist.lerp(elbow, 0.10), wrist.lerp(elbow, 0.22), 0.048, 0.050, "metal_dark", 14)

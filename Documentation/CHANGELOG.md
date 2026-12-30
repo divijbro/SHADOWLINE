@@ -16,7 +16,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Graphics upgrade:
   - Concrete, stone, rock, snow, gravel, metal, paint and cloth are now built from photographs
   - A high-resolution texture mode, with concrete, stone, rock and gravel at 4K from 4K photographs, beside the 1K set used on 8 GB machines
-  - New fighters with clothing, armour and kit. Their feet stay planted when they move, and starts, stops, landings and falls blend
+  - Five realistic soldiers with faces, uniforms and equipment, moved by motion capture. Both hands hold the gun, feet reach the ground when crouching, and your own arms use the same gloves and sleeves
   - Reflection probes, lit clouds, distant haze, painted floor lines, pipes, cables and stones
   - Sharpening, motion blur, depth of field, FXAA and TAA, and a separate setting for every costly effect
   - Loading screens show the place being loaded

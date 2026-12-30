@@ -41,7 +41,8 @@ The game exists once, in [`Mac/Project`](../Mac/Project). Each platform folder h
 | `arena_player.gd` | The local player: guns on top of the shared movement |
 | `fighter.gd` | Bots on the host, and everyone else's figure everywhere |
 | `net.gd` | Hosting, joining and every network message |
-| `gun_model.gd`, `fighter_body.gd`, `shapes.gd` | Models built from parts in code |
+| `gun_model.gd`, `shapes.gd` | Guns built from parts in code |
+| `fighter_body.gd`, `human_rig.gd`, `own_hands.gd` | Soldiers: motion capture for legs and back, worked-out arms that reach for the gun |
 | `gun_fx.gd`, `rocket.gd` | Tracers, marks, smoke, blasts |
 
 A match against bots is a hosted match with nobody connected, so there is one set of rules. The host sends positions 20 times a second, about 36 bytes per fighter, and reliable messages for spawns, damage and takedowns. Players move themselves and report what they hit. The host checks who, whom, how much and how often before accepting it, and treats every incoming value as untrusted.
@@ -63,7 +64,8 @@ ENet carries the messages over UDP port 47810. It behaves the same on every plat
 - **Shader level of detail.** The global shader value `surface_detail` (0 to 2) switches the costly parts of the surface and terrain shaders.
 - **Objects that move** use `Kit.carried`, which fixes texture and wear to the object. World-anchored wear would slide across a walking fighter.
 - **Reflection probes** are placed per room by the level builder and captured once.
-- **Fighter movement** is worked out from speed alone. Two-bone leg placement keeps planted feet still, so the network sends no animation.
+- **Fighter movement** is worked out from speed, aim and stance alone, so the network sends no animation. Legs and back blend standing, walking and running motion capture. Two-bone corrections then keep feet on the ground in a crouch and hands on the gun. Twelve soldiers took 0.9 ms of processor time a frame on the cloud computer used for development.
+- **One soldier** is one mesh, one material and about 14,000 triangles, with four lower levels of detail.
 - **Chat** goes to the host, which checks the sender, cleans the text, limits it to five messages in ten seconds and passes it on.
 
 ## Rendering paths

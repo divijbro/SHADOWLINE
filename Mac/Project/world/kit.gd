@@ -37,6 +37,13 @@ static func use_hd(on: bool) -> void:
 			_dress(material(id))
 	for key in _mats:
 		_dress(_mats[key])
+	FighterBody.dress()
+
+
+## A texture from whichever set is in use.
+static func texture(file: String) -> Texture2D:
+	var fine := HD_DIR + file
+	return load(fine if _hd and ResourceLoader.exists(fine) else TEX_DIR + file)
 
 
 static func _dress(m: Material) -> void:
