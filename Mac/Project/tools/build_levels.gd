@@ -941,6 +941,34 @@ func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO, tiles :
 	_lived_in(b, world)
 
 
+## Books on a bookshelf, some of them leaning. `shelf` is where the bookshelf stands.
+func _books(b: LevelBuilder, shelf: Transform3D) -> void:
+	for h: float in [0.36, 0.70, 1.04, 1.38]:
+		var x := -0.52
+		while x < 0.42:
+			var w := b.rng.randf_range(0.028, 0.055)
+			var tall := b.rng.randf_range(0.17, 0.24)
+			if b.rng.randf() < 0.8:
+				var lean := deg_to_rad(9.0) if b.rng.randf() < 0.12 else 0.0
+				b.block(["cloth_dark", "paint_red", "paint_teal", "timber_dark", "fabric_orange", "paper"][b.rng.randi() % 6], shelf * Transform3D(Basis(Vector3.BACK, lean), Vector3(x, h + tall * 0.5, 0.26)), Vector3(w, tall, 0.16))
+			else:
+				x += 0.12
+			x += w + 0.004
+
+
+## One of four framed photographs. `wall` has its back to the wall and looks out along +Z.
+func _photo(b: LevelBuilder, wall: Transform3D, n: int) -> void:
+	b.block("timber_dark", wall * LevelBuilder.at(Vector3(0, 0, 0.02)), Vector3(0.80, 0.62, 0.04))
+	b.face("photos", wall * Vector3(-0.36, -0.27, 0.044), wall.basis * Vector3(0.72, 0, 0), Vector3.UP * 0.54, Rect2(0.5 * (n % 2), 0.5 * (n / 2), 0.5, 0.5))
+
+
+## A blackboard with yesterday's lesson still on it.
+func _blackboard(b: LevelBuilder, wall: Transform3D, n: int) -> void:
+	b.block("wood_door", wall * LevelBuilder.at(Vector3(0, 0, 0.02)), Vector3(2.56, 1.36, 0.04))
+	b.block("wood_door", wall * LevelBuilder.at(Vector3(0, -0.70, 0.07)), Vector3(2.56, 0.04, 0.14))
+	b.face("blackboard", wall * Vector3(-1.2, -0.6, 0.044), wall.basis * Vector3(2.4, 0, 0), Vector3.UP * 1.2, Rect2(0, 0.5 * n, 1.0, 0.5))
+
+
 ## The big room of a building, as people left it: a stove with chairs round it, a table, shelves and firewood.
 ## Everything stands along the walls or in the corners, so the ways through stay as wide as before.
 func _lived_in(b: LevelBuilder, world: Transform3D) -> void:
@@ -950,26 +978,10 @@ func _lived_in(b: LevelBuilder, world: Transform3D) -> void:
 			["house_table", -18.0, 4.5, 90.0], ["bench", -18.0, 3.55, 0.0], ["bench", -18.0, 5.4, 180.0], ["basket", -21.6, 5.3, 30.0], ["bucket", -19.1, -5.45, 0.0]]:
 		b.piece(q[0], world * LevelBuilder.at(Vector3(q[1], y, q[2]), q[3]), "" if q[0] in ["stool", "basket", "bucket"] else "box", false, "metal" if q[0] == "stove" else "wood")
 	b.lamp(world * Vector3(-19.9, 0.75, -4.7), 0.0, {"model": "", "color": Color(1.0, 0.45, 0.16), "energy": 1.5, "reach": 4.5, "flicker": 0.25})
-	# Books on the shelves, some of them leaning, and photographs in dark frames.
-	for shelf: Array in [[-17.0, -5.66, 1.0], [-20.6, 5.66, -1.0]]:
-		for h: float in [0.36, 0.70, 1.04, 1.38]:
-			var x := -0.52
-			while x < 0.42:
-				var w := b.rng.randf_range(0.028, 0.055)
-				var tall := b.rng.randf_range(0.17, 0.24)
-				if b.rng.randf() < 0.8:
-					var lean := deg_to_rad(9.0) if b.rng.randf() < 0.12 else 0.0
-					var spot := Vector3(shelf[0] + x * shelf[2], y + h + tall * 0.5, shelf[1] + 0.26 * shelf[2])
-					b.block(["cloth_dark", "paint_red", "paint_teal", "timber_dark", "fabric_orange", "paper"][b.rng.randi() % 6], world * Transform3D(Basis(Vector3.BACK, lean), spot), Vector3(w, tall, 0.16))
-				else:
-					x += 0.12
-				x += w + 0.004
-	for q: Array in [[-22.9, 1.95, -5.67, 0, 1.0], [-18.45, 1.9, -5.67, 1, 1.0], [-22.4, 1.95, 5.67, 2, -1.0], [-18.4, 1.9, 5.67, 3, -1.0]]:
-		var mid := world * Vector3(q[0], q[1], q[2])
-		var side := world.basis * Vector3(q[4], 0, 0)
-		var out := world.basis * Vector3(0, 0, q[4])
-		b.block("timber_dark", Transform3D(Basis(side, Vector3.UP, out), mid), Vector3(0.80, 0.62, 0.04))
-		b.face("photos", mid + out * 0.024 - side * 0.36 - Vector3.UP * 0.27, side * 0.72, Vector3.UP * 0.54, Rect2(0.5 * (q[3] % 2), 0.5 * (q[3] / 2), 0.5, 0.5))
+	for q: Array in [[-17.0, -5.66, 0.0], [-20.6, 5.66, 180.0]]:
+		_books(b, world * LevelBuilder.at(Vector3(q[0], y, q[1]), q[2]))
+	for q: Array in [[-22.9, 1.95, -5.69, 0.0], [-18.45, 1.9, -5.69, 0.0], [-22.4, 1.95, 5.69, 180.0], [-18.4, 1.9, 5.69, 180.0]]:
+		_photo(b, world * LevelBuilder.at(Vector3(q[0], q[1], q[2]), q[3]), int(absf(q[0]) * 10.0) % 4)
 	# The stove pipe, a stone hearth under it, a rug, and split logs stacked by the wall.
 	b.block("metal_dark", world * LevelBuilder.at(Vector3(-19.9, 2.25, -5.35)), Vector3(0.15, 2.8, 0.15))
 	b.block("stone_dressed", world * LevelBuilder.at(Vector3(-19.9, y + 0.02, -5.25)), Vector3(1.5, 0.05, 1.3))
@@ -1593,8 +1605,15 @@ func _town_scholars(b: LevelBuilder, t: TownBuilder) -> void:
 		b.lamp(Vector3(p[0], y + 2.6, p[1]), 0.0, {"model": "", "energy": 2.6, "reach": 9.0, "color": Color(1.0, 0.80, 0.54), "light_offset": Vector3.ZERO})
 		b.block("glow_lamp", LevelBuilder.at(Vector3(p[0], y + 2.72, p[1])), Vector3(0.22, 0.26, 0.22))
 		b.block("metal_dark", LevelBuilder.at(Vector3(p[0], y + 3.05, p[1])), Vector3(0.05, 0.6, 0.05))
-	for q in [["house_table", -24.4, -12.0, 0.0], ["house_table", -24.4, -17.8, 4.0], ["house_table", -17.2, -12.6, 90.0], ["long_crate", -15.2, -19.6, 10.0], ["long_crate", -21.0, -10.4, 88.0], ["wood_case", -18.6, -20.0, 86.0], ["wine_barrel", -25.0, -20.1, 0.0]]:
-		b.piece(q[0], LevelBuilder.at(Vector3(q[1], y + 0.01, q[2]), q[3]), "box", false, "metal")
+	for q in [["house_table", -24.4, -12.0, 0.0], ["house_table", -24.4, -17.8, 4.0], ["house_table", -17.2, -12.6, 90.0], ["long_crate", -15.2, -19.6, 10.0], ["wood_case", -14.95, -15.2, 0.0], ["wine_barrel", -25.0, -20.1, 0.0],
+			["bookshelf", -18.0, -9.42, 180.0], ["bookshelf", -22.15, -9.42, 180.0], ["bookshelf", -18.4, -20.58, 0.0], ["cabinet", -21.5, -20.58, 0.0], ["bookshelf", -25.58, -13.7, 90.0], ["bench", -22.2, -14.8, 90.0], ["bench", -23.5, -14.4, 90.0], ["stool", -20.8, -16.1, 30.0]]:
+		b.piece(q[0], LevelBuilder.at(Vector3(q[1], y + 0.01, q[2]), q[3]), "" if q[0] == "stool" else "box", false, "wood")
+		if q[0] == "bookshelf":
+			_books(b, LevelBuilder.at(Vector3(q[1], y + 0.01, q[2]), q[3]))
+	_blackboard(b, LevelBuilder.at(Vector3(-20.0, y + 1.65, -14.8), -90.0), 0)
+	_blackboard(b, LevelBuilder.at(Vector3(-19.62, y + 1.65, -14.8), 90.0), 1)
+	_photo(b, LevelBuilder.at(Vector3(-21.5, y + 1.9, -20.6), 0.0), 1)
+	_photo(b, LevelBuilder.at(Vector3(-14.4, y + 1.8, -15.25), -90.0), 0)
 	t.climber(Vector3(-26, y, -9), Vector3.RIGHT, 0.0, 0.2, 1.6, 5.5)
 	t.climber(Vector3(-14, y, -9), Vector3.FORWARD, 10.2, 0.0, 1.8, 6.5, false)
 	b.root.probes.append(AABB(Vector3(-26, y, -21), Vector3(12, 3.5, 12)))
