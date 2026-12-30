@@ -13,7 +13,7 @@ const PRESETS := {
 }
 const PRESET_NAMES := {"mobile_low": "Mobile Low", "mobile_medium": "Mobile Medium", "mobile_high": "Mobile High", "desktop_low": "Low", "desktop_medium": "Medium", "desktop_high": "High", "desktop_ultra": "Ultra"}
 const DEFAULTS := {
-	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false,
+	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "view": 60.0, "show_fps": false,
 		"fx_textures": -1, "fx_aa": -1, "fx_shadows": -1, "fx_ao": -1, "fx_reflections": -1, "fx_haze": -1, "fx_bloom": -1, "fx_motion_blur": -1, "fx_dof": -1, "fx_sharpen": -1, "fx_grain": -1, "fx_surface": -1, "fx_gi": -1, "fx_clouds": -1, "fx_water": -1, "fx_shafts": -1, "fx_grass": -1, "fx_weather": -1},
 	"audio": {"master": 0.85, "music": 0.65, "effects": 0.9, "ambience": 0.8, "interface": 0.7, "subtitles": true},
 	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "toggle_aim": false, "aim_sensitivity": 0.5, "vibration": true, "touch_scale": 1.0, "head_bob": true},

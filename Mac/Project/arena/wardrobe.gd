@@ -61,11 +61,14 @@ static func paint(gun: MeshInstance3D, finish: int) -> void:
 	for s in gun.mesh.get_surface_count():
 		var part: String = (gun.mesh as ArrayMesh).surface_get_name(s)
 		var m: Material = null
-		if f.has("tint") and part.begins_with("paint_"):
+		if f.has("tint") and (part.begins_with("paint_") or part.begins_with("gun_")) and part != "gun_scope":
 			var key := "%s/%s" % [f.id, part]
 			if not _mats.has(key):
-				var made: ShaderMaterial = Kit.carried(part).duplicate()
-				made.set_shader_parameter("tint", f.tint)
+				var made: ShaderMaterial = GunModel.material(part).duplicate()
+				if part.begins_with("gun_"):
+					made.set_shader_parameter("dye", Color(f.tint, 0.85))
+				else:
+					made.set_shader_parameter("tint", f.tint)
 				if f.has("metal"):
 					made.set_shader_parameter("metal_add", f.metal)
 					made.set_shader_parameter("rough_mul", 0.55)

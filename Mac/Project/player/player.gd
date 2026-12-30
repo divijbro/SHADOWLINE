@@ -187,7 +187,7 @@ static func edge_turn(pos: Vector2, size: Vector2) -> Vector2:
 func _look(by: Vector2) -> void:
 	if aiming:
 		# The view turns in step with the magnification, so a scope feels as steady as plain sights.
-		var wide: float = Settings.data.graphics.fov
+		var wide: float = Settings.data.graphics.view
 		by *= clampf((wide - aim_zoom) / wide, 0.08, 0.85) * 1.7 * maxf(Settings.data.controls.aim_sensitivity, 0.05)
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y * (-1.0 if Settings.data.controls.invert_y else 1.0), -1.45, 1.45)
@@ -241,7 +241,7 @@ func _place_camera(delta: float) -> void:
 	var jitter := Vector2(sin(Time.get_ticks_msec() * 0.061), cos(Time.get_ticks_msec() * 0.053)) * _shake * 0.022
 	var b := Basis.from_euler(Vector3(pitch + jitter.y - _kick * 0.02, yaw + jitter.x, _tilt))
 	cam.global_transform = Transform3D(b, body + Vector3.UP * (_head - _land) + b * bob)
-	var fov: float = Settings.data.graphics.fov
+	var fov: float = Settings.data.graphics.view
 	if state == State.SPRINT:
 		fov += 6.0
 	if aiming:

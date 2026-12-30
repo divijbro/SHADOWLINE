@@ -105,7 +105,7 @@ func test_settings_damaged_file() -> void:
 	_write(CFG, "[graphics]\npreset=\"no_such\"\nfov=\"wide\"\nbrightness=2\n[audio]\nmaster=[1]\n")
 	Settings.load_file(CFG)
 	equal(Settings.data.graphics.preset, "auto", "unknown preset")
-	equal(Settings.data.graphics.fov, 78.0, "wrong type")
+	equal(Settings.data.graphics.view, 78.0, "wrong type")
 	equal(Settings.data.graphics.brightness, 2, "an integer is accepted for a number")
 	equal(Settings.data.audio.master, 0.85, "array in place of a volume")
 	_write(CFG, "]]]] broken")
@@ -640,14 +640,14 @@ func test_arsenal() -> void:
 		var ttk := Arsenal.time_to_kill(g, minf(g.best, g.near))
 		check(ttk < 1.3, "%s wins a fight at its own range in %.2f s" % [g.name, ttk])
 	equal(ids.size(), 10, "every gun is different")
-	var fov_was: float = Settings.data.graphics.fov
+	var fov_was: float = Settings.data.graphics.view
 	for wide in [60.0, 78.0, 105.0]:
-		Settings.data.graphics.fov = wide
+		Settings.data.graphics.view = wide
 		for g in Arsenal.GUNS:
 			for step in 2:
 				var seen: float = wide - ArenaPlayer.zoom_for(g, step)
 				check(seen >= 8.9 and seen < wide, "%s aims to a sensible view from %d degrees" % [g.name, wide])
-	Settings.data.graphics.fov = fov_was
+	Settings.data.graphics.view = fov_was
 	equal(Arsenal.gun(-1).id, "pulse", "stepping back from the first gun reaches the last")
 	equal(Arsenal.blast_at(Arsenal.GUNS[8], 5.0), 0.0, "a blast stops at its radius")
 	var rng := RandomNumberGenerator.new()

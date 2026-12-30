@@ -10,6 +10,8 @@ const PEOPLE := ["soldier_a", "soldier_d", "soldier_b", "soldier_e", "soldier_c"
 const DIR := "res://assets/people/"
 # Where the grip of the gun sits from the base of the neck, in the direction of aim. +X is the fighter's left.
 const GUN_AT := Vector3(-0.115, -0.035, 0.30)
+## The scanned people are slim. Broad shoulders and heavy kit read better at a distance.
+const BUILD := Vector3(1.13, 1.0, 1.11)
 static var _scenes: Dictionary = {}
 static var _mats: Dictionary = {}
 static var _motion: PeopleMotion
@@ -59,6 +61,7 @@ func _ready() -> void:
 		_motion = load(DIR + "motion.res")
 	_rig = (_scenes[id] as PackedScene).instantiate()
 	_rig.rotation.y = PI  # the model faces +Z
+	_rig.scale = BUILD
 	add_child(_rig)
 	_man = HumanRig.new(_rig.find_children("*", "Skeleton3D", true, false)[0])
 	_tall = _man.bind_height() / 0.895

@@ -17,6 +17,9 @@ uniform float snow = 0.0;
 uniform bool carried = false;
 // Set on scanned objects: their texture is one picture of the whole thing, so nothing may tile, slide or repeat it.
 uniform bool scanned = false;
+// Set on guns with a picture of their own. dye repaints them for a bought finish: colour, and how strongly.
+uniform bool held = false;
+uniform vec4 dye : source_color = vec4(1.0, 1.0, 1.0, 0.0);
 // Shader level of detail, set by the graphics preset. 0: plain. 1: breaks up tiling. 2: adds fine grain and depth.
 global uniform float surface_detail;
 global uniform float world_wet;
@@ -45,6 +48,9 @@ void fragment() {
 		uv = (n.x > n.y && n.x > n.z ? lpos.zy : n.y > n.z ? lpos.xz : lpos.xy) * uv_scale * 1.7;
 		at_p = lpos * 5.0 + 3.7;
 	}
+	if (held) {
+		at_p = lpos * 5.0 + 3.7;
+	}
 	float close = surface_detail > 1.5 && !scanned ? smoothstep(7.0, 2.0, length(VERTEX)) : 0.0;
 	if (close > 0.01 && !carried) {
 		// Joints and pits sink away from the eye: one step of parallax read from the occlusion map.
@@ -57,6 +63,9 @@ void fragment() {
 		// Kit is looked after: wear shows as faint scuffs, not bare patches.
 		alb = mix(alb, vec3(0.80), orm.b * (1.0 - metal_add) * 0.55);
 		orm.b *= mix(0.25, 1.0, metal_add);
+	}
+	if (dye.a > 0.0) {
+		alb = mix(alb, dye.rgb * clamp(0.45 + dot(alb, vec3(0.3, 0.6, 0.1)) * 2.2, 0.45, 1.5), dye.a);
 	}
 	vec3 macro = texture(macro_tex, at_p.xz * 0.061 + at_p.y * vec2(0.043, 0.057)).rgb;
 	if (surface_detail > 0.5 && !carried && !scanned) {
@@ -75,7 +84,7 @@ void fragment() {
 	float wet = world_wet * smoothstep(0.30, 0.62, macro.r * 0.6 + macro.b * 0.4);
 	float pool = 0.0;
 	float shade = 1.0;
-	if (!carried && (rain_now.w > 0.01 || cloud_now.w > 0.01)) {
+	if (!carried && !held && (rain_now.w > 0.01 || cloud_now.w > 0.01)) {
 		float open = open_sky(wpos);
 		// Rain darkens everything it reaches. On flat ground it gathers in the low spots.
 		float soak = rain_now.w * open;

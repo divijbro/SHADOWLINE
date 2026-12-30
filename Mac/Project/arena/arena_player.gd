@@ -69,7 +69,9 @@ func select(i: int) -> void:
 	aim_zoom = zoom_for(g, scope_step)
 	_aim_latch = false
 	# Long guns sit closer, so the stock is at the shoulder and out of the picture.
-	hip_rest = Vector3(0.20, -0.20, -0.48) if g.id == "k7" else Vector3(0.175, -0.185, -0.31)
+	# The top of every gun sits at much the same height, whatever its shape.
+	var low: float = -0.105 - GunModel.get_gun(i).sight * 0.6
+	hip_rest = Vector3(0.17, low - 0.03, -0.46) if g.id == "k7" else Vector3(0.175, low, -0.31)
 	pace = g.speed
 	_tool.position.y -= 0.22
 	Audio.play("gun_swap", -8.0, randf_range(0.95, 1.05), "Effects")
@@ -84,23 +86,23 @@ func grounded() -> bool:
 ## How far the view narrows when aiming. Scopes show the same picture whatever field of view the
 ## player chose, and have a second step at twice the power.
 static func zoom_for(g: Dictionary, step: int) -> float:
-	var wide: float = Settings.data.graphics.fov
+	var wide: float = Settings.data.graphics.view
 	if g.get("scope", false):
 		return wide - (78.0 - g.zoom) / (1.0 + step)
-	return minf(g.zoom, wide * 0.5)
+	return minf(g.zoom * 0.78, wide * 0.5)
 
 
 func scoped() -> bool:
-	return aiming and current().get("scope", false) and cam.fov < Settings.data.graphics.fov * 0.62
+	return aiming and current().get("scope", false) and cam.fov < Settings.data.graphics.view * 0.62
 
 
 ## True once the sights have come up to the eye.
 func sighted() -> bool:
-	return aiming and reloading <= 0.0 and cam.fov < Settings.data.graphics.fov - aim_zoom * 0.7
+	return aiming and reloading <= 0.0 and cam.fov < Settings.data.graphics.view - aim_zoom * 0.7
 
 
 func magnification() -> float:
-	return tan(deg_to_rad(39.0)) / tan(deg_to_rad(maxf(cam.fov, 1.0) * 0.5))
+	return tan(deg_to_rad(30.0)) / tan(deg_to_rad(maxf(cam.fov, 1.0) * 0.5))
 
 
 func _step_scope(by: int) -> void:

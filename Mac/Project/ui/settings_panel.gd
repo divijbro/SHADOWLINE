@@ -125,7 +125,7 @@ func _build_graphics() -> void:
 	_toggle("Vertical sync", "graphics", "vsync")
 	if not OS.has_feature("mobile"):
 		_toggle("Full screen", "graphics", "fullscreen")
-	_slider("Field of view", "graphics", "fov", 60, 105, 1, func(v): return "%d" % v)
+	_slider("Field of view", "graphics", "view", 50, 85, 1, func(v): return "%d" % v)
 	_slider("Brightness", "graphics", "brightness", 0.6, 1.8, 0.05, func(v): return "%d%%" % roundi(v * 100))
 	_toggle("Show frame rate and memory", "graphics", "show_fps")
 	body.add_child(UiKit.gap(12))
