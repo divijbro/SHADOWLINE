@@ -37,9 +37,14 @@ float hash(vec3 p) {
 	return fract((p.x + p.y) * p.z);
 }
 
+// Broad banks first, then rounded heaps on them, then a little grain. The heaps are folded noise, which gives
+// cloud its cauliflower outline. Under a few clouds the banks count for more, so they gather and leave clear sky.
 float puffs(vec2 uv) {
-	return textureLod(noise_tex, uv * 0.045 + drift, 0.0).r * 0.52 + textureLod(noise_tex, uv.yx * 0.13 + drift * 1.7, 0.0).g * 0.27
-		+ textureLod(noise_tex, uv * 0.37 + drift * 2.6, 0.0).r * 0.14 + textureLod(noise_tex, uv.yx * 1.03 + drift * 4.0, 0.0).b * 0.07;
+	float bank = textureLod(noise_tex, uv * 0.045 + drift, 0.0).r;
+	float heap = textureLod(noise_tex, uv.yx * 0.13 + drift * 1.7, 0.0).g;
+	float knob = 1.0 - abs(textureLod(noise_tex, uv * 0.31 + drift * 2.6, 0.0).r * 2.0 - 1.0);
+	float grain = 1.0 - abs(textureLod(noise_tex, uv.yx * 0.83 + drift * 4.0, 0.0).b * 2.0 - 1.0);
+	return bank * 0.46 + heap * 0.36 + knob * 0.12 + grain * 0.06;
 }
 
 void sky() {
@@ -82,11 +87,14 @@ void sky() {
 		vec3 plain = mix(vec3(bare) * vec3(0.98, 1.0, 1.0), high, 0.10);
 		vec3 bright = plain * 1.25 + light;
 		vec3 shade = plain * mix(0.80, 0.42, grey);
-		float edge = 1.0 - cover;
-		// Thin high streaks.
+		// Even a clear day has a few clouds.
+		float edge = min(1.0 - cover, 0.71);
+		// Thin high cloud: soft veils drawn out along the wind, with finer threads in them.
 		vec2 hv = d.xz / (d.y + 0.30);
-		float streak = textureLod(noise_tex, vec2(dot(hv, vec2(0.8, 0.6)) * 0.07, dot(hv, vec2(-0.6, 0.8)) * 0.19) + drift * 0.7, 0.0).g;
-		c = mix(c, bright, smoothstep(0.50, 0.85, streak) * smoothstep(0.05, 0.4, d.y) * 0.13 * (1.0 - grey));
+		vec2 along = vec2(dot(hv, vec2(0.8, 0.6)), dot(hv, vec2(-0.6, 0.8)));
+		along.y += textureLod(noise_tex, along * 0.03, 3.0).b * 1.2;
+		float streak = textureLod(noise_tex, along * vec2(0.030, 0.085) + drift * 0.7, 3.0).g * 0.72 + textureLod(noise_tex, along * vec2(0.05, 0.40) + drift * 0.8, 2.0).r * 0.28;
+		c = mix(c, bright, smoothstep(0.48, 0.86, streak) * smoothstep(0.04, 0.35, d.y) * 0.34 * (1.0 - grey));
 		vec2 uv = d.xz / (d.y + 0.30);
 		vec2 toward = key.xz * 0.05;
 		float a = 0.0;
@@ -108,7 +116,7 @@ void sky() {
 				float n = puffs(p) - h * h * 0.16;
 				// Air tears at the edges: finer wisps are cut out where the cloud is thin, never from its heart.
 				if (n > edge - 0.12 && n < edge + 0.26) {
-					n -= (1.0 - textureLod(noise_tex, p * 2.9 + drift * 5.0, 0.0).g) * 0.15 * smoothstep(edge + 0.26, edge - 0.02, n);
+					n -= (1.0 - textureLod(noise_tex, p * 2.9 + drift * 5.0, 0.0).g) * 0.07 * smoothstep(edge + 0.26, edge - 0.02, n);
 				}
 				n += 0.035;
 				float dens = smoothstep(edge - 0.06, edge + 0.20, n);

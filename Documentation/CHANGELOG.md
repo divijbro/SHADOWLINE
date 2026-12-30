@@ -19,6 +19,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
 - Sliding: press crouch while sprinting
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them
+- Mountains round Old Town and Stillwater have natural ridges and wooded slopes. Clear skies have soft high cloud and a few real clouds
+- Fuel barrels are worn red drums with black and yellow stripes
 - Practice range: every gun, endless grenades and targets that never shoot back, with the damage, distance and health left shown for each hit
 - Four kinds of bot: steady, rusher, marksman and flanker. They choose guns, distance and cover differently, and go round to attack from the side. Both teams get the same mix
 - Bots think more: they break away to cover to reload or when badly hurt, turn towards shots they hear nearby, and then come back

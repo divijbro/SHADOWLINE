@@ -34,7 +34,7 @@ Headshots do more. Standing still, crouching and aiming tighten the spread, and 
 - Two grenades each life. They go off after 2.2 seconds, do up to 200 damage and fade out by 7 metres. A marker warns of one nearby. In gun game there are none.
 - Crouching during a sprint starts a short slide.
 - A medical kit restores 110 health at once and returns 20 seconds later.
-- Red barrels with a yellow band hold fuel. They explode after 45 damage, count as a takedown for whoever shot them, and return after 30 seconds. Blue barrels are only cover.
+- Red barrels with black and yellow stripes hold fuel. They explode after 45 damage, count as a takedown for whoever shot them, and return after 30 seconds. Blue barrels are only cover.
 - The radar shows the map's shape, team mates, and enemies who have just fired.
 
 ## Levels and goals
