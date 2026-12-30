@@ -26,7 +26,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Matches call out changes of the lead, the last points before a win, the last minute and the last ten seconds, and the music rises for the finish
 - Aiming help for touch screens and controllers: the view slows over an enemy in plain sight and gently keeps up. Never for a mouse, never through walls, never onto the head, and it can be turned off
 - The Ridgeline fires a little slower, so it no longer beats the rifles up close
-- Gun mastery: takedowns with each gun earn it bronze, silver, gold and master ranks, which pay coins. The Guns screen shows how far each one is, beside a turning model of the gun
+- Gun mastery: takedowns with each gun earn it bronze, silver, gold and master ranks, which pay coins. The Guns and record screen shows how far each one is, a turning model of the gun, and your matches, wins, takedowns and best streak
 - Practice range: every gun, endless grenades and targets that never shoot back, with the damage, distance and health left shown for each hit
 - Four kinds of bot: steady, rusher, marksman and flanker. They choose guns, distance and cover differently, and go round to attack from the side. Both teams get the same mix
 - Bots think more: they break away to cover to reload or when badly hurt, turn towards shots they hear nearby, and then come back

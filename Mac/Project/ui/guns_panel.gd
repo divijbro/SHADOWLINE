@@ -8,7 +8,20 @@ const TONES := [Color(0.6, 0.62, 0.64), Color(0.80, 0.52, 0.30), Color(0.78, 0.8
 
 
 func _init() -> void:
-	heading = "Guns"
+	heading = "Guns and record"
+
+
+## Everything played so far, in one row.
+func build_head(v: VBoxContainer) -> void:
+	var c := Profile.career
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 40)
+	for x in [["Matches", c.matches], ["Wins", c.wins], ["Takedowns", c.kills], ["Headshots", c.heads], ["Most in one life", c.streak]]:
+		var box := UiKit.column(0)
+		box.add_child(UiKit.text(str(x[1]), 30, UiKit.INK, 0.4))
+		box.add_child(UiKit.text(x[0], 16, UiKit.DIM))
+		row.add_child(box)
+	v.add_child(row)
 
 
 func build() -> void:

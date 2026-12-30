@@ -24,6 +24,7 @@ func _ready() -> void:
 		await _shot("setup")
 		(Game._screen as MainMenu)._join()
 		await _shot("join")
+		Profile.career.merge({"matches": 31, "wins": 18, "kills": 667, "heads": 142, "streak": 11}, true)
 		Profile.guns = {"k7": 4, "wasp": 27, "kestrel": 86, "trident": 210, "breaker": 340}
 		(Game._screen as MainMenu)._open(GunsPanel.new())
 		await _shot("guns")

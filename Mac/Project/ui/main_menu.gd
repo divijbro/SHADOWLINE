@@ -70,7 +70,7 @@ func _root() -> void:
 		Game.level.own_soldier.wear(Profile.look())
 	Net.listen(false)
 	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join], ["Practice range", _practice]]
-	items.append(["Guns", func(): _open(GunsPanel.new())])
+	items.append(["Guns and record", func(): _open(GunsPanel.new())])
 	items.append(["Locker     %d coins" % Profile.coins, func(): _open(LockerPanel.new())])
 	items.append(["Settings", _settings])
 	items.append(["Credits", _credits])
