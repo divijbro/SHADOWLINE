@@ -17,7 +17,7 @@ MacBook Air with Apple M5, 16 GB, 1920 x 1080, 31 December 2026, commit b17ab15,
 | Switchyard | 156 (153) | 110 (102) | 61 (60) |
 | Stillwater | 156 (141) | 110 (102) | 59 (54) |
 
-Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics memory: 503 to 556 MB on Low, 539 to 591 MB on Medium, 1,081 to 1,102 MB on High. A second run of High was 4 to 8% slower, probably from heat. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
+Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics memory: 503 to 556 MB on Low, 539 to 591 MB on Medium, 1,081 to 1,102 MB on High. **This computer has no fan and slows down under steady load.** On Stillwater at High, repeated runs went from 55 down to 47 and later from 50 down to 37 frames per second, so a long match on High can fall well below the table. A whole match has not been measured yet. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
 
 ## Lighter maps
 Draw calls in one frame, counted by `tests/bench.gd` in Old Town's main view at midday:

@@ -2,12 +2,12 @@
 
 A fast first-person arena shooter. Ten guns, all unlocked for everyone from the first second. Fight bots on your own, or play with friends in the same match across Mac, iPad, Windows and Android.
 
-![A match in the Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg)
+![A fight in Old Town](Documentation/SCREENSHOTS/match_old_town.jpg)
 
 | | |
 |---|---|
-| ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![A fighter](Documentation/SCREENSHOTS/match_fighter.jpg) |
-| ![Ridgeline marksman rifle](Documentation/SCREENSHOTS/match_marksman_rifle.jpg) | ![Touch controls](Documentation/SCREENSHOTS/match_touch_controls.jpg) |
+| ![The square of Old Town](Documentation/SCREENSHOTS/town_square.jpg) | ![A fuel barrel goes up](Documentation/SCREENSHOTS/match_fuel_barrel.jpg) |
+| ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![Through the sniper scope at Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg) |
 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
 
@@ -30,7 +30,8 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 - Team deathmatch, free for all, gun game and zones, for up to 12 fighters
 - Bots at four skill levels, which fill every empty place
 - Four maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
-- 250 health with a clear bar, medical kits, grenades, sliding and a radar
+- 250 health with a clear bar, medical kits, grenades, fuel barrels, sliding and a radar
+- Gun rules such as snipers only, three goals in every match, player levels, and a locker of uniforms and gun finishes bought with coins you earn by playing
 - Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
 - Matches shared between Mac, iPad, Windows and Android, on one network or by address
 - Keyboard and mouse, controller or touch
