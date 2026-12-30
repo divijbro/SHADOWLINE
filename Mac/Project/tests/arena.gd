@@ -83,8 +83,9 @@ func _ready() -> void:
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
 		if m.roster[uid].bot and still.has(uid) and not a.has("host"):
 			_check(walked.get(uid, 0.0) > seconds * 0.7, "%s moved around" % m.roster[uid].name)
+	# Someone who leaves takes their deaths with them, so a host's totals need not match.
 	_check(m.roster.size() == c.fighters or a.has("join"), "every place filled")
-	_check(kills > 0 and deaths >= kills, "people were taken down and counted")
+	_check(kills > 0 and (deaths >= kills or a.has("host")), "people were taken down and counted")
 	_check(worst_y > -8.0, "nobody fell out of the map")
 	_check(m.units.size() == m.roster.size(), "everyone has a body")
 	if a.has("host") or a.has("join"):
