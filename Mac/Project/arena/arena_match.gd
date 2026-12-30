@@ -689,6 +689,10 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 	var u: Node3D = units[uid]
 	var start: Vector3 = u.muzzle()
 	heard[uid] = Time.get_ticks_msec() * 0.001
+	if Net.is_host():
+		for other in units:
+			if units[other] is Fighter and enemies(uid, other):
+				units[other].hear(from)
 	if g.has("fuse"):
 		if ends:
 			Grenade.throw(self, uid, from, ends[0] - from)

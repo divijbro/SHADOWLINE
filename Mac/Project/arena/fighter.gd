@@ -53,6 +53,10 @@ var _swap := 0.0
 var _stuck := 0.0
 var _step := 0.0
 var _goal := Vector3.ZERO
+var _cover := Vector3.INF  # where this bot is hiding, or INF
+var _hold := 0.0  # seconds left behind cover
+var _hide_wait := 0.0
+var _ear := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -129,6 +133,8 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 	if driven:
 		_foe = 0
 		_unseen = 99.0
+		_cover = Vector3.INF
+		_hold = 0.0
 		_goal = at
 		_choose_gun(randf_range(8.0, 40.0))
 
@@ -139,6 +145,19 @@ func take(hp: float, _amount: float, from: Vector3) -> void:
 		_last_seen = from
 		_unseen = 0.0
 		_goal = from
+
+
+## A shot nearby. A bot with nobody in sight may turn and go to look.
+func hear(at: Vector3) -> void:
+	if not driven or dead or _unseen < 3.0 or _ear > 0.0 or _hold > 0.0:
+		return
+	var d := global_position.distance_to(at)
+	if d > 30.0:
+		return
+	_ear = 3.0
+	if _rng.randf() < [0.2, 0.4, 0.6, 0.8][skill]:
+		_last_seen = at + Vector3(_rng.randfn(), 0, _rng.randfn()) * d * 0.08
+		_unseen = 1.0
 
 
 func drop() -> void:
@@ -227,6 +246,9 @@ func _drive(delta: float) -> void:
 		_look_wait = 0.12 + _rng.randf() * 0.05
 		_look_around(s)
 	_unseen += delta
+	_ear -= delta
+	_hide_wait -= delta
+	_hold = maxf(_hold - delta, 0.0)
 	var foe: Node3D = arena.units.get(_foe)
 	if foe and foe.dead:
 		_foe = 0
@@ -391,15 +413,25 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_strafe = [-1.0, 1.0, 0.0][_rng.randi() % 3] if _rng.randf() < s.strafe else 0.0
 	var speed := 5.2
 	var want := Vector3.ZERO
+	if _hold <= 0.0:
+		_cover = Vector3.INF
 	if _think <= 0.0:
 		_think = 0.4
-		if foe:
+		if foe and _hide_wait <= 0.0 and _cover == Vector3.INF and (_reload > 0.8 or health < Arsenal.HEALTH * 0.4):
+			_hide_wait = 4.0
+			if _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill]:
+				_cover = _find_cover(foe.eye_point() if foe is Fighter else foe.cam.global_position)
+				if _cover != Vector3.INF:
+					_hold = 3.0 if health < Arsenal.HEALTH * 0.4 else _reload + 0.6
+		if _cover != Vector3.INF:
+			_goal = _cover
+		elif foe:
 			_goal = foe.global_position
 		elif _unseen < 6.0:
 			_goal = _last_seen
 		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < 2.0:
 			_goal = _wander()
-		if health < Arsenal.HEALTH * 0.45 and (foe == null or health < Arsenal.HEALTH * 0.2):
+		if _cover == Vector3.INF and health < Arsenal.HEALTH * 0.45 and (foe == null or health < Arsenal.HEALTH * 0.2):
 			var kit := arena.near_supply(global_position, 30.0)
 			if kit != Vector3.INF:
 				_goal = kit
@@ -408,7 +440,10 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		want = _agent.get_next_path_position() - global_position
 		want.y = 0.0
 		want = want.normalized()
-	if foe:
+	if _cover != Vector3.INF:
+		# Straight to cover, then low and still until it is safe.
+		_crouch(foe == null and _agent.is_navigation_finished())
+	elif foe:
 		speed = 4.0
 		var to := foe.global_position - global_position
 		to.y = 0.0
@@ -440,6 +475,24 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 	_air = not is_on_floor()
 	if global_position.y < -30.0:
 		arena.strike(uid, uid, 999.0, gun, false, global_position)
+
+
+## The nearest reachable spot within nine metres that the enemy cannot see, or INF.
+func _find_cover(threat: Vector3) -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var best := Vector3.INF
+	var best_d := 1e9
+	for i in 12:
+		var turn := TAU * (i + _rng.randf()) / 12.0
+		var at := _nearest(global_position + Vector3(cos(turn), 0, sin(turn)) * _rng.randf_range(2.5, 9.0))
+		var d := at.distance_to(global_position)
+		if d > 10.0 or absf(at.y - global_position.y) > 1.5 or d + 1.0 > best_d:
+			continue
+		var q := PhysicsRayQueryParameters3D.create(threat, at + Vector3.UP * 1.0, 1)
+		if not space.intersect_ray(q).is_empty():
+			best = at
+			best_d = d
+	return best
 
 
 ## Heads for where the fight probably is: a random enemy's area, or a random spawn point.

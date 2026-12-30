@@ -19,6 +19,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
 - Sliding: press crouch while sprinting
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them
+- Bots think more: they break away to cover to reload or when badly hurt, turn towards shots they hear nearby, and then come back
 - A radar with the map's shape, your team, and enemies who fire. It can be turned off
 - Call-outs for quick takedowns in a row
 - Player levels with titles, earned by the same play that earns coins. Each new level pays a bonus and changes nothing in a match
