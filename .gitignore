@@ -3,7 +3,7 @@
 *.translation
 export_presets.cfg
 export_credentials.cfg
-android/build/
+Mac/Project/android/build/
 # Build output
 **/Build/output/
 *.apk
