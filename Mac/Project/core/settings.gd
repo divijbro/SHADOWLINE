@@ -298,13 +298,22 @@ func adaptive_on() -> bool:
 
 ## Holds the frame-rate target on hot or slow devices by trading resolution, one small step at a time.
 func _process(delta: float) -> void:
-	_frame_avg = lerpf(_frame_avg, delta, 0.04)
 	_adapt_wait -= delta
+	# The first second after a start is still settling.
+	if _adapt_wait > 2.0:
+		return
+	_frame_avg = lerpf(_frame_avg, delta, 0.04)
 	if _adapt_wait > 0.0 or not adaptive_on() or get_tree().paused:
 		return
 	_adapt_wait = 1.2
 	if adapt(_frame_avg, 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60), 0.5 if active_name.begins_with("mobile") else 0.62):
 		get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2)
+
+
+## Play is starting. The slow frames of loading say nothing about how heavy the game is, so they are forgotten.
+func settle() -> void:
+	_frame_avg = 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60)
+	_adapt_wait = 3.0
 
 
 ## Asked every 1.2 seconds. True when the resolution should change; `dynamic_scale` then holds the new share.

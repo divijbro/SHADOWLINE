@@ -43,7 +43,11 @@ A whole 8-minute match on Stillwater, High, 1080p, 8 fighters, automatic resolut
 | 7 | 69 | 56 | 0.84 |
 | 8 | 68 | 54 | 0.82 |
 
-The same match held at 60 frames a second averaged 59.7. 437 of the 480 seconds reached 60, 4 fell under 50, and the slowest was 45. The dips came in the minutes when the resolution was changing, because it rose again too early on the hot computer. Later commits wait longer before trying a size that was too much, which has only been simulated so far.
+The same match held at 60 frames a second averaged 59.7. 437 of the 480 seconds reached 60, 4 fell under 50, and the slowest was 45. The dips came in the minutes when the resolution was changing, because it rose again too early on the hot computer.
+
+From 80dbc0d on, it waits longer before trying a size that was too much. The same match then averaged 59.8, never fell under 50, and changed resolution 7 times instead of 24. The slowest second was 53. 57 seconds were just under 60, compared with 43 before. The computer probably started a little cooler this time, so not all of the gain is certain.
+
+The furnished rooms in the same version cost no measurable speed. Averages on Medium and High: Switchyard 113 and 71, Stillwater 114 and 65, Old Town 151 and 93, Turbine Hall 159 and 87. The Medium figure for Turbine Hall is too high, because one view was probably not showing the same picture.
 
 **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
 

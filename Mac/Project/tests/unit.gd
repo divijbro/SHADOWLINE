@@ -213,6 +213,13 @@ func test_adaptive_resolution() -> void:
 	Settings._calm = was[1]
 	Settings._retry = was[2]
 	Settings._too_much = was[3]
+	Settings._frame_avg = 0.4
+	Settings.settle()
+	Settings._process(0.3)
+	check(Settings._frame_avg < 0.05, "slow frames from loading do not count")
+	Settings._process(1.0)
+	Settings._process(0.3)
+	check(Settings._frame_avg > 0.02, "slow frames in play do")
 	check(not Settings.adaptive_on(), "measuring tools never change resolution on their own")
 
 

@@ -330,6 +330,7 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 		_hud.visible = true
 	_touch.bind(level.player)
 	mode = Mode.PLAYING
+	Settings.settle()
 	_busy = false
 	# Let shaders and shadow maps settle behind the fade.
 	await _settle(first)
@@ -394,6 +395,7 @@ func resume() -> void:
 	clear_screen()
 	get_tree().paused = false
 	mode = Mode.PLAYING
+	Settings.settle()
 	level.player.controls_on = not (in_match() and level.player.dead)
 	level.player.grab_mouse()
 
