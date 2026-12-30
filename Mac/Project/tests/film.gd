@@ -1,7 +1,7 @@
 extends Node
 ## Plays a match through the real controls, for recording a gameplay video. Aim is smoothed like a hand.
 ## Run with --write-movie FILE.avi --fixed-fps 30.
-## Args: --tool=film --map=arena_yard --guns=2,7 --seconds=10 [--warm=4] [--seed=1]
+## Args: --tool=film --map=arena_yard --guns=2,7 --seconds=10 [--warm=4] [--seed=1] [--time=sunset] [--weather=storm] [--sky-seed=7] [--clock=SECONDS]
 ## Prints FILM START with the movie frame at which the useful part begins.
 
 const SPARE := 1000.0
@@ -12,7 +12,10 @@ var _held := {}
 func _ready() -> void:
 	var a := Settings.args
 	seed(int(a.get("seed", 1)))
-	await Game.start_match({"map": a.get("map", "arena_yard"), "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
+	await Game.start_match({"map": a.get("map", "arena_yard"), "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1, "day": 0, "time": a.get("time", "golden"), "weather": a.get("weather", "clear"), "seed": int(a.get("sky-seed", 7))})
+	if Game.level.living:
+		Game.level.arena.time_left -= float(a.get("clock", 40.0))
+		Game.level.living.clock = Game.level.arena.elapsed()
 	var m := Game.level.arena
 	var p := Game.level.player as ArenaPlayer
 	var guns: Array = Array(str(a.get("guns", "2")).split(",")).map(func(s): return int(s))

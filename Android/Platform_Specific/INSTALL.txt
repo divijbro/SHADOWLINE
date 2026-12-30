@@ -5,4 +5,4 @@ SHADOWLINE 2.0.0 for Android
 2. Open it. Android asks you to allow installs from your browser or file app. Allow it, then install.
 3. You can turn that permission off again afterwards.
 
-Needs a 64-bit device with Android 7 or newer. It asks for one permission: vibration.
+Needs a 64-bit device with Android 7 or newer. It uses the network and vibration, and asks for no other permissions.
