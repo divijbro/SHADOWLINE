@@ -163,6 +163,7 @@ func _make_environment() -> void:
 	env.ambient_light_energy = ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if sun_energy > 0.0 else Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_agx_contrast = 1.25 if Settings.hardware.get("method", "") == "gl_compatibility" else 1.5
 	env.fog_enabled = true
 	env.fog_light_color = fog_color
 	env.fog_density = fog_density
@@ -193,8 +194,8 @@ func _make_environment() -> void:
 	env.sdfgi_min_cell_size = 0.25
 	env.sdfgi_energy = 0.9
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
 	lens = CameraAttributesPractical.new()

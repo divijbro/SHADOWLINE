@@ -50,6 +50,9 @@ func _ready() -> void:
 		_sky.shader = load("res://assets/shaders/sky_live.gdshader")
 		_sky.set_shader_parameter("noise_tex", load("res://assets/textures/macro_noise.png"))
 		level.env.sky.sky_material = _sky
+		# Shade takes its colour from the part of the sky it faces: blue from above, warm towards the sun.
+		level.env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+		level.env.ambient_light_sky_contribution = 0.22
 		_rain = _cards(4200, "air", {"kind": 0, "box": Vector3(26, 16, 26), "opacity": 0.55})
 		_splash = _cards(700, "splash", {})
 		_dust = _cards(700, "air", {"kind": 2, "box": Vector3(16, 9, 16), "opacity": 0.55})
@@ -270,6 +273,12 @@ func step(delta: float) -> void:
 		_shafts.set_shader_parameter("sun_dir", key)
 		_shafts.set_shader_parameter("color", key_color)
 		_shafts.set_shader_parameter("strength", key_power * (0.17 if by_day else 0.30) * (1.0 + s.mist * 0.5 + s.dawn * 0.6))
+	if level.indoor and level.env.volumetric_fog_emission_energy > 0.05:
+		# Deeper shade between the lamps, and lamps that look warm against it.
+		level.env.volumetric_fog_emission_energy = 0.05
+		level.env.ambient_light_color = level.ambient_color.lerp(Color(0.50, 0.50, 0.54), 0.6)
+		level.env.ambient_light_energy *= 0.72
+		level.env.tonemap_agx_contrast = 1.25 if Settings.hardware.get("method", "") == "gl_compatibility" else 1.7
 	if level.indoor:
 		_indoors(s, flash)
 		_sounds(s, delta)
@@ -322,8 +331,10 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	env.volumetric_fog_density = s.haze * deep
 	env.volumetric_fog_emission = s.fog
 	env.volumetric_fog_emission_energy = 0.05
-	env.adjustment_saturation = 1.08 - s.grey * 0.14 - s.night * 0.26
-	env.tonemap_exposure = level.exposure * s.expose * Settings.data.graphics.brightness * (0.78 if gl else 1.0)
+	# A sun on the horizon already colours everything, so the picture needs no more push then.
+	var low: float = 1.0 - smoothstep(0.03, 0.14, absf(s.sun_dir.y - 0.02))
+	env.adjustment_saturation = 1.24 - s.grey * 0.18 - maxf(s.night * 0.30, low * 0.26)
+	env.tonemap_exposure = level.exposure * s.expose * Settings.data.graphics.brightness * (0.62 if gl else 1.0)
 	RenderingServer.global_shader_parameter_set("cloud_now", Vector4(_drift.x, _drift.y, 1.0 - s.cover, 0.42 * smoothstep(0.1, 0.4, s.cover) * (1.0 - smoothstep(0.8, 0.98, s.cover)) * clampf(key_power * 0.5, 0.0, 1.0) if Settings.active.surface >= 1 else 0.0))
 	RenderingServer.global_shader_parameter_set("rain_now", Vector4(s.rain * (1.0 - level.cold), smoothstep(0.35, 1.0, s.wet) * (1.0 - level.cold), maxf(clock, 0.001), s.wet * (1.0 - level.cold * 0.75)))
 

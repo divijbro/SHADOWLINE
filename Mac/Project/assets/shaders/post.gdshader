@@ -67,7 +67,7 @@ void fragment() {
 	float r = dot(p, p) * 2.0;
 	// Split tone: cold shadows, warm lamps.
 	float l = dot(c, vec3(0.3, 0.6, 0.1));
-	c += mix(vec3(-0.008, 0.001, 0.013), vec3(0.014, 0.004, -0.012), smoothstep(0.10, 0.75, l)) * smoothstep(0.0, 0.12, l);
+	c += mix(vec3(-0.006, 0.002, 0.007), vec3(0.014, 0.004, -0.012), smoothstep(0.10, 0.75, l)) * smoothstep(0.0, 0.12, l);
 	c = mix(c, vec3(l), hurt * 0.75);
 	c *= 1.0 - smoothstep(0.12, 1.0, r) * (vignette + hidden * 0.35);
 	c = mix(c, vec3(0.42, 0.10, 0.03), hurt * smoothstep(0.15, 0.8, r) * 0.55);

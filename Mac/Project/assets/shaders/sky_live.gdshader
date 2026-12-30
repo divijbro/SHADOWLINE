@@ -77,8 +77,11 @@ void sky() {
 		vec3 high = mix(zenith, horizon, 0.6);
 		vec3 key = moon_dir * step(sun_dir.y, -0.06) + sun_dir * step(-0.06, sun_dir.y);
 		vec3 light = sun_color * min(sun_power, 1.8) * 0.42 + glow * glow_k * 0.35 + vec3(0.30, 0.37, 0.55) * moon * 0.22;
-		vec3 bright = high * 1.10 + light;
-		vec3 shade = high * mix(0.72, 0.42, grey);
+		// Cloud is white: it shows the light that falls on it, with only a little of the blue behind it.
+		float bare = dot(high, vec3(0.3, 0.55, 0.15));
+		vec3 plain = mix(vec3(bare) * vec3(0.95, 1.0, 1.05), high, 0.25);
+		vec3 bright = plain * 1.25 + light;
+		vec3 shade = plain * mix(0.80, 0.42, grey);
 		float edge = 1.0 - cover;
 		// Thin high streaks.
 		vec2 hv = d.xz / (d.y + 0.30);
