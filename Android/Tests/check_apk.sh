@@ -3,7 +3,7 @@
 set -euo pipefail
 export JAVA_HOME="${JAVA_HOME:-/opt/homebrew/opt/openjdk@17}"
 SDK="${ANDROID_HOME:-/opt/homebrew/share/android-commandlinetools}"
-APK="$(cd "$(dirname "$0")/../Build/output" && pwd)/SHADOWLINE-1.0.0-Android.apk"
+APK="$(cd "$(dirname "$0")/../Build/output" && pwd)/SHADOWLINE-1.0.1-Android.apk"
 TOOLS="$(ls -d "$SDK"/build-tools/* | tail -1)"
 "$TOOLS/apksigner" verify --verbose "$APK" | grep -E "^Verified using v[23] scheme.*true"
 INFO="$("$TOOLS/aapt2" dump badging "$APK")"

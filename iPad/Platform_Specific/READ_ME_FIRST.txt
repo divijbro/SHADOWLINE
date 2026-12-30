@@ -1,4 +1,4 @@
-SHADOWLINE 1.0.0 for iPad: Xcode project
+SHADOWLINE 1.0.1 for iPad: Xcode project
 
 This cannot be installed as it is. Apple requires every iPad app to be signed.
 1. Open SHADOWLINE.xcodeproj in Xcode on a Mac.

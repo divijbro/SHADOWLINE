@@ -13,7 +13,7 @@ Only the Mac listed under [PERFORMANCE_TARGETS](PERFORMANCE_TARGETS.md) has run 
 Storage: about 250 MB. No internet connection is used.
 
 ## Virtual machines
-The game is built to run in virtual machines. **It has not been run inside one**, because this Mac has none installed. What was tested is the same OpenGL path virtual machines use, on real hardware.
+The game is built to run in virtual machines. **The downloads have not been run inside one**, because this Mac has none installed. What was tested is the same OpenGL path virtual machines use, on real hardware. The project itself also passed its tests with software OpenGL in a Linux container without a GPU; see [TESTING_STRATEGY](TESTING_STRATEGY.md#software-rendering-on-linux).
 
 ### What the game does for you
 - If Vulkan, Metal or Direct3D 12 is missing, it falls back to OpenGL.

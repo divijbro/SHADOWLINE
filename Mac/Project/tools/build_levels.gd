@@ -35,6 +35,13 @@ static func pad(x: float, z: float, r: Rect2, soft: float) -> float:
 	return 1.0 - smoothstep(0.0, soft, sqrt(dx * dx + dz * dz))
 
 
+## The slope that closes a valley: too steep to climb at first, then levelling out near 70 m.
+## Without that limit it grew past 1,800 m at the edge of the map and covered the sky.
+static func valley_end(past: float, steep: float) -> float:
+	var y := pow(maxf(past, 0.0), 1.3) * steep
+	return y / (1.0 + y / 70.0)
+
+
 func _far(x: float, z: float) -> float:
 	return (_ridge.get_noise_2d(x, z) * 0.5 + 0.5) * 95.0
 
@@ -146,7 +153,7 @@ func _last_light() -> void:
 		var base := -8.0 * bump(z, 18.0, 92.0)
 		var wild := _noise.get_noise_2d(x, z)
 		var side := 15.0 * (1.0 - exp(-d * 0.095)) + d * 0.10
-		var end := pow(maxf(z - 101.0, 0.0), 1.3) * 0.8
+		var end := valley_end(z - 101.0, 0.8)
 		var far := clampf((Vector2(x, z).length() - 70.0) / 130.0, 0.0, 1.0)
 		var y := base + side + end + wild * (0.35 + minf(d, 9.0) * 0.42) + _far(x, z) * far * far
 		# The mountain the tunnel runs into.
@@ -603,10 +610,13 @@ func _shadowline() -> void:
 		var base := -14.0 * bump(z, 16.0, 78.0)
 		var wild := _noise.get_noise_2d(x, z)
 		# Below the crown the ground rises beside the trail; on the crown it falls away.
-		var side := lerpf(pow(d, 1.3) * 0.7 * (1.0 - bump(d, 6.0, 26.0)), -pow(d, 1.25) * 0.55, top)
+		# The fall levels out near 60 m, so the far ranges meet it instead of standing on cut edges.
+		var fall := pow(d, 1.25) * 0.55
+		fall /= 1.0 + fall / 60.0
+		var side := lerpf(pow(d, 1.3) * 0.7 * (1.0 - bump(d, 6.0, 26.0)), -fall, top)
 		var lip := top * bump(d, 0.0, 2.5) * (1.0 - bump(d, 3.0, 7.0)) * 2.4
 		var back := bump(z, -38.0, -56.0) * 15.0 * (1.0 - bump(absf(x), 16.0, 60.0) * 0.7)
-		var end := pow(maxf(z - 84.0, 0.0), 1.3) * 0.9
+		var end := valley_end(z - 84.0, 0.9)
 		var far := clampf((Vector2(x, z).length() - 85.0) / 150.0, 0.0, 1.0)
 		var y := base + side + lip + back + end + wild * (0.3 + minf(d, 9.0) * 0.4) + (_far(x, z) - 45.0) * far
 		y = lerpf(y, 0.0, pad(x, z, Rect2(-24, -36, 48, 46), 6.0))
