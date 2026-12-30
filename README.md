@@ -13,13 +13,13 @@ A fast first-person arena shooter. Ten guns, all unlocked for everyone from the 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
 
 ## Play
-Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0, described here, has not been built yet: the downloads there are the earlier story game.
+Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0, described here, is not published yet: the downloads there are the earlier story game.
 
 | Platform | File | Tested |
 |---|---|---|
-| macOS | `SHADOWLINE-2.0.0-macOS.zip` | 2.0.0 not yet built |
-| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | 2.0.0 not yet built |
-| Android | `SHADOWLINE-2.0.0-Android.apk` | 2.0.0 not yet built |
+| macOS | `SHADOWLINE-2.0.0-macOS.zip` | Test build starts on an Apple M5 and passes an automated match, without a window. Not played by a person yet |
+| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | x86_64 test build made, never run on Windows |
+| Android | `SHADOWLINE-2.0.0-Android.apk` | Test build made, never run on a device |
 | iPad | `SHADOWLINE-2.0.0-iPad-Xcode.zip` | 2.0.0 not yet built. You must sign it in Xcode |
 
 The builds are not signed by Apple or Microsoft, so expect a warning on first launch. Each download explains what to do. The first launch also takes longer while graphics are prepared.
@@ -29,13 +29,14 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 ## Features
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
 - Team deathmatch, free for all, gun game and zones, for up to 12 fighters
-- Bots at four skill levels, which fill every empty place
+- Bots at four skill levels, which fill every empty place, work as a team and attack from the side
+- A practice range with targets that never shoot back
 - Four maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
 - 250 health with a clear bar, medical kits, grenades, fuel barrels, sliding and a radar
-- Gun rules such as snipers only, three goals in every match, player levels, and a locker of uniforms and gun finishes bought with coins you earn by playing
+- Gun rules such as snipers only, three goals in every match, player levels, mastery ranks for each gun, and a locker of uniforms and gun finishes bought with coins you earn by playing
 - Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
 - Matches shared between Mac, iPad, Windows and Android, on one network or by address
-- Keyboard and mouse, controller or touch
+- Keyboard and mouse, controller or touch, with gentle aiming help for the last two
 - Seven graphics profiles, chosen automatically for your hardware
 - No account, advertising or tracking
 
