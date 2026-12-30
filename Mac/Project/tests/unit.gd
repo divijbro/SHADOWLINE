@@ -412,6 +412,9 @@ func test_challenges() -> void:
 	for mode: String in ArenaMatch.MODES:
 		for s in 40:
 			var got := Challenges.pick(mode, "all", s)
+			if mode == "practice":
+				check(got.is_empty(), "practice has no goals")
+				continue
 			var ids := {}
 			for c in got:
 				ids[c.id] = true
@@ -544,6 +547,40 @@ func test_fuel_barrels() -> void:
 		bot._mark_wait = 0.0
 		seen = seen or bot._use_mark(0.1, m.units[foe])
 	check(seen, "a good bot shoots the barrel beside its enemy")
+
+
+func test_practice_range() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "practice", "fighters": 6, "goal": 10, "minutes": 3, "skill": 3})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	check(m.practice() and m.config.minutes == 30 and m.goals.is_empty(), "practice is set up")
+	for uid in m.roster:
+		if uid != m.me:
+			check(m.enemies(m.me, uid), "every bot is a target")
+	var coins := Profile.coins
+	var kills: int = Profile.career.kills
+	var bots := m.units.values().filter(func(u): return u is Fighter)
+	var began := {}
+	for b in bots:
+		began[b] = b.global_position
+	p.grenades = 0
+	# Stand one bot right in front of the player, who would be shot at in any other mode.
+	bots[0].global_position = p.global_position + Basis(Vector3.UP, p.yaw) * Vector3.FORWARD * 4.0
+	for i in 360:
+		await get_tree().physics_frame
+	equal(p.health, Arsenal.HEALTH, "nobody shoots back")
+	equal(p.grenades, int(Arsenal.FRAG.mag), "grenades come back")
+	var moved := bots.filter(func(b): return b != bots[0] and b.global_position.distance_to(began[b]) > 3.0).size()
+	check(moved > 0 and moved < bots.size(), "some walk and some stand (%d of %d moved)" % [moved, bots.size()])
+	for i in 12:
+		for b in bots:
+			m._safe[b.uid] = 0.0
+			if m.health.has(b.uid):
+				m.strike(m.me, b.uid, 999.0, 2, false, p.global_position)
+			else:
+				m._spawn(b.uid)
+	check(m.roster[m.me].kills > m.config.goal and not m.over, "practice does not end at a score")
+	check(Profile.coins == coins and m.earned == 0 and Profile.career.kills == kills, "practice pays nothing and is not counted")
 
 
 func test_bot_kinds() -> void:

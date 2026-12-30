@@ -5,12 +5,13 @@ extends Node
 
 signal feed(killer: String, victim: String, gun: int, head: bool, colors: Array)
 
-const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones"}
+const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "practice": "Practice range"}
 const HINTS := {
 	"teams": "Two teams. Every takedown is a point.",
 	"solo": "Everyone for themselves. Every takedown is a point.",
 	"guns": "Everyone starts with the same gun. Each takedown hands you the next, and finishing all ten wins.",
 	"zones": "Two teams, three zones. Stand in one to take it. Every zone you hold scores a point each five seconds.",
+	"practice": "Bots walk about or stand still and never shoot back. Each hit shows its damage and distance. No coins are earned.",
 }
 ## The order guns come in during a gun game: forgiving ones first, demanding ones last.
 ## Damage that earns an assist when someone else finishes the job. Health is 250.
@@ -70,6 +71,7 @@ var _hurt_by: Dictionary = {}
 var _safe: Dictionary = {}  # uid -> seconds of spawn protection
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
 var _send := 0.0
+var _refill := 4.0  # practice only: seconds until grenades are topped up
 var _level: Level
 
 
@@ -89,14 +91,16 @@ static func checked(c: Dictionary) -> Dictionary:
 	if out.mode == "guns":
 		out.goal = LADDER.size()
 		out.arms = "all"
+	if out.mode == "practice":
+		out.minutes = 30
 	out.merge(Climate.plan(c), true)
 	return out
 
 
 ## What the loading screen says about a match.
 static func brief(c: Dictionary) -> String:
-	if c.mode == "guns":
-		return HINTS.guns
+	if c.mode in ["guns", "practice"]:
+		return HINTS[c.mode]
 	if c.arms != "all":
 		return "%s, first to %d. %s." % [MODES[c.mode], c.goal, ARMS[c.arms][0]]
 	if c.mode == "zones":
@@ -158,7 +162,12 @@ func elapsed() -> float:
 
 
 func teams() -> bool:
-	return config.mode in ["teams", "zones"]
+	return config.mode in ["teams", "zones", "practice"]
+
+
+## A place to try the guns: people on one side, bots that never shoot on the other, nothing to win.
+func practice() -> bool:
+	return config.mode == "practice"
 
 
 func humans() -> int:
@@ -259,7 +268,7 @@ func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	var count := [0, 0]
 	for r in roster.values():
 		count[r.team] += 1
-	roster[uid] = {"name": who, "team": 0 if count[0] <= count[1] else 1, "kills": 0, "step": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
+	roster[uid] = {"name": who, "team": int(bot) if practice() else 0 if count[0] <= count[1] else 1, "kills": 0, "step": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
 	return uid
 
 
@@ -439,7 +448,7 @@ func _check_end() -> void:
 	if not teams():
 		for uid in roster:
 			top = maxi(top, standing(uid))
-	if top >= config.goal or time_left <= 0.0:
+	if (top >= config.goal and not practice()) or time_left <= 0.0:
 		Net.event.rpc("over", {"roster": roster, "winner": _verdict()})
 
 
@@ -539,17 +548,18 @@ func on_event(kind: String, d: Dictionary) -> void:
 					mine.far += int(units[me].global_position.distance_to(units[d.uid].global_position) > 25.0)
 				if _level.player:
 					mine.slides += int((_level.player as ArenaPlayer).slid_lately())
-				Profile.career.kills += 1
-				Profile.career.heads += int(d.head)
-				Profile.career.streak = maxi(Profile.career.streak, roster[me].streak)
+				if not practice():
+					Profile.career.kills += 1
+					Profile.career.heads += int(d.head)
+					Profile.career.streak = maxi(Profile.career.streak, roster[me].streak)
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				_earn(pay)
 				_goals()
-				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
+				Events.notice.emit("%s %s" % ["Headshot on" if d.head else "You took down", roster[d.uid].name] + ("" if practice() else "     +%d coins" % pay))
 			elif me in d.get("helped", []):
 				mine.assists += 1
 				_earn(Wardrobe.PAY.assist)
-				Events.notice.emit("Assist on %s     +%d coins" % [roster[d.uid].name, Wardrobe.PAY.assist])
+				Events.notice.emit("Assist on %s" % roster[d.uid].name + ("" if practice() else "     +%d coins" % Wardrobe.PAY.assist))
 			elif d.uid == me and not self_made:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
 		"zones":
@@ -576,8 +586,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 			roster = d.roster
 			winner = d.winner
 			over = true
-			Profile.career.matches += 1
-			Profile.career.wins += int(did_win())
+			if not practice():
+				Profile.career.matches += 1
+				Profile.career.wins += int(did_win())
 			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0))
 			for u in units.values():
 				u.stand_by()
@@ -735,6 +746,8 @@ func _goals() -> void:
 
 
 func _earn(n: int) -> void:
+	if practice():
+		return
 	earned += n
 	var got := Profile.play(n)
 	if got:
@@ -826,6 +839,11 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 func _physics_process(delta: float) -> void:
 	if over or _level == null:
 		return
+	if practice() and _level.player:
+		_refill -= delta
+		if _refill <= 0.0:
+			_refill = 4.0
+			(_level.player as ArenaPlayer).grenades = int(Arsenal.FRAG.mag)
 	if Net.is_host():
 		time_left -= delta
 		if _level.living:

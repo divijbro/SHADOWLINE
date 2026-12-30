@@ -12,7 +12,7 @@
 - Chat has no block list for single people and no word filter. It can be turned off in Settings.
 
 ## Not tested
-- Version 2.0.0 has run only on Linux with software rendering, never on a Mac, PC, tablet or phone.
+- The built Mac app has run one automated match on an Apple M5 without a window. Nobody has played it there yet. The Windows files have run only on Linux, and the Android app has not run at all.
 - The High and Ultra profiles have not been seen in pictures on the Forward+ renderer. Low, with water, mist and shadows turned up, was seen there in software.
 - Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
 - **iPad simulator:** not run. Godot 4.7.2 ships its simulator library for Intel only, so an Apple silicon simulator cannot use it. An Intel simulator build compiles, but running it needed a permission click on the Mac that was not given while the owner was away.
@@ -22,7 +22,7 @@
 - Contact shadows are not available in Godot. Ambient occlusion covers for them on Medium and up.
 - Clouds are drawn on the sky and have no real volume. You cannot see them from the side or fly through them.
 - The lake is too shallow to swim in: it is up to 1.3 metres deep inside the map. Crouch to go under.
-- There is no heat haze. The maps are a lake valley, a snowfield and a cool hall, where it would look wrong.
+- There is no heat haze.
 - Reflections of moving people appear in the water only on Medium and up, and only while they are on screen.
 - Interior bounce light is baked for lamps only. Daylight through windows is lit by small lamps at each window.
 - **First launch is slow.** macOS compiles shaders once: about 25 seconds on Desktop Medium and 48 on Desktop Ultra, measured on an M5. A message explains it. Changing preset during play can cause a shorter freeze without a message.

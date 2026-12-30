@@ -98,4 +98,5 @@ func _helps(id: String, p: ArenaPlayer, m: ArenaMatch) -> bool:
 		"kit": return p.health < p.max_health() * 0.55
 		"barrel": return m.fuel.any(func(b): return b.full and b.global_position.distance_to(p.global_position) < 16.0 and p.cam.is_position_in_frustum(b.global_position))
 		"frag": return p.grenades > 0
+		"goals": return not m.goals.is_empty()
 	return true

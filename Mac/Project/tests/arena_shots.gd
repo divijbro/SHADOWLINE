@@ -40,6 +40,20 @@ func _ready() -> void:
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")
+	elif set_name == "practice":
+		await Game.start_match({"map": "arena_town", "mode": "practice", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		var p := Game.level.player as ArenaPlayer
+		var bot: Fighter = Game.level.arena.units.values().filter(func(u): return u is Fighter and (u.uid >> 1) % 2)[0]
+		bot.global_position = p.global_position + Basis(Vector3.UP, p.yaw) * Vector3(0.6, 0, -9.0)
+		bot.yaw = p.yaw + PI
+		await _idle(1.0)
+		for i in 3:
+			var to := bot.aim_point() - p.cam.global_position
+			p.yaw = atan2(-to.x, -to.z)
+			p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+			p.pull()
+			await _idle(0.15)
+		await _shot("practice")
 	else:
 		await Game.start_match({"map": "arena_yard" if set_name == "yard" else "arena_hall", "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
 		if set_name == "head":

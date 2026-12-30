@@ -44,6 +44,11 @@ Headshots do more. Standing still, crouching and aiming tighten the spread, and 
 ## Bots
 Easy, Normal, Hard and Merciless change reaction time, aim error, turning speed and how long they hold the trigger. They see about 150 degrees ahead, pick guns that suit the distance, strafe, keep their gun's preferred range and back off when hurt. They never see through walls.
 
+There are four kinds, shared equally between the teams: steady, rusher, marksman and flanker. They like different guns, distances and cover, and flankers most often go round to attack from the side. None of them hits harder or aims better than another.
+
+## Practice range
+Opens from the main menu on the chosen map. Half the bots walk about, half stand still, and none shoot. Grenades refill. Each hit shows its damage, the health left and the distance. It pays no coins and counts towards nothing.
+
 ## Maps
 | Map | Character |
 |---|---|

@@ -21,6 +21,8 @@ const COUNT := 3
 
 
 static func pick(mode: String, arms: String, seed_: int) -> Array[Dictionary]:
+	if mode == "practice":
+		return []
 	var pool := ALL.filter(func(c: Dictionary) -> bool: return c.get("not", "") != mode and c.get("only", mode) == mode and (arms == "all" or not c.get("free", false)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_

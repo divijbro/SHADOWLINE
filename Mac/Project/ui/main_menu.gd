@@ -69,7 +69,7 @@ func _root() -> void:
 	if is_instance_valid(Game.level) and Game.level.own_soldier:
 		Game.level.own_soldier.wear(Profile.look())
 	Net.listen(false)
-	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join]]
+	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join], ["Practice range", _practice]]
 	items.append(["Guns", func(): _open(GunsPanel.new())])
 	items.append(["Locker     %d coins" % Profile.coins, func(): _open(LockerPanel.new())])
 	items.append(["Settings", _settings])
@@ -153,6 +153,14 @@ func _start(hosting: bool) -> void:
 	if hosting and Net.host() != OK:
 		_say("Could not open a game on this device. Another copy may already be hosting.")
 		return
+	Game.start_match(c)
+
+
+## Straight in, on the map and under the sky chosen for matches.
+func _practice() -> void:
+	var c := ArenaMatch.checked(Settings.data.game.merged({"mode": "practice", "arms": "all"}, true))
+	c.seed = randi() & 0x7fffffff
+	Net.config = c
 	Game.start_match(c)
 
 

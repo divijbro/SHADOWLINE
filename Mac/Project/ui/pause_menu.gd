@@ -40,9 +40,10 @@ func _ready() -> void:
 func _match(v: VBoxContainer) -> void:
 	v.add_child(UiKit.text("The match carries on while you are here." if Net.online else "Match paused.", 21, UiKit.AMBER))
 	v.add_child(UiKit.gap(14))
-	v.add_child(UiKit.text("Goals for this match", 18, UiKit.DIM))
-	v.add_child(Challenges.rows(Game.level.arena.goals, Game.level.arena.mine))
-	v.add_child(UiKit.gap(20))
+	if Game.level.arena.goals:
+		v.add_child(UiKit.text("Goals for this match", 18, UiKit.DIM))
+		v.add_child(Challenges.rows(Game.level.arena.goals, Game.level.arena.mine))
+		v.add_child(UiKit.gap(20))
 	_first = UiKit.button("Resume", func(): Game.resume())
 	v.add_child(_first)
 	if not Net.online:

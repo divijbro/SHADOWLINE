@@ -23,8 +23,8 @@ func _ready() -> void:
 	own.alignment = BoxContainer.ALIGNMENT_CENTER
 	both.add_child(own)
 	var a := Game.level.arena
-	v.add_child(UiKit.text("Draw" if a.winner == "draw" else "Victory" if a.did_win() else "Defeat", 72, UiKit.INK, 0.45, 2))
-	if a.teams():
+	v.add_child(UiKit.text("Practice over" if a.practice() else "Draw" if a.winner == "draw" else "Victory" if a.did_win() else "Defeat", 72, UiKit.INK, 0.45, 2))
+	if a.teams() and not a.practice():
 		var mine: int = a.roster[a.me].team if a.roster.has(a.me) else 0
 		v.add_child(UiKit.text("Your team %d     Their team %d" % [a.team_score(mine), a.team_score(1 - mine)], 24, UiKit.AMBER))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
@@ -43,8 +43,9 @@ func _ready() -> void:
 		line.add_child(UiKit.text(row[1], 20, UiKit.INK, 0.2))
 		own.add_child(line)
 	own.add_child(UiKit.gap(8))
-	own.add_child(UiKit.text("Goals", 24, UiKit.INK, 0.3))
-	own.add_child(Challenges.rows(a.goals, a.mine))
+	if a.goals:
+		own.add_child(UiKit.text("Goals", 24, UiKit.INK, 0.3))
+		own.add_child(Challenges.rows(a.goals, a.mine))
 	own.add_child(UiKit.gap(8))
 	if a.levels:
 		own.add_child(UiKit.text("You reached level %d" % a.levels, 26, UiKit.AMBER, 0.3))

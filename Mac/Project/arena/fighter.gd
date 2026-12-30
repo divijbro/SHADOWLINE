@@ -275,6 +275,13 @@ func _physics_process(delta: float) -> void:
 
 func _drive(delta: float) -> void:
 	var s := SKILL[skill]
+	if arena.practice():
+		# A target: it keeps its head up, and every other one stays where it started.
+		_unseen = 99.0
+		_aim(delta, s, null)
+		if (uid >> 1) % 2 == 0:
+			_walk(delta, s, null)
+		return
 	_look_wait -= delta
 	if _look_wait <= 0.0:
 		_look_wait = 0.12 + _rng.randf() * 0.05

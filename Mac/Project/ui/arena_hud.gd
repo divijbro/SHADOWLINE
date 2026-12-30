@@ -169,6 +169,9 @@ func _draw() -> void:
 			draw_line(c + d * 7.0, c + d * far, tone, 2.5, true)
 	if _dealt_left > 0.0:
 		put(self, c + Vector2(34, 30), str(roundi(_dealt)), 22, Color(UiKit.DANGER if _mark_kill else UiKit.INK, clampf(_dealt_left * 3.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 120, 0.4)
+		if a.practice() and a.units.has(_dealt_to):
+			var u: Node3D = a.units[_dealt_to]
+			put(self, c + Vector2(34, 54), "%d left     %d m" % [ceili(u.health), roundi(u.global_position.distance_to(p.global_position))], 18, Color(UiKit.INK, 0.85 * clampf(_dealt_left * 3.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 240)
 	if _head_left > 0.0:
 		put(self, c + Vector2(0, -44 - (0.9 - _head_left) * 14.0), "Headshot", 24, Color(UiKit.AMBER, clampf(_head_left * 2.5, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
 	for h in _hits:
@@ -338,6 +341,10 @@ func _reticle(p: ArenaPlayer, c: Vector2) -> void:
 
 
 func _score(a: ArenaMatch, x: float, y: float) -> void:
+	if a.practice():
+		put(self, Vector2(x, y + 24), "Practice range", 24, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
+		put(self, Vector2(x, y + 48), "%d down     %d%% on target" % [a.mine.kills, roundi(100.0 * a.mine.hits / maxi(a.mine.shots, 1))], 18, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 400)
+		return
 	var t := maxi(ceili(a.time_left), 0)
 	put(self, Vector2(x, y + 24), "%d:%02d" % [t / 60, t % 60], 26, UiKit.INK if t > 30 else UiKit.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if not a.roster.has(a.me):
