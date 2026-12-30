@@ -167,12 +167,12 @@ func _crosshair(p: ArenaPlayer, c: Vector2) -> void:
 		draw_circle(c, 1.8, UiKit.DANGER)
 		return
 	var ink := Color(UiKit.INK, 0.95)
-	draw_circle(c, 1.6, ink)
+	draw_circle(c, 2.0, ink)
 	if p.aiming and _gap < 9.0:
 		return
 	for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
-		draw_line(c + d * (_gap + 2.0), c + d * (_gap + 12.0), Color(0, 0, 0, 0.55), 4.0)
-		draw_line(c + d * (_gap + 3.0), c + d * (_gap + 11.0), ink, 2.0)
+		draw_line(c + d * (_gap + 2.0), c + d * (_gap + 15.0), Color(0, 0, 0, 0.6), 5.0)
+		draw_line(c + d * (_gap + 3.0), c + d * (_gap + 14.0), ink, 2.6)
 
 
 func _score(a: ArenaMatch, x: float, y: float) -> void:
@@ -217,7 +217,7 @@ func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 	var x := size.x - ins.z if not Settings.is_touch() else ins.x + 250.0
 	for i in Arsenal.GUNS.size():
 		var on := i == p.gun
-		put(self, Vector2(x, y + i * 27.0), "%s   %d" % [Arsenal.GUNS[i].name, (i + 1) % 10], 20 if on else 17, Color(UiKit.AMBER if on else UiKit.INK, alpha * (1.0 if on else 0.6)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
+		put(self, Vector2(x, y + i * 27.0), "%s   %d" % [Arsenal.GUNS[i].name, (i + 1) % 10], 20 if on else 17, Color(UiKit.AMBER if on else UiKit.INK, alpha * (1.0 if on else 0.85)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
 
 
 ## Names float over team-mates always, and over an enemy only while the crosshair is on them.

@@ -714,7 +714,8 @@ func _arena_hall() -> void:
 	r.ambient_energy = 0.75
 	r.fog_density = 0.007
 	r.fog_volumetric = 0.014
-	r.exposure = 1.6
+	r.exposure = 1.45
+	r.bounce = 0.6
 	var rows := [
 		"LLLCCCCCCRRR",
 		"LLLCCCCCCRRR",
@@ -787,7 +788,7 @@ func _arena_hall() -> void:
 		b.piece("locker", LevelBuilder.at(turn.call(0.7, 7.5), y + 90.0), "box", false, "metal")
 	# Cold light on one side and warm on the other, so nobody loses their bearings.
 	var cold := Color(0.62, 0.84, 1.0)
-	var warm := Color(1.0, 0.68, 0.38)
+	var warm := Color(1.0, 0.80, 0.56)
 	for s in [-1.0, 1.0]:
 		var col := cold if s < 0 else warm
 		for z in [6.0, 30.0]:
@@ -824,7 +825,9 @@ func _arena_yard() -> void:
 	var h := func(x: float, z: float) -> float:
 		var d := maxf(absf(x) - 33.0, absf(z) - 27.0)
 		var out := clampf((Vector2(x, z).length() - 60.0) / 120.0, 0.0, 1.0)
-		return _noise.get_noise_2d(x, z) * 0.35 + valley_end(d, 0.42) + _far(x, z) * out * out
+		# Level ground under the buildings, a little below their floors.
+		var indoors := maxf(pad(x, z, Rect2(-28, -10, 12, 20), 2.5), pad(x, z, Rect2(16, -10, 12, 20), 2.5))
+		return lerpf(_noise.get_noise_2d(x, z) * 0.35, -0.06, indoors) + valley_end(d, 0.42) + _far(x, z) * out * out
 	var path := func(x: float, z: float) -> float:
 		var lane := minf(absf(x), minf(absf(z - 14.0), absf(z + 14.0)))
 		return clampf(1.0 - lane / 5.0, 0.0, 1.0) * pad(x, z, Rect2(-30, -24, 60, 48), 8.0)

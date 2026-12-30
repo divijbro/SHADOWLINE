@@ -35,6 +35,7 @@ func _ready() -> void:
 		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_tool.add_child(m)
 	_muzzle.light_color = Color(1.0, 0.75, 0.42)
+	_muzzle.omni_range = 5.0
 	for g in Arsenal.GUNS:
 		ammo.append(g.mag)
 	select(int(Settings.data.game.gun))
@@ -61,6 +62,8 @@ func select(i: int) -> void:
 	var g := current()
 	aim_rest = Vector3(0, -GunModel.get_gun(i).sight * 0.82, -0.30)
 	aim_zoom = g.zoom
+	# Long guns sit closer, so the stock is at the shoulder and out of the picture.
+	hip_rest = Vector3(0.20, -0.20, -0.48) if g.id == "k7" else Vector3(0.175, -0.185, -0.31)
 	pace = g.speed
 	_tool.position.y -= 0.22
 	Audio.play("gun_swap", -8.0, randf_range(0.95, 1.05), "Effects")
@@ -228,7 +231,7 @@ func pull() -> void:
 	yaw = wrapf(yaw + up * randf_range(-0.35, 0.35), -PI, PI)
 	_climb = minf(_climb + up * 0.55, 0.2)
 	_muzzle.light_color = Color(0.4, 0.8, 1.0) if g.get("beam", false) else Color(1.0, 0.75, 0.42)
-	_muzzle.light_energy = 1.5 if g.get("beam", false) else 3.6
+	_muzzle.light_energy = 0.7 if g.get("beam", false) else 1.6
 	Audio.play(g.sound, -7.0 if not g.get("beam", false) else -14.0, randf_range(0.97, 1.03), "Effects")
 	Audio.buzz(clampf(0.2 + g.rise * 0.2, 0.0, 1.0), 0.06)
 	arena.fired(uid, gun, from, out[0], out[1])

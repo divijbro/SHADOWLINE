@@ -34,6 +34,7 @@ var bot_move := Vector3.ZERO
 var bot := false
 var aim_rest := Vector3(0.0, -0.16, -0.42)
 var aim_zoom := 14.0
+var hip_rest := Vector3(0.215, -0.215, -0.50)
 var pace := 1.0
 var focus_item: Interactive
 var hold_progress := 0.0
@@ -245,7 +246,7 @@ func _place_camera(delta: float) -> void:
 	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-8.0 * delta))
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * delta)).limit_length(0.11)
-	var rest := aim_rest if aiming else Vector3(0.215, -0.215, -0.50)
+	var rest := aim_rest if aiming else hip_rest
 	if state == State.SPRINT:
 		rest += Vector3(-0.02, -0.055, 0.05)
 	if not armed or state == State.USING:

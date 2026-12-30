@@ -18,8 +18,8 @@ var _light: OmniLight3D
 
 func _ready() -> void:
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	_warm = Effects._flat(Color(1.0, 0.72, 0.36), 2.2)
-	_cold = Effects._flat(Color(0.35, 0.82, 1.0), 2.4)
+	_warm = Effects._flat(Color(1.0, 0.72, 0.36), 1.5)
+	_cold = Effects._flat(Color(0.35, 0.82, 1.0), 1.3)
 	var bar := BoxMesh.new()
 	bar.size = Vector3.ONE
 	for i in TRACERS:
@@ -64,7 +64,9 @@ func _mesh(mesh: Mesh, mat: Material) -> MeshInstance3D:
 func shots(from: Vector3, ends: PackedVector3Array, g: Dictionary) -> void:
 	var beam: bool = g.get("beam", false)
 	for e in ends:
-		var d := e - from
+		var line := _clear_of_eye(from, e, beam)
+		_impact(from, e, beam)
+		var d := line[1] - line[0]
 		if d.length() < 0.6:
 			continue
 		var t: Array = _tracers[_t]
@@ -75,10 +77,23 @@ func shots(from: Vector3, ends: PackedVector3Array, g: Dictionary) -> void:
 		t[2] = t[1]
 		var y := d.normalized()
 		var x := y.cross(Vector3.UP if absf(y.y) < 0.95 else Vector3.RIGHT).normalized()
-		var w := 0.022 if beam else 0.010
-		n.global_transform = Transform3D(Basis(x * w, x.cross(y) * w, y * d.length()), from + d * 0.5)
+		var w := 0.012 if beam else 0.007
+		n.global_transform = Transform3D(Basis(x * w, x.cross(y) * w, y * d.length()), line[0] + d * 0.5)
 		n.visible = true
-		_impact(from, e, beam)
+
+
+## Cuts a tracer short of the camera. Right in front of the eye it would be a thick bar across the screen.
+func _clear_of_eye(a: Vector3, b: Vector3, beam: bool) -> PackedVector3Array:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or beam and a.distance_to(cam.global_position) < 2.0:
+		return PackedVector3Array([a, b])
+	var keep := 3.0
+	var d := (b - a).normalized()
+	if a.distance_to(cam.global_position) < keep:
+		a += d * minf(keep, a.distance_to(b))
+	if b.distance_to(cam.global_position) < keep:
+		b -= d * minf(keep, a.distance_to(b))
+	return PackedVector3Array([a, b])
 
 
 func _impact(from: Vector3, at: Vector3, beam: bool) -> void:

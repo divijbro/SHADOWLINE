@@ -16,6 +16,7 @@ extends Node3D
 @export var sun_angles := Vector3(-30, 40, 0)
 @export var sun_exposure := 0.2
 @export var exposure := 1.0
+@export var bounce := 1.0
 @export var snowfall := 0.0
 @export var dust := 0.0
 @export var wetness := 0.0
@@ -52,7 +53,7 @@ func _load_baked_light() -> void:
 		RenderingServer.global_shader_parameter_set("baked_light", _baked)
 		RenderingServer.global_shader_parameter_set("baked_origin", b.origin)
 		RenderingServer.global_shader_parameter_set("baked_extent", b.extent)
-	RenderingServer.global_shader_parameter_set("baked_strength", (6.0 if Settings.hardware.get("method", "") == "gl_compatibility" else 9.0) if on else 0.0)
+	RenderingServer.global_shader_parameter_set("baked_strength", (6.0 if Settings.hardware.get("method", "") == "gl_compatibility" else 9.0) * bounce if on else 0.0)
 
 
 func start(mission: Dictionary, checkpoint: Dictionary) -> void:

@@ -6,7 +6,6 @@ var _out := ""
 
 
 func _ready() -> void:
-	add_child(Offscreen.new())
 	_out = Settings.args.get("out", "user://arena")
 	DirAccess.make_dir_recursive_absolute(_out)
 	# Needs --fixed-fps 60. Undrawn frames still advance the game clock, so loading and waiting take moments.
@@ -31,6 +30,7 @@ func _ready() -> void:
 
 
 func _guns() -> void:
+	print("match loaded ", Time.get_ticks_msec())
 	var p := Game.level.player as ArenaPlayer
 	for u in Game.level.arena.units.values():
 		if u is Fighter:
@@ -58,7 +58,8 @@ func _match(name: String) -> void:
 	var n := 0
 	var t := 0.0
 	var tries := 0
-	while n < 4 and t < 90.0:
+	p.invulnerable = true
+	while n < 3 and t < 240.0:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 		if p.dead:
@@ -70,9 +71,9 @@ func _match(name: String) -> void:
 			var from := p.cam.global_position
 			var to: Vector3 = u.aim_point() - from
 			var q := PhysicsRayQueryParameters3D.create(from, u.aim_point(), 1)
-			if to.length() > 16.0 or not p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			if to.length() > (32.0 if name == "yard" else 13.0) or not p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 				continue
-			p.yaw = atan2(-to.x, -to.z)
+			p.yaw = atan2(-to.x, -to.z) + 0.04
 			p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
 			tries += 1
 			if tries % 25 == 24:

@@ -53,7 +53,7 @@ func _ready() -> void:
 	_chest.add_child(_aim)
 	_part(_aim, "arms")
 	var head := Node3D.new()
-	head.position = Vector3(0, 0.13, 0)
+	head.position = Vector3(0, 0.075, -0.015)
 	_aim.add_child(head)
 	_part(head, "head")
 	_gun = MeshInstance3D.new()

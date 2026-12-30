@@ -32,7 +32,7 @@ void fragment() {
 	vec3 alb = texture(albedo_tex, uv).rgb;
 	vec3 macro = texture(macro_tex, wpos.xz * 0.061 + wpos.y * vec2(0.043, 0.057)).rgb;
 	alb *= mix(tint.rgb, vec3(1.0), orm.b * (1.0 - metal_add));
-	float dirt = smoothstep(0.42, 0.85, macro.g) * grime;
+	float dirt = smoothstep(0.42, 0.95, macro.g) * grime * 0.75;
 	alb *= mix(vec3(1.0), vec3(0.50, 0.46, 0.41), dirt);
 	alb *= 0.86 + macro.r * 0.28;
 	float rough = clamp(orm.g * rough_mul + dirt * 0.12, 0.05, 1.0);
