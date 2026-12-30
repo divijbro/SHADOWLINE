@@ -252,6 +252,19 @@ func test_campaign_matches_levels() -> void:
 		level.free()
 
 
+## Terrain once rose 1,800 m at the edge of the map, which drew a hard-edged wall across the sky.
+func test_terrain_stays_below_the_sky() -> void:
+	for id in ["menu", "last_light", "shadowline"]:
+		var level: Node = (load("res://levels/%s.tscn" % id) as PackedScene).instantiate()
+		var top := -INF
+		var low := INF
+		for n in level.find_children("Terrain*", "MeshInstance3D", true, false):
+			top = maxf(top, n.mesh.get_aabb().end.y)
+			low = minf(low, n.mesh.get_aabb().position.y)
+		check(top > 10.0 and top < 450.0 and low > -250.0, "%s: ground runs from %.0f to %.0f m" % [id, low, top])
+		level.free()
+
+
 func test_platform_profiles() -> void:
 	for p in ["mac", "ipad", "windows", "android"]:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://platform/%s.json" % p))

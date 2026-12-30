@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1, 30 December 2026
+- Fixed a hard diagonal edge across the sky in mission 1. The slope that closes the valley had no height limit and rose about 1,900 m at the edge of the map, hiding part of the sky. Mission 4 had the same fault, and cut edges on its horizon.
+- Added a test that keeps the ground within sensible heights.
+- The source archive now includes the Android build scripts, which were missing from 1.0.0.
+
 ## 1.0.0, 30 December 2026
 First release.
 

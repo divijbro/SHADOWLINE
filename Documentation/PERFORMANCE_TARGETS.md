@@ -8,21 +8,25 @@
 | Capable desktop | Desktop Medium and up | 60 fps or more |
 
 ## Measured results
-**Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery. Version 1.0.0 built app, 1920 x 1080 window, 30 December 2026.
+**Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery at 14%. Version 1.0.1 built app, 1920 x 1080 window, 30 December 2026.
 
 | Preset | Renderer | 3D scale | Average fps | Slowest view | 95th percentile frame | GPU memory | Peak app memory |
 |---|---|---|---|---|---|---|---|
-| Mobile Low | Compatibility | 60% | 571 | 456 fps | 2.3 ms | 127 MB | 589 MB |
-| Mobile Low | Mobile | 60% | 969 | 810 fps | 1.3 ms | 231 MB | 571 MB |
-| Mobile High | Mobile | 80% | 474 | 299 fps | 3.4 ms | 330 MB | 686 MB |
-| Desktop Low | Forward+ | 75% | 285 | 206 fps | 5.0 ms | 337 MB | 692 MB |
-| **Desktop Medium** (recommended here) | Forward+ | 77% | 178 | 125 fps | 8.3 ms | 399 MB | 805 MB |
-| Desktop High | Forward+ | 100% | 104 | 72 fps | 14.1 ms | 596 MB | 1025 MB |
-| Desktop Ultra | Forward+ | 100% | 42 | 29 fps | 33.2 ms | 1193 MB | 1895 MB |
+| Mobile Low | Compatibility | 60% | 561 | 456 fps | 2.3 ms | 127 MB | 580 MB |
+| Mobile Low | Mobile | 60% | 948 | 793 fps | 1.4 ms | 184 MB | 519 MB |
+| Mobile High | Mobile | 80% | 462 | 290 fps | 3.5 ms | 260 MB | 587 MB |
+| Desktop Low | Forward+ | 75% | 276 | 208 fps | 5.2 ms | 285 MB | 630 MB |
+| **Desktop Medium** (recommended here) | Forward+ | 77% | 176 | 126 fps | 8.2 ms | 354 MB | 753 MB |
+| Desktop High | Forward+ | 100% | 99 | 69 fps | 14.4 ms | 481 MB | 932 MB |
+| Desktop Ultra | Forward+ | 100% | 40 | 29 fps | 34.7 ms | 1109 MB | 1671 MB |
 
 On this Mac every preset up to Desktop High meets 60 fps. **Desktop Ultra does not**: it needs a stronger GPU.
 
+Average frame rates came out 1 to 5% lower than the 1.0.0 run earlier the same day. The cause was not investigated: more distant ground is now visible, and the battery was lower.
+
 ### Loading
+The first-run times were measured on 1.0.0 and not repeated.
+
 | | Time |
 |---|---|
 | Level load, caches warm | 0.03 to 0.08 s |

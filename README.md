@@ -16,10 +16,10 @@ Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases).
 
 | Platform | File | Tested |
 |---|---|---|
-| macOS | `SHADOWLINE-1.0.0-macOS.zip` | Yes, on an Apple M5 Mac |
-| Windows | `SHADOWLINE-1.0.0-Windows-x86_64.zip`, or `arm64` | Built, not yet run |
-| Android | `SHADOWLINE-1.0.0-Android.apk` | Built and signed, not yet run |
-| iPad | `SHADOWLINE-1.0.0-iPad-Xcode.zip` | Compiles; you must sign it in Xcode |
+| macOS | `SHADOWLINE-1.0.1-macOS.zip` | Yes, on an Apple M5 Mac |
+| Windows | `SHADOWLINE-1.0.1-Windows-x86_64.zip`, or `arm64` | Built, not yet run |
+| Android | `SHADOWLINE-1.0.1-Android.apk` | Built and signed, not yet run |
+| iPad | `SHADOWLINE-1.0.1-iPad-Xcode.zip` | Compiles; you must sign it in Xcode |
 
 The builds are not signed by Apple or Microsoft, so expect a warning on first launch. Each download explains what to do. The first launch also takes longer while graphics are prepared.
 
