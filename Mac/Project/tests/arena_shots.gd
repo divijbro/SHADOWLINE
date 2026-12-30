@@ -53,6 +53,24 @@ func _ready() -> void:
 		await _shot("hold_intro")
 		await _idle(9.0)
 		await _shot("hold_wave")
+		var hm := Game.level.arena
+		for u in hm.hold.attackers():
+			if hm.health.has(u):
+				hm.units[u].set_physics_process(false)
+				hm.hold.heavy = u
+				hm._spawn(u)
+				hm.units[u].set_physics_process(false)
+				var pl := hm._level.player
+				hm.units[u].global_position = pl.global_position + Basis(Vector3.UP, pl.cam.global_rotation.y) * Vector3(0.9, 0, -4.5)
+				for f: Node3D in hm.units.values():
+					if f is Fighter and f.uid != u and not hm.attacker(f.uid):
+						f.set_physics_process(false)
+						f.global_position = hm.units[u].global_position + Basis(Vector3.UP, pl.cam.global_rotation.y) * Vector3(1.2, 0, 0)
+						break
+				hm.units[u].body.rotation.y = pl.cam.global_rotation.y + 2.8
+				break
+		await _idle(0.5)
+		await _shot("hold_heavy")
 		Game.level.arena.hold.held = 5
 		Net.event.rpc("over", {"roster": Game.level.arena.roster, "winner": "team1", "awards": {}})
 		await _idle(1.0)

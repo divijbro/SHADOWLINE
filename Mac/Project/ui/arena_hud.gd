@@ -489,7 +489,7 @@ func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 			if not u.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 				continue
 			_on_foe = _on_foe or mid.distance_to(size / 2) < maxf(12.0, size.y * 0.45 / maxf(p.cam.global_position.distance_to(u.global_position) * tan(deg_to_rad(p.cam.fov * 0.5)), 0.5) * 0.6)
-		put(self, q, str(a.roster[uid].name), 16, Color(a.color_of(uid), 0.95 if foe else 0.7), HORIZONTAL_ALIGNMENT_CENTER, 200)
+		put(self, q, "Heavy" if a.heavy(uid) else str(a.roster[uid].name), 16, Color(a.color_of(uid), 0.95 if foe else 0.7), HORIZONTAL_ALIGNMENT_CENTER, 200)
 		# How much health is left shows for a moment after you hit someone, never before.
 		if _struck.has(uid):
 			var seen := clampf(_struck[uid] * 2.0, 0.0, 1.0)

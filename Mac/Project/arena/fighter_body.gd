@@ -139,7 +139,7 @@ func wear(wears: Array) -> void:
 ## The middle of the head, where a headshot lands.
 func head_point() -> Vector3:
 	if _man == null or not _man.p.has("Head"):
-		return global_position + Vector3.UP * (1.62 - crouch * 0.34)
+		return global_position + Vector3.UP * (1.62 - crouch * 0.34) * scale.y
 	return _rig.global_transform * ((_man.p["Head"] as Vector3) + (_man.g["Head"] as Quaternion) * (_man.bind["Head"] as Quaternion).inverse() * Vector3(0, 0.09, 0.02))
 
 

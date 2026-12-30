@@ -189,7 +189,14 @@ func attacker(uid: int) -> bool:
 	return hold != null and roster.has(uid) and roster[uid].team == 1
 
 
+## The big one that ends every fourth wave.
+func heavy(uid: int) -> bool:
+	return hold != null and uid != 0 and hold.heavy == uid
+
+
 func full_health(uid: int) -> float:
+	if heavy(uid):
+		return Waves.heavy_health(humans())
 	return Waves.health(hold.number) if attacker(uid) else Arsenal.HEALTH
 
 
@@ -642,6 +649,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				if hold:
 					pay = ceili(pay * 0.4)  # there are many of them, and they are weaker
+					if heavy(d.uid):
+						pay += Waves.HEAVY_PAY
 				_earn(pay)
 				_goals()
 				Events.notice.emit("%s %s" % ["Headshot on" if d.head else "You took down", roster[d.uid].name] + ("" if practice() else "     +%d coins" % pay))

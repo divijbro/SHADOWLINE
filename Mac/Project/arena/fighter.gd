@@ -30,6 +30,7 @@ var skill := 1
 var dead := true
 var health := Arsenal.HEALTH
 var full := Arsenal.HEALTH
+var heavy := false  # see Waves
 var _nades := 2
 var _mark: Fuel  # a barrel worth shooting instead of the enemy beside it
 var _mark_wait := 0.0
@@ -143,6 +144,10 @@ func stand_by() -> void:
 func rise(at: Vector3, face: float, with_gun: int) -> void:
 	dead = false
 	full = arena.full_health(uid)
+	if arena.heavy(uid) != heavy:
+		heavy = not heavy
+		body.scale = Vector3.ONE * (1.16 if heavy else 1.0)
+		body.wear([6, 5] if heavy else arena.roster[uid].get("look", [0, 0]))
 	health = full
 	velocity = Vector3.ZERO
 	global_position = at
@@ -481,6 +486,8 @@ func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
 ## Any gun can come out, but the ones that suit the distance come out more often.
 func _choose_gun(d: float) -> void:
 	var must := arena.fixed_gun(uid)
+	if heavy and must < 0:
+		must = Arsenal.index_of("avalanche")
 	if must >= 0:
 		_swap = 60.0
 		if must != gun or body._gun_index != must:
@@ -522,7 +529,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_think = 0.4
 		if foe and _hide_wait <= 0.0 and _cover == Vector3.INF and (_reload > 0.8 or health < full * 0.4):
 			_hide_wait = 4.0
-			if _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill] * float(_kind.hide):
+			if not heavy and _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill] * float(_kind.hide):
 				_cover = _find_cover(foe.eye_point() if foe is Fighter else foe.cam.global_position)
 				if _cover != Vector3.INF:
 					_hold = 3.0 if health < full * 0.4 else _reload + 0.6
@@ -588,6 +595,8 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_crouch(false)
 	if crouched:
 		speed = 2.0
+	if heavy:
+		speed *= 0.75
 	velocity.x = lerpf(velocity.x, want.x * speed, 1.0 - exp(-9.0 * delta))
 	velocity.z = lerpf(velocity.z, want.z * speed, 1.0 - exp(-9.0 * delta))
 	# Hop when something low, such as a door sill, is in the way. Judged by the ground really covered,

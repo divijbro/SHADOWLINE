@@ -7,17 +7,21 @@ const LEAST := 4  # places always kept for attackers, however many people join
 const REST := 9.0  # seconds between waves
 const BACK := 12.0  # seconds down, while somebody else still stands
 const PAY := 12  # coins for each wave held
+const HEAVY_EVERY := 4  # waves
+const HEAVY_PAY := 20  # more coins for whoever takes a heavy down
 
 var number := 0  # the wave being fought, or the one just held during a rest
 var held := 0
 var left := 0  # attackers still to take down
 var rest := REST
+var heavy := 0  # the attacker who is one in this wave, or 0
 var _coming := 0  # not on the map yet
 var _next := 0.0
 var _told := []
 # What was last announced here. The host changes the numbers above before it hears its own message.
 var _seen := 0
 var _seen_held := 0
+var _seen_heavy := 0
 var _m: ArenaMatch
 
 
@@ -39,6 +43,10 @@ static func health(n: int) -> float:
 
 
 ## One level below the chosen one at first, then a level more every three waves.
+static func heavy_health(people: int) -> float:
+	return 600.0 + 200.0 * (people - 1)
+
+
 static func skill(base: int, n: int) -> int:
 	return clampi(base - 1 + (n - 1) / 3, 0, ArenaMatch.SKILLS.size() - 1)
 
@@ -61,12 +69,16 @@ func run(delta: float) -> void:
 		if rest <= 0.0:
 			number += 1
 			_coming = size(number, _m.humans())
+			heavy = 0
 	else:
 		_next -= delta
 		if _coming > 0 and _next <= 0.0 and up(1) < at_once(number):
 			for u in attackers():
 				if not _m.health.has(u):
 					_coming -= 1
+					# The heavy one comes last.
+					if _coming == 0 and number % HEAVY_EVERY == 0:
+						heavy = u
 					_next = 0.6
 					tell()  # so that everybody knows the wave before its first attacker arrives
 					_m._spawn(u)
@@ -85,11 +97,11 @@ func run(delta: float) -> void:
 
 
 func state() -> Dictionary:
-	return {"n": number, "held": held, "left": _coming + up(1), "rest": maxf(rest, 0.0)}
+	return {"n": number, "held": held, "left": _coming + up(1), "rest": maxf(rest, 0.0), "heavy": heavy}
 
 
 func tell() -> void:
-	var now := [number, held, _coming + up(1), rest > 0.0]
+	var now := [number, held, _coming + up(1), rest > 0.0, heavy]
 	if now != _told:
 		_told = now
 		Net.event.rpc("wave", state())
@@ -104,6 +116,10 @@ func follow(d: Dictionary) -> void:
 	held = _seen_held
 	left = int(d.left)
 	rest = float(d.rest)
+	heavy = int(d.heavy)
+	if heavy and heavy != _seen_heavy:
+		Events.streak.emit("Heavy attacker")
+	_seen_heavy = heavy
 	if _seen_held > was[1]:
 		_m._earn(PAY)
 		Events.streak.emit("Wave %d held" % held)

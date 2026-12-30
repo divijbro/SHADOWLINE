@@ -10,7 +10,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Ten guns, all owned by everyone, with their own detailed models, sounds, recoil and range
 - Gun game: each takedown hands you the next gun, and the first through all ten wins
 - Zones: two teams fight over three places on every map, and holding them scores
-- Hold out: you, your friends and bots on one side, against 4 to 16 waves of attackers that grow. It is lost when the whole squad is down at once
+- Hold out: you, your friends and bots on one side, against 4 to 16 waves of attackers that grow. Every fourth ends with a heavy attacker in black who takes a lot of hits. It is lost when the whole squad is down at once
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join
 - Four maps built for matches: Old Town, Turbine Hall, Switchyard and Stillwater

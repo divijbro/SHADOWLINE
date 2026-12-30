@@ -1509,6 +1509,26 @@ func test_hold_out() -> void:
 			m.strike(m.me, u, 999.0, 2, false, Vector3.ZERO)
 	run.call(0.2)
 	check(m.over and m.did_win(), "holding every wave wins")
+	await Game.start_match({"map": "arena_yard", "mode": "waves", "waves": 8, "skill": 0})
+	m = Game.level.arena
+	m.set_physics_process(false)
+	m.hold.number = Waves.HEAVY_EVERY - 1
+	run.call(Waves.REST + 0.1)
+	m.hold._coming = 1
+	run.call(1.0)
+	var big: Fighter = m.units.get(m.hold.heavy)
+	check(big != null and big.heavy and m.health[big.uid] == Waves.heavy_health(1) and big.gun == Arsenal.index_of("avalanche"), "a fourth wave ends with a heavy attacker")
+	check(big.body.scale.x > 1.1 and big.head_point().y - big.global_position.y > 1.7, "who is larger, head and all")
+	before = m.earned
+	m.strike(m.me, big.uid, 599.0, 2, false, Vector3.ZERO)
+	check(m.health.has(big.uid), "and takes a lot")
+	m.strike(m.me, big.uid, 2.0, 2, false, Vector3.ZERO)
+	check(not m.health.has(big.uid) and m.earned >= before + Waves.HEAVY_PAY, "and pays more")
+	for u in m.hold.attackers():
+		if m.health.has(u):
+			m.strike(m.me, u, 999.0, 2, false, Vector3.ZERO)
+	run.call(Waves.REST + 4.0)
+	check(m.hold.heavy == 0 and not big.heavy and is_equal_approx(big.body.scale.x, 1.0), "the next wave has an ordinary fighter in that place")
 	await Game.start_match({"map": "arena_yard", "mode": "waves", "waves": 2, "skill": 0})
 	m = Game.level.arena
 	m.set_physics_process(false)
