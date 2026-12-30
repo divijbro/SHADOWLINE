@@ -13,6 +13,10 @@ uniform float rough_mul = 1.0;
 uniform float metal_add = 0.0;
 uniform float grime = 0.6;
 uniform float snow = 0.0;
+// Set on guns and fighters: dirt and texture stick to the object instead of sliding through it as it moves.
+uniform bool carried = false;
+// Shader level of detail, set by the graphics preset. 0: plain. 1: breaks up tiling. 2: adds fine grain and depth.
+global uniform float surface_detail;
 global uniform float world_wet;
 global uniform float baked_strength;
 global uniform vec3 baked_origin;
@@ -20,20 +24,48 @@ global uniform vec3 baked_extent;
 global uniform sampler3D baked_light : filter_linear, repeat_disable;
 varying vec3 wpos;
 varying vec3 wnrm;
+varying vec3 lpos;
+varying vec3 lnrm;
 
 void vertex() {
+	lpos = VERTEX;
+	lnrm = NORMAL;
 	wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	wnrm = normalize(MODEL_NORMAL_MATRIX * NORMAL);
 }
 
 void fragment() {
 	vec2 uv = UV * uv_scale;
+	vec3 at_p = wpos;
+	if (carried) {
+		vec3 n = abs(lnrm);
+		uv = (n.x > n.y && n.x > n.z ? lpos.zy : n.y > n.z ? lpos.xz : lpos.xy) * uv_scale * 1.7;
+		at_p = lpos * 5.0 + 3.7;
+	}
+	float close = surface_detail > 1.5 ? smoothstep(7.0, 2.0, length(VERTEX)) : 0.0;
+	if (close > 0.01 && !carried) {
+		// Joints and pits sink away from the eye: one step of parallax read from the occlusion map.
+		vec2 slope = vec2(dot(VIEW, TANGENT), dot(VIEW, BINORMAL)) / max(dot(VIEW, NORMAL), 0.35);
+		uv -= slope * (1.0 - texture(orm_tex, uv).r) * 0.010 * uv_scale * close;
+	}
 	vec3 orm = texture(orm_tex, uv).rgb;
 	vec3 alb = texture(albedo_tex, uv).rgb;
-	vec3 macro = texture(macro_tex, wpos.xz * 0.061 + wpos.y * vec2(0.043, 0.057)).rgb;
+	if (carried) {
+		// Kit is looked after: wear shows as faint scuffs, not bare patches.
+		alb = mix(alb, vec3(0.80), orm.b * (1.0 - metal_add) * 0.55);
+		orm.b *= mix(0.25, 1.0, metal_add);
+	}
+	vec3 macro = texture(macro_tex, at_p.xz * 0.061 + at_p.y * vec2(0.043, 0.057)).rgb;
+	if (surface_detail > 0.5 && !carried) {
+		// The same photograph, turned and much larger, shades the first copy so repeats do not line up.
+		// Read from a small mip, so only soft stains come through and never the joints.
+		float wide = textureLod(albedo_tex, uv * mat2(vec2(0.31, 0.17), vec2(-0.17, 0.31)) + 0.37, 5.0).g;
+		float mean = textureLod(albedo_tex, uv, 9.0).g;
+		alb *= clamp(1.0 + (wide / max(mean, 0.03) - 1.0) * 1.1, 0.6, 1.4);
+	}
 	alb *= mix(tint.rgb, vec3(1.0), orm.b * (1.0 - metal_add));
-	float dirt = smoothstep(0.42, 0.95, macro.g) * grime * 0.75;
-	alb *= mix(vec3(1.0), vec3(0.50, 0.46, 0.41), dirt);
+	float dirt = smoothstep(0.42, 0.95, macro.g) * grime * 0.6;
+	alb *= mix(vec3(1.0), vec3(0.60, 0.56, 0.51), dirt);
 	alb *= 0.86 + macro.r * 0.28;
 	float rough = clamp(orm.g * rough_mul + dirt * 0.12, 0.05, 1.0);
 	float metal = clamp(orm.b + metal_add, 0.0, 1.0);
@@ -41,11 +73,15 @@ void fragment() {
 	alb *= mix(1.0, 0.58, wet * (1.0 - metal));
 	rough = mix(rough, 0.13, wet * 0.8);
 	vec3 nm = texture(normal_tex, uv).rgb;
+	if (close > 0.01) {
+		vec3 fine = texture(normal_tex, uv * 5.3 + 0.21).rgb;
+		nm.xy = clamp(nm.xy + (fine.xy - 0.5) * 0.45 * close, 0.0, 1.0);
+	}
 	float depth = normal_strength * (1.0 - wet * 0.6);
 	if (snow > 0.0) {
 		float cover = smoothstep(0.50, 0.78, wnrm.y + (macro.r - 0.5) * 0.7 + (nm.y - 0.5) * 0.4) * snow;
 		cover = max(cover, smoothstep(0.62, 0.9, macro.g) * 0.22 * snow * step(-0.2, wnrm.y));
-		alb = mix(alb, vec3(0.74, 0.79, 0.86), cover);
+		alb = mix(alb, vec3(0.80, 0.84, 0.89) * (0.90 + macro.b * 0.14), cover);
 		rough = mix(rough, 0.72, cover);
 		metal = mix(metal, 0.0, cover);
 		nm = mix(nm, texture(snow_normal, wpos.xz * 0.35).rgb, cover);

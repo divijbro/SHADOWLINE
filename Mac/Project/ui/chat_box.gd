@@ -1,0 +1,123 @@
+class_name ChatBox
+extends Control
+## Match chat: recent messages on the left, and a line to type in. Enter opens it and sends.
+
+const SHOWN := 7
+const FADE := 9.0
+var level: Level
+var _lines: Array = []  # [name, text, color, seconds]
+var _entry: LineEdit
+var _button: Button
+
+
+func _ready() -> void:
+	UiKit.full(self)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	_entry = LineEdit.new()
+	_entry.max_length = Net.CHAT_LENGTH
+	_entry.placeholder_text = "Message everyone"
+	_entry.add_theme_font_size_override("font_size", 20)
+	_entry.visible = false
+	_entry.context_menu_enabled = false
+	_entry.text_submitted.connect(_send)
+	add_child(_entry)
+	_button = UiKit.button("Chat", open, 20)
+	add_child(_button)
+	Net.chatted.connect(add_line)
+
+
+func bind(l: Level) -> void:
+	level = l
+	_lines.clear()
+	close()
+
+
+func typing() -> bool:
+	return _entry.visible
+
+
+func open() -> void:
+	if not Settings.data.game.chat or not is_instance_valid(level) or not is_instance_valid(level.player):
+		return
+	_entry.visible = true
+	_entry.text = ""
+	_entry.grab_focus()
+	if Settings.is_touch():
+		_entry.edit()
+	level.player.controls_on = false
+
+
+func close() -> void:
+	if _entry == null or not _entry.visible:
+		return
+	_entry.release_focus()
+	_entry.visible = false
+	if is_instance_valid(level) and is_instance_valid(level.player):
+		level.player.controls_on = Game.mode == Game.Mode.PLAYING
+
+
+func _send(text: String) -> void:
+	Net.say(text)
+	close()
+
+
+func add_line(who: String, text: String, tone: Color) -> void:
+	if not Settings.data.game.chat:
+		return
+	_lines.append([who, text, tone, FADE])
+	if _lines.size() > 40:
+		_lines.pop_front()
+
+
+func _input(event: InputEvent) -> void:
+	if not is_visible_in_tree() or modulate.a < 0.5:
+		return
+	if typing():
+		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
+			close()
+			get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("chat") and not event.is_echo() and Game.mode == Game.Mode.PLAYING:
+		open()
+		get_viewport().set_input_as_handled()
+
+
+func _process(delta: float) -> void:
+	for l in _lines:
+		l[3] -= delta
+	if typing():
+		if Game.mode != Game.Mode.PLAYING:
+			close()
+		elif is_instance_valid(level) and is_instance_valid(level.player):
+			# Coming back into the match hands control back, so hold it until the message is done.
+			level.player.controls_on = false
+	var ins := UiKit.insets(self)
+	var w := minf(size.x * 0.40, 560.0)
+	_entry.position = Vector2(ins.x, _base())
+	_entry.size = Vector2(w, 40)
+	_button.visible = Settings.is_touch() and Settings.data.game.chat and not typing()
+	_button.position = Vector2(size.x * 0.5 + 250.0, ins.y - 6.0)
+	queue_redraw()
+
+
+## The typing line sits above the health bar, or in the upper half where an on-screen keyboard leaves room.
+func _base() -> float:
+	return size.y * (0.40 if Settings.is_touch() else 0.72)
+
+
+func _draw() -> void:
+	if not Settings.data.game.chat:
+		return
+	var ins := UiKit.insets(self)
+	var y := _base() - 14.0
+	var f := UiKit.font(0.2)
+	var n := 0
+	for i in range(_lines.size() - 1, -1, -1):
+		var l: Array = _lines[i]
+		var a := 1.0 if typing() else clampf(l[3], 0.0, 1.0)
+		if a <= 0.0 or n >= SHOWN:
+			break
+		var wide: float = f.get_string_size(l[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 18).x + 12.0
+		ArenaHud.put(self, Vector2(ins.x, y), l[0], 18, Color(l[2], a))
+		ArenaHud.put(self, Vector2(ins.x + wide, y), l[1], 18, Color(UiKit.INK, a), HORIZONTAL_ALIGNMENT_LEFT, minf(size.x * 0.5, 760.0))
+		y -= 27.0
+		n += 1

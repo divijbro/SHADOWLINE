@@ -3,19 +3,20 @@ extends Node
 
 const PATH := "user://settings.cfg"
 const PRESETS := {
-	"mobile_low": {"scale": 0.6, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 4.0, "distance": 0.55, "particles": 0.3, "anisotropy": 1, "grain": false, "fps_cap": 30, "adaptive": true},
-	"mobile_high": {"scale": 0.8, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.6, "anisotropy": 2, "grain": false, "fps_cap": 60, "adaptive": true},
-	"desktop_low": {"scale": 0.75, "upscaler": 1, "msaa": 0, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.5, "anisotropy": 2, "grain": false, "fps_cap": 0, "adaptive": false},
-	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 2, "sun_shadows": true, "lamp_shadows": 4, "ssao": true, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 3, "grain": true, "fps_cap": 0, "adaptive": false},
-	"desktop_high": {"scale": 1.0, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 4096, "shadow_quality": 3, "sun_shadows": true, "lamp_shadows": 6, "ssao": true, "ssil": false, "ssr": true, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.25, "particles": 1.0, "anisotropy": 4, "grain": true, "fps_cap": 0, "adaptive": false},
-	"desktop_ultra": {"scale": 1.0, "upscaler": 0, "msaa": 2, "taa": false, "shadow_size": 8192, "shadow_quality": 4, "sun_shadows": true, "lamp_shadows": 10, "ssao": true, "ssil": true, "ssr": true, "sdfgi": true, "volumetric": true, "glow": true, "lod": 0.5, "distance": 1.6, "particles": 1.5, "anisotropy": 4, "grain": true, "fps_cap": 0, "adaptive": false},
+	"mobile_low": {"scale": 0.6, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 4.0, "distance": 0.55, "particles": 0.3, "anisotropy": 1, "fxaa": false, "sharpen": 0.0, "surface": 0, "hd_textures": false, "probes": false, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 30, "adaptive": true},
+	"mobile_high": {"scale": 0.8, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.6, "anisotropy": 2, "fxaa": false, "sharpen": 0.15, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 60, "adaptive": true},
+	"desktop_low": {"scale": 0.75, "upscaler": 1, "msaa": 0, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.5, "anisotropy": 2, "fxaa": true, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 0, "adaptive": false},
+	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 2, "sun_shadows": true, "lamp_shadows": 4, "ssao": true, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 3, "fxaa": false, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
+	"desktop_high": {"scale": 1.0, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 4096, "shadow_quality": 3, "sun_shadows": true, "lamp_shadows": 6, "ssao": true, "ssil": false, "ssr": true, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.25, "particles": 1.0, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
+	"desktop_ultra": {"scale": 1.0, "upscaler": 0, "msaa": 2, "taa": false, "shadow_size": 8192, "shadow_quality": 4, "sun_shadows": true, "lamp_shadows": 10, "ssao": true, "ssil": true, "ssr": true, "sdfgi": true, "volumetric": true, "glow": true, "lod": 0.5, "distance": 1.6, "particles": 1.5, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
 }
 const PRESET_NAMES := {"mobile_low": "Mobile Low", "mobile_high": "Mobile High", "desktop_low": "Desktop Low", "desktop_medium": "Desktop Medium", "desktop_high": "Desktop High", "desktop_ultra": "Desktop Ultra"}
 const DEFAULTS := {
-	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false},
+	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false,
+		"fx_textures": -1, "fx_aa": -1, "fx_shadows": -1, "fx_ao": -1, "fx_reflections": -1, "fx_haze": -1, "fx_bloom": -1, "fx_motion_blur": -1, "fx_dof": -1, "fx_sharpen": -1, "fx_grain": -1, "fx_surface": -1, "fx_gi": -1},
 	"audio": {"master": 0.85, "music": 0.65, "effects": 0.9, "ambience": 0.8, "interface": 0.7, "subtitles": true},
 	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "vibration": true, "touch_scale": 1.0, "head_bob": true},
-	"game": {"difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
+	"game": {"chat": true, "difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
 }
 const ACTIONS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
@@ -24,9 +25,9 @@ const ACTIONS := {
 	"crouch": [KEY_C, "pad:%d" % JOY_BUTTON_B], "interact": [KEY_E, "pad:%d" % JOY_BUTTON_X],
 	"fire": ["mouse:1", KEY_F, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT], "focus": ["mouse:2", KEY_Q, "axis:%d" % JOY_AXIS_TRIGGER_LEFT],
 	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "reload": [KEY_R], "next_gun": ["mouse:5", KEY_X, "pad:%d" % JOY_BUTTON_RIGHT_SHOULDER], "prev_gun": ["mouse:4", KEY_Z, "pad:%d" % JOY_BUTTON_DPAD_LEFT],
-	"scores": [KEY_TAB, "pad:%d" % JOY_BUTTON_BACK], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
+	"chat": [KEY_ENTER], "scores": [KEY_TAB, "pad:%d" % JOY_BUTTON_BACK], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
 }
-const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Reload (controller)", "fire": "Fire", "focus": "Aim", "decoy": "Throw decoy", "reload": "Reload", "next_gun": "Next gun", "prev_gun": "Previous gun", "scores": "Scoreboard", "torch": "Torch", "pause": "Pause"}
+const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Reload (controller)", "fire": "Fire", "focus": "Aim", "decoy": "Throw decoy", "reload": "Reload", "next_gun": "Next gun", "prev_gun": "Previous gun", "chat": "Chat", "scores": "Scoreboard", "torch": "Torch", "pause": "Pause"}
 
 var data: Dictionary = DEFAULTS.duplicate(true)
 var bindings: Dictionary = {}
@@ -146,6 +147,7 @@ func is_touch() -> bool:
 func apply() -> void:
 	active_name = resolve_preset()
 	active = PRESETS[active_name].duplicate()
+	_apply_choices(active, data.graphics)
 	# Developer option: --tweak=sdfgi:false,msaa:0
 	for t in str(args.get("tweak", "")).split(",", false):
 		if active.has(t.get_slice(":", 0)):
@@ -157,6 +159,10 @@ func apply() -> void:
 	vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if rd and active.upscaler == 1 else Viewport.SCALING_3D_MODE_BILINEAR
 	vp.scaling_3d_scale = render_scale()
 	vp.msaa_3d = active.msaa
+	vp.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if active.fxaa and rd else Viewport.SCREEN_SPACE_AA_DISABLED
+	vp.use_taa = active.taa and rd
+	vp.use_debanding = true
+	RenderingServer.global_shader_parameter_set("surface_detail", float(active.surface))
 	vp.mesh_lod_threshold = active.lod
 	vp.anisotropic_filtering_level = active.anisotropy
 	vp.positional_shadow_atlas_size = mini(active.shadow_size, 4096)
@@ -181,6 +187,33 @@ func apply() -> void:
 		if i >= 0:
 			AudioServer.set_bus_volume_db(i, linear_to_db(maxf(data.audio[bus], 0.0001)))
 	Events.settings_changed.emit()
+
+
+## Single effects chosen by the player replace what the preset says. -1 means "from preset".
+static func _apply_choices(a: Dictionary, g: Dictionary) -> void:
+	if g.fx_aa >= 0:
+		a.msaa = [0, 0, 1, 2, 0][clampi(g.fx_aa, 0, 4)]
+		a.fxaa = g.fx_aa == 1
+		a.taa = g.fx_aa == 4
+	if g.fx_shadows >= 0:
+		var s: Array = [[1024, 0, false, 0], [2048, 1, true, 2], [2048, 2, true, 4], [4096, 3, true, 6], [8192, 4, true, 10]][clampi(g.fx_shadows, 0, 4)]
+		a.shadow_size = s[0]
+		a.shadow_quality = s[1]
+		a.sun_shadows = s[2]
+		a.lamp_shadows = s[3]
+	if g.fx_reflections >= 0:
+		a.probes = g.fx_reflections >= 1
+		a.ssr = g.fx_reflections >= 2
+	if g.fx_sharpen >= 0:
+		a.sharpen = [0.0, 0.2, 0.45][clampi(g.fx_sharpen, 0, 2)]
+	if g.fx_surface >= 0:
+		a.surface = clampi(g.fx_surface, 0, 2)
+	if g.fx_gi >= 0:
+		a.ssil = g.fx_gi >= 1
+		a.sdfgi = g.fx_gi >= 2
+	for k in [["fx_textures", "hd_textures"], ["fx_ao", "ssao"], ["fx_haze", "volumetric"], ["fx_bloom", "glow"], ["fx_motion_blur", "motion_blur"], ["fx_dof", "dof"], ["fx_grain", "grain"]]:
+		if g[k[0]] >= 0:
+			a[k[1]] = g[k[0]] == 1
 
 
 func adaptive_on() -> bool:

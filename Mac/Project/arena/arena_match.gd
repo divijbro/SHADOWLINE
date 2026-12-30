@@ -344,6 +344,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 				Events.notice.emit("You took down %s" % roster[d.uid].name)
 			elif d.uid == me and not self_made:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
+		"chat":
+			if roster.has(d.uid):
+				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
 		"over":
 			roster = d.roster
 			winner = d.winner

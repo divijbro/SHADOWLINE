@@ -86,7 +86,7 @@ func _rocks(b: LevelBuilder, rect: Rect2, count: int, height: Callable, allowed:
 func _menu() -> void:
 	var b := LevelBuilder.new("menu")
 	var r := b.root
-	r.sky = {"zenith": Color(0.045, 0.075, 0.15), "horizon": Color(0.30, 0.31, 0.37), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.6, "cloud_lit": Color(0.40, 0.36, 0.40), "cloud_dark": Color(0.07, 0.085, 0.13), "cloud_cover": 0.5, "stars": 0.35}
+	r.sky = {"zenith": Color(0.07, 0.12, 0.23), "horizon": Color(0.36, 0.37, 0.43), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.7, "cloud_lit": Color(0.46, 0.42, 0.45), "cloud_dark": Color(0.12, 0.14, 0.20), "cloud_cover": 0.5, "stars": 0.35, "energy": 1.6}
 	_dusk(r)
 	r.beds = ["amb_wind"]
 	var h := func(x: float, z: float) -> float:
@@ -711,11 +711,11 @@ func _arena_hall() -> void:
 	r.beds = ["amb_interior", "amb_hum"]
 	r.track = "tension"
 	r.wetness = 0.45
-	r.ambient_energy = 0.75
+	r.ambient_energy = 0.55
 	r.fog_density = 0.007
-	r.fog_volumetric = 0.014
-	r.exposure = 1.45
-	r.bounce = 0.5
+	r.fog_volumetric = 0.016
+	r.exposure = 1.18
+	r.bounce = 0.42
 	var rows := [
 		"LLLCCCCCCRRR",
 		"LLLCCCCCCRRR",
@@ -726,6 +726,7 @@ func _arena_hall() -> void:
 		"MMMHHHHHHNNN",
 		"MMMDDDDDDNNN",
 		"MMMDDDDDDNNN"]
+	var chips := []
 	var plain := {"walls": ["wall", "wall_plain", "wall_plain", "wall_panel"]}
 	var zones := {"H": {"tiers": 2, "floor": "floor_tile", "walls": ["wall", "wall_plain", "wall_plain"]}}
 	for z in "LRMNSTCD":
@@ -786,9 +787,28 @@ func _arena_hall() -> void:
 		b.piece("console", LevelBuilder.at(turn.call(0.9, 18.0), y + 90.0), "box", false, "metal")
 		b.piece("locker", LevelBuilder.at(turn.call(0.7, 6.0), y + 90.0), "box", false, "metal")
 		b.piece("locker", LevelBuilder.at(turn.call(0.7, 7.5), y + 90.0), "box", false, "metal")
+	# Painted walkways, worn by boots, and the small things people leave behind.
+	for s in [-1.0, 1.0]:
+		for z in [12.6, 23.4]:
+			b.stripe(Vector3(24 + s * 9.5, 0.0, z), Vector2(9.0, 0.10))
+		b.stripe(Vector3(24 + s * 4.9, 0.0, 18.0 - s * 5.6), Vector2(0.10, 5.0))
+		for z in [16.28, 19.72]:
+			b.stripe(Vector3(24, 4.0, z), Vector2(15.0, 0.12))
+		for i in 7:
+			b.stripe(Vector3(24 + s * 8.0 - s * 0.35, 4.0, 16.6 + i * 0.47), Vector2(0.55, 0.16), 35.0)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 5.6, 8.2), 0.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 5.6, 8.2), 0.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 11.0, 5.6, 27.8), 180.0), "", false)
+		b.piece("pipe_run", LevelBuilder.at(Vector3(24 + s * 7.0, 5.6, 27.8), 180.0), "", false)
+		for q in [[3.4, 0.9], [9.2, 3.1], [6.4, 6.2]]:
+			b.cable(Vector3(24 + s * q[0], 7.9, 8.4), Vector3(24 + s * (q[0] + 0.6), 7.9, 27.6), q[1] * 0.16, 0.028)
+	for i in 260:
+		var p := Vector3(b.rng.randf_range(1.0, 47.0), 0.0, b.rng.randf_range(1.0, 35.0))
+		chips.append(Transform3D(Basis.from_euler(Vector3(b.rng.randf() * TAU, b.rng.randf() * TAU, 0)).scaled(Vector3.ONE * b.rng.randf_range(0.03, 0.10)), p))
+	b.scatter("rock_2", chips, 22.0, false, false)
 	# Cold light on one side and warm on the other, so nobody loses their bearings.
-	var cold := Color(0.62, 0.84, 1.0)
-	var warm := Color(1.0, 0.80, 0.56)
+	var cold := Color(0.78, 0.91, 1.0)
+	var warm := Color(1.0, 0.82, 0.60)
 	for s in [-1.0, 1.0]:
 		var col := cold if s < 0 else warm
 		for z in [6.0, 30.0]:
@@ -796,9 +816,9 @@ func _arena_hall() -> void:
 			b.tube(Vector3(24 + s * 7.0, 3.45, 4.0 if z < 18 else 32.0), 90.0, {"color": col.lerp(Color.WHITE, 0.35), "energy": 3.0})
 		b.tube(Vector3(24 + s * 20.0, 3.45, 18.0), 0.0, {"color": col, "energy": 3.4})
 		for z in [11.0, 25.0]:
-			b.tube(Vector3(24 + s * 8.0, 7.6, z), 90.0, {"color": col.lerp(Color.WHITE, 0.2), "energy": 6.5, "reach": 15.0})
+			b.tube(Vector3(24 + s * 8.0, 7.6, z), 90.0, {"color": col.lerp(Color.WHITE, 0.2), "energy": 4.4, "reach": 15.0})
 		b.tube(Vector3(24 + s * 4.0, 3.55, 18.0), 90.0, {"color": Color(1.0, 0.85, 0.6), "energy": 1.8, "reach": 8.0})
-	b.tube(Vector3(24, 7.6, 18.0), 90.0, {"energy": 5.0, "reach": 14.0})
+	b.tube(Vector3(24, 7.6, 18.0), 90.0, {"energy": 3.0, "reach": 14.0})
 	for p in [[4, 3], [8, 9.5], [4, 18], [16, 2.4], [12.6, 18.0 - 6.5], [22, 5.6]]:
 		for m in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
 			var at := Vector3(24 + (p[0] - 24) * m[0], 0.05, 18 + (p[1] - 18) * m[1] + (0.0 if p[1] != 18 else m[1] * 1.6))
@@ -806,6 +826,7 @@ func _arena_hall() -> void:
 	r.spawn = r.spawns[0]
 	b.sign("gallery", Vector3(24, 6.2, 8.2), 0.0, 3.0)
 	b.sign("voltage", Vector3(24, 6.2, 27.8), 180.0, 3.0)
+	r.probes = [AABB(Vector3(12, 0, 8), Vector3(24, 8, 20)), AABB(Vector3(0, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(36, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(12, 0, 0), Vector3(24, 4, 8)), AABB(Vector3(12, 0, 28), Vector3(24, 4, 8))]
 	b.finish(get_tree(), AABB(Vector3(-1, -0.6, -1), Vector3(50, 9, 38)))
 
 
@@ -814,11 +835,14 @@ func _arena_hall() -> void:
 func _arena_yard() -> void:
 	var b := LevelBuilder.new("arena_yard")
 	var r := b.root
-	r.sky = {"zenith": Color(0.05, 0.085, 0.17), "horizon": Color(0.34, 0.34, 0.40), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.7, "cloud_lit": Color(0.44, 0.38, 0.41), "cloud_dark": Color(0.08, 0.095, 0.14), "cloud_cover": 0.5, "stars": 0.3}
+	r.sky = {"zenith": Color(0.085, 0.14, 0.26), "horizon": Color(0.42, 0.42, 0.47), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.7, "cloud_lit": Color(0.50, 0.46, 0.49), "cloud_dark": Color(0.15, 0.175, 0.235), "cloud_cover": 0.52, "stars": 0.15, "energy": 1.9}
 	_dusk(r)
 	r.sun_angles = Vector3(-14, 118, 0)
-	r.sun_energy = 1.7
-	r.ambient_energy = 0.95
+	r.fog_density = 0.0085
+	r.ambient_color = Color(0.43, 0.49, 0.62)
+	r.sun_energy = 2.1
+	r.ambient_energy = 1.05
+	r.fog_color = Color(0.30, 0.34, 0.43)
 	r.beds = ["amb_wind"]
 	r.track = "tension"
 	r.snowfall = 0.6
@@ -889,7 +913,16 @@ func _arena_yard() -> void:
 			var n := LevelBuilder.at(y.call(0.0, -46.0) - Vector3.UP * 0.6, 4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
 			var m := LevelBuilder.at(y.call(2.0, 47.0) - Vector3.UP * 0.6, -4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
 			b.cable(n, m, 2.5)
+	# Stones and broken ice along the buildings and lanes, too small to trip over.
+	var stones := []
+	for i in 900:
+		var q := Vector2(b.rng.randf_range(-33.0, 33.0), b.rng.randf_range(-27.0, 27.0))
+		if maxf(pad(q.x, q.y, Rect2(-28, -10, 12, 20), 0.4), pad(q.x, q.y, Rect2(16, -10, 12, 20), 0.4)) > 0.0 or path.call(q.x, q.y) < b.rng.randf() * 0.55:
+			continue
+		stones.append(Transform3D(Basis.from_euler(Vector3(b.rng.randf() * TAU, b.rng.randf() * TAU, 0)).scaled(Vector3.ONE * b.rng.randf_range(0.06, 0.24)), y.call(q.x, q.y)))
+	b.scatter("rock_2", stones, 34.0, true, false)
 	var clear := func(x: float, z: float) -> bool: return absf(x) > 38.0 or absf(z) > 32.0
 	_trees(b, Rect2(-62, -62, 124, 124), 640, h, clear, false)
 	_rocks(b, Rect2(-54, -50, 108, 100), 180, h, func(x: float, z: float) -> bool: return absf(x) > 35.5 or absf(z) > 29.5)
+	r.probes = [AABB(Vector3(-28, 0, -10), Vector3(12, 4, 20)), AABB(Vector3(16, 0, -10), Vector3(12, 4, 20))]
 	b.finish(get_tree(), AABB(Vector3(-34, -3, -28), Vector3(68, 9, 56)))

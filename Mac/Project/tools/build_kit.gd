@@ -5,27 +5,31 @@ extends Node
 const TEX := "res://assets/textures/"
 # name: [texture set, uv scale, tint, normal strength, roughness multiplier, metal add, grime]
 const SURFACES := {
-	"concrete": ["concrete", 0.25, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.7],
-	"floor": ["floor", 0.25, Color(1.25, 1.25, 1.22), 1.0, 1.0, 0.0, 0.4],
-	"paint_teal": ["metal_painted", 0.5, Color(0.20, 0.31, 0.32), 1.0, 1.0, 0.0, 0.7],
+	"concrete": ["concrete", 0.25, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.4],
+	"floor": ["floor", 0.25, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.4],
+	"paint_teal": ["metal_painted", 0.5, Color(0.17, 0.25, 0.25), 1.0, 1.0, 0.0, 0.7],
 	"paint_grey": ["metal_painted", 0.5, Color(0.42, 0.45, 0.46), 1.0, 1.0, 0.0, 0.7],
 	"paint_white": ["metal_painted", 0.6, Color(0.80, 0.80, 0.77), 1.0, 0.85, 0.0, 0.5],
 	"paint_yellow": ["metal_painted", 0.6, Color(0.86, 0.55, 0.10), 1.0, 1.0, 0.0, 0.7],
 	"paint_orange": ["metal_painted", 0.6, Color(0.80, 0.27, 0.09), 1.0, 0.95, 0.0, 0.6],
 	"paint_red": ["metal_painted", 0.8, Color(0.60, 0.08, 0.05), 1.0, 0.9, 0.0, 0.5],
-	"metal_dark": ["metal_painted", 0.7, Color(0.10, 0.11, 0.12), 0.8, 1.05, 0.0, 0.5],
+	"metal_dark": ["metal_painted", 0.7, Color(0.085, 0.09, 0.098), 0.8, 1.05, 0.0, 0.5],
 	"metal_bare": ["metal_bare", 0.5, Color(0.80, 0.82, 0.84), 1.0, 1.1, 0.0, 0.5],
 	"copper": ["metal_bare", 2.0, Color(0.85, 0.42, 0.22), 1.0, 0.8, 1.0, 0.3],
 	"rust": ["rust", 0.6, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.4],
-	"rubber": ["fabric", 1.5, Color(0.45, 0.45, 0.45), 0.4, 0.8, 0.0, 0.3],
-	"fabric": ["fabric", 3.5, Color(1.1, 1.15, 1.2), 1.0, 1.0, 0.0, 0.0],
-	"fabric_orange": ["fabric", 3.0, Color(3.6, 1.25, 0.42), 1.0, 1.0, 0.0, 0.0],
-	"rock": ["rock", 0.22, Color(1.1, 1.08, 1.05), 1.4, 1.0, 0.0, 0.3],
+	"rubber": ["fabric", 0.9, Color(0.45, 0.45, 0.45), 0.4, 0.8, 0.0, 0.3],
+	"fabric": ["fabric", 1.6, Color(1.1, 1.15, 1.2), 1.0, 1.0, 0.0, 0.0],
+	"fabric_orange": ["fabric", 1.5, Color(3.6, 1.25, 0.42), 1.0, 1.0, 0.0, 0.0],
+	"armor": ["metal_painted", 0.9, Color(0.155, 0.165, 0.155), 0.8, 1.15, 0.0, 0.35],
+	"armor_pale": ["metal_painted", 0.8, Color(0.36, 0.37, 0.35), 0.8, 1.1, 0.0, 0.4],
+	"cloth_dark": ["fabric", 2.4, Color(0.95, 1.0, 0.98), 1.3, 1.05, 0.0, 0.25],
+	"cloth_field": ["fabric", 2.4, Color(1.55, 1.58, 1.46), 1.3, 1.05, 0.0, 0.5],
+	"rock": ["rock", 0.35, Color(1.15, 1.13, 1.12), 1.5, 1.0, 0.0, 0.3],
 	"bark": ["bark", 0.8, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.0],
 	"ceramic": ["metal_painted", 0.9, Color(0.40, 0.21, 0.14), 0.3, 0.45, 0.0, 0.4],
 	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
 }
-const SNOWLESS := ["fabric", "fabric_orange", "paper", "copper", "floor"]
+const SNOWLESS := ["fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field"]
 
 
 func _ready() -> void:
@@ -72,6 +76,10 @@ func _materials() -> void:
 	for k in [["snow_a", "snow_albedo.webp"], ["snow_n", "snow_normal.webp"], ["rock_a", "rock_albedo.webp"], ["rock_n", "rock_normal.webp"], ["ground_a", "ground_albedo.webp"], ["ground_n", "ground_normal.webp"], ["ground_orm", "ground_orm.webp"], ["macro_tex", "macro_noise.png"]]:
 		t.set_shader_parameter(k[0], load(TEX + k[1]))
 	_save(t, "terrain")
+	var fp := ShaderMaterial.new()
+	fp.shader = load("res://assets/shaders/floor_paint.gdshader")
+	fp.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
+	_save(fp, "floor_paint")
 	var w := ShaderMaterial.new()
 	w.shader = load("res://assets/shaders/water.gdshader")
 	w.set_shader_parameter("noise_n", load(TEX + "snow_normal.webp"))

@@ -4,6 +4,9 @@ extends RefCounted
 
 const MANIFEST := "res://assets/meshes/manifest.json"
 const MAT_DIR := "res://assets/materials/"
+const TEX_DIR := "res://assets/textures/"
+const HD_DIR := "res://assets/textures_hd/"
+static var _hd := false
 static var _manifest: Dictionary = {}
 static var _mats: Dictionary = {}
 static var _glow: Dictionary = {}
@@ -20,6 +23,43 @@ static func material(id: String, outdoor := false) -> Material:
 	if not _mats.has(key):
 		var p := MAT_DIR + key + ".tres"
 		_mats[key] = load(p) if ResourceLoader.exists(p) else load(MAT_DIR + id + ".tres")
+	return _mats[key]
+
+
+## Swaps every surface between the 1K textures and the high-resolution set. Only the set in use is in memory.
+static func use_hd(on: bool) -> void:
+	if on == _hd:
+		return
+	_hd = on
+	for f in ResourceLoader.list_directory(MAT_DIR):
+		if f.ends_with(".tres"):
+			var id := f.get_basename()
+			_dress(material(id))
+	for key in _mats:
+		_dress(_mats[key])
+
+
+static func _dress(m: Material) -> void:
+	if not m is ShaderMaterial:
+		return
+	for u in m.shader.get_shader_uniform_list():
+		var t: Variant = m.get_shader_parameter(u.name)
+		if t is Texture2D and t.resource_path.contains("/textures"):
+			var file: String = t.resource_path.get_file()
+			var path := (HD_DIR if _hd else TEX_DIR) + file
+			if ResourceLoader.exists(path) and path != t.resource_path:
+				m.set_shader_parameter(u.name, load(path))
+
+
+## The same surface for something that moves: its wear is fixed to the object, and it never gathers snow.
+static func carried(id: String) -> Material:
+	var key := id + "_carried"
+	if not _mats.has(key):
+		var m: Material = material(id).duplicate()
+		if m is ShaderMaterial:
+			m.set_shader_parameter("carried", true)
+			m.set_shader_parameter("snow", 0.0)
+		_mats[key] = m
 	return _mats[key]
 
 

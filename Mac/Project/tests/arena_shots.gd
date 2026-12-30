@@ -14,6 +14,11 @@ func _ready() -> void:
 	if set_name == "ui":
 		await Game.to_menu()
 		await _shot("menu")
+		Game.show_screen(SettingsPanel.new())
+		await _shot("settings")
+		(Game._screen as SettingsPanel).body.get_parent().scroll_vertical = 620
+		await _shot("settings_effects")
+		await Game.to_menu()
 		(Game._screen as MainMenu)._setup(false)
 		await _shot("setup")
 		(Game._screen as MainMenu)._join()
@@ -24,6 +29,8 @@ func _ready() -> void:
 		# Run with --touch --platform=ipad
 		await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 8, "goal": 5})
 		await _idle(1.0)
+		Net.chatted.emit("Ember", "two on the roof, pushing left", FighterBody.BLUE)
+		Net.say("on my way")
 		await _shot("touch")
 		Input.action_press("scores")
 		await _shot("scores")

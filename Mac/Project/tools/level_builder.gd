@@ -242,6 +242,23 @@ func sign(sid: String, p: Vector3, yaw: float, w := 1.4) -> void:
 
 
 ## Sagging power cable.
+## A strip of worn floor paint.
+func stripe(p: Vector3, size: Vector2, yaw := 0.0) -> void:
+	var m := MeshInstance3D.new()
+	var q := PlaneMesh.new()
+	q.size = size
+	var st := SurfaceTool.new()
+	st.append_from(q, 0, Transform3D(Basis.IDENTITY, Vector3.ZERO))
+	m.mesh = _save_res(st.commit(), "stripe_%d_%d" % [int(size.x * 100), int(size.y * 100)])
+	m.material_override = Kit.material("floor_paint")
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.transform = at(p + Vector3.UP * 0.012, yaw)
+	m.set_meta("range", 40.0)
+	m.visibility_range_end = 40.0
+	m.add_to_group("detail", true)
+	_add(m, "Stripe")
+
+
 func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
 	var st := SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)

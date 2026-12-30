@@ -149,7 +149,7 @@ func _draw() -> void:
 		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 30)), Color(0.012, 0.016, 0.022, 0.72))
 		draw_scores(self, a, at, 620.0)
 	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
-		put(self, Vector2(ins.x, ins.y + 14), "%d fps" % Engine.get_frames_per_second(), 16, UiKit.DIM)
+		put(self, Vector2(ins.x, ins.y + 14), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
 
 
 func _crosshair(p: ArenaPlayer, c: Vector2) -> void:

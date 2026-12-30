@@ -22,3 +22,4 @@ shader_parameter/rough_mul = 0.45
 shader_parameter/metal_add = 0.0
 shader_parameter/grime = 0.4
 shader_parameter/snow = 1.0
+shader_parameter/carried = null

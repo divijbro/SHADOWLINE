@@ -26,6 +26,8 @@ func _ready() -> void:
 	var p := Game.level.player as ArenaPlayer
 	var feed := []
 	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
+	var heard := []
+	Net.chatted.connect(func(who: String, text: String, _tone: Color): heard.append(who + ": " + text))
 	var seconds := float(a.get("seconds", 60))
 	var t := 0.0
 	var still := {}
@@ -36,8 +38,12 @@ func _ready() -> void:
 	var next := 0.0
 	var claims := 0
 	var most := 0
+	var spoke := false
 	while t < seconds and not m.over:
 		await get_tree().physics_frame
+		if not spoke and t > 4.0 and (m.humans() > 1 or not (a.has("host") or a.has("join"))):
+			spoke = true
+			Net.say("hello from " + Settings.data.game.name)
 		var dt := 1.0 / Engine.physics_ticks_per_second
 		t += dt
 		most = maxi(most, m.humans())
@@ -88,7 +94,9 @@ func _ready() -> void:
 	_check(kills > 0 and (deaths >= kills or a.has("host")), "people were taken down and counted")
 	_check(worst_y > -8.0, "nobody fell out of the map")
 	_check(m.units.size() == m.roster.size(), "everyone has a body")
+	_check(heard.has("%s: hello from %s" % [m.roster[m.me].name, m.roster[m.me].name]), "own chat message shown")
 	if a.has("host") or a.has("join"):
+		_check(heard.has("Host: hello from Host") if a.has("join") else heard.has("Guest: hello from Guest"), "the other person's chat message arrived")
 		_check(most == 2, "two people in the match")
 		_check(m.roster[m.me].name == ("Guest" if a.has("join") else "Host"), "each knows who they are")
 		_check(p.health >= 0.0 and claims > 0, "both could fight")

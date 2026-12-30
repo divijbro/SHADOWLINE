@@ -12,8 +12,12 @@ uniform float backlight = 0.0;
 void vertex() {
 	if (sway > 0.0) {
 		vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
-		float k = length(VERTEX.xz) * sway;
-		VERTEX.x += sin(TIME * 1.7 + w.x * 0.6 + w.y * 0.8) * k;
+		// Gusts roll across the valley: the whole tree leans, and the branches flutter on top of that.
+		float gust = 0.55 + 0.45 * sin(TIME * 0.45 - w.x * 0.045 + w.z * 0.02);
+		float k = length(VERTEX.xz) * sway * (0.5 + gust);
+		float lean = VERTEX.y * VERTEX.y * sway * 0.035 * gust;
+		VERTEX.x += sin(TIME * 1.7 + w.x * 0.6 + w.y * 0.8) * k + sin(TIME * 0.9 + w.x * 0.1) * lean;
+		VERTEX.y += sin(TIME * 2.3 + w.x * 1.1 + w.z * 0.9) * k * 0.4;
 		VERTEX.z += cos(TIME * 1.3 + w.z * 0.7) * k * 0.7;
 	}
 }

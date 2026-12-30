@@ -27,7 +27,7 @@ The game exists once, in [`Mac/Project`](../Mac/Project). Each platform folder h
 | `world/` | Doors, devices, lamps, water, effects, level lighting |
 | `ui/` | Every screen, the HUD and touch controls |
 | `levels/` | Generated scenes |
-| `assets/` | Generated textures, models, sound, and hand-written shaders |
+| `assets/` | Textures from CC0 photographs, generated models and sound, and hand-written shaders. `textures_hd` holds the high-resolution set |
 | `tools/` | Generators for assets, levels and baked light |
 | `tests/` | Automated tests, benchmark and screenshot tools |
 
@@ -53,9 +53,18 @@ ENet carries the messages over UDP port 47810. It behaves the same on every plat
 - **Saves are defensive.** JSON with a SHA-256 checksum, written to a temporary file, verified, then renamed. The previous save is kept as a backup and used if the main file is damaged. Old versions are migrated.
 - **Hardware rules are pure functions.** `Hardware.recommend()` takes a description of a machine, so tests cover GPUs we do not own.
 - **Light is gameplay.** Exposure is computed from lamps and ray casts on the CPU, so stealth behaves the same on every renderer and preset.
-- **Baked light.** Interior bounce light is ray-traced offline into a 3D grid per level and read by the surface shader with one texture sample. It costs almost nothing, so even the lowest preset has it. It covers the two interior missions, and only lamps that never switch.
+- **Baked light.** Interior bounce light is ray-traced offline into a 3D grid per level and read by the surface shader with one texture sample. It costs almost nothing, so even the lowest preset has it. It covers the interior levels, and only lamps that never switch.
 - **Levels are generated.** `tools/build_levels.gd` places parts, merges static geometry into chunks for culling, adds occluders and bakes navigation.
 - **Loading is threaded**, behind a mission briefing.
+
+## Graphics settings and memory
+- **Presets are tables.** `core/settings.gd` holds one dictionary per preset. Anything the player sets by hand is laid over it in `_apply_choices`.
+- **Two texture sets.** Materials point at the 1K files. `Kit.use_hd` swaps the same materials to `textures_hd` when the setting asks for it, and drops the references to the other set.
+- **Shader level of detail.** The global shader value `surface_detail` (0 to 2) switches the costly parts of the surface and terrain shaders.
+- **Objects that move** use `Kit.carried`, which fixes texture and wear to the object. World-anchored wear would slide across a walking fighter.
+- **Reflection probes** are placed per room by the level builder and captured once.
+- **Fighter movement** is worked out from speed alone. Two-bone leg placement keeps planted feet still, so the network sends no animation.
+- **Chat** goes to the host, which checks the sender, cleans the text, limits it to five messages in ten seconds and passes it on.
 
 ## Rendering paths
 | Renderer | Used on | Graphics API |

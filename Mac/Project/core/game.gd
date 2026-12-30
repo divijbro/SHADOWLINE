@@ -16,6 +16,8 @@ var _touch: TouchControls
 var _screen: Control
 var _fade: ColorRect
 var _post: ColorRect
+var _chat: ChatBox
+var _last_view := Vector3.ZERO
 var _hurt := 0.0
 var _menu_time := 0.0
 var _busy := false
@@ -37,6 +39,21 @@ func _ready() -> void:
 	Input.joy_connection_changed.connect(func(_id: int, on: bool):
 		if not on and mode == Mode.PLAYING and Settings.last_device == "pad":
 			pause())
+
+
+## How far the picture slid since the last frame, for motion blur. Half a frame of exposure, limited.
+func _camera_motion(delta: float) -> Vector2:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null or mode != Mode.PLAYING or not Settings.active.motion_blur:
+		_last_view = Vector3.ZERO
+		return Vector2.ZERO
+	var ahead := -cam.global_basis.z
+	var out := Vector2.ZERO
+	if _last_view != Vector3.ZERO and _last_view.dot(ahead) > 0.8:
+		var local := cam.global_basis.inverse() * _last_view
+		out = Vector2(-local.x, local.y) / tan(deg_to_rad(cam.fov * 0.5)) * 0.25
+	_last_view = ahead
+	return (out * clampf(0.016 / maxf(delta, 0.001), 0.25, 1.0)).limit_length(0.03)
 
 
 func boot(host: Node) -> void:
@@ -82,6 +99,9 @@ func boot(host: Node) -> void:
 	_arena_hud = ArenaHud.new()
 	_arena_hud.visible = false
 	_ui.add_child(_arena_hud)
+	_chat = ChatBox.new()
+	_chat.visible = false
+	_ui.add_child(_chat)
 	_touch = TouchControls.new()
 	_touch.visible = false
 	_ui.add_child(_touch)
@@ -300,6 +320,7 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	_hurt = 0.0
 	if in_match():
 		_arena_hud.bind(level)
+		_chat.bind(level)
 		_arena_hud.visible = true
 	else:
 		_hud.bind(level)
@@ -509,6 +530,7 @@ func _process(delta: float) -> void:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
 	_arena_hud.modulate.a = 1.0 if mode == Mode.PLAYING else 0.0
+	_chat.visible = in_match() and mode == Mode.PLAYING
 	_hud.modulate.a = 0.0 if mode in [Mode.PAUSED, Mode.PHOTO] or _screen is SurvivalScreen or _screen is DownScreen else 1.0
 	if _post:
 		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and Settings.active_name != "mobile_low"
@@ -522,3 +544,5 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("hurt", _hurt)
 		m.set_shader_parameter("hidden", hidden)
 		m.set_shader_parameter("grain", 0.022 if Settings.active.grain else 0.0)
+		m.set_shader_parameter("sharpen", Settings.active.sharpen)
+		m.set_shader_parameter("motion", _camera_motion(delta))

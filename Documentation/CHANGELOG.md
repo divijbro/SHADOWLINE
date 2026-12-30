@@ -9,7 +9,16 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Two maps built for matches: Turbine Hall and Switchyard
 - Shared matches between any mix of platforms, hosted by one of the players, found on the local network or joined by address
 - Crosshair that shows real spread, hit markers, headshots, sniper scope
-- Graphics: surface relief and soft reflections now respond to baked light on every renderer, calmer concrete and paint, sparkling and wind-rippled snow, colder shadows and warmer lamps
+- Text chat in matches, with a limit on flooding and a switch to turn it off
+- Graphics upgrade:
+  - Concrete, stone, rock, snow, gravel, metal, paint and cloth are now built from photographs
+  - A high-resolution texture mode (up to 4K) beside the 1K set used on 8 GB machines
+  - New fighters with clothing, armour and kit. Their feet stay planted when they move, and starts, stops, landings and falls blend
+  - Reflection probes, lit clouds, distant haze, painted floor lines, pipes, cables and stones
+  - Sharpening, motion blur, depth of field, FXAA and TAA, and a separate setting for every costly effect
+  - Loading screens show the place being loaded
+  - A benchmark with eight tests: outdoor, shadows, indoor, lighting, materials, transparency, particles and characters
+- Graphics, earlier in this version: surface relief and soft reflections now respond to baked light on every renderer, calmer concrete and paint, sparkling and wind-rippled snow, colder shadows and warmer lamps
 - Controller buttons can be rebound
 - Photo mode
 

@@ -9,6 +9,8 @@
 - Bots use stairs but not jumps, and do not pick routes to flank on purpose.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.
 
+- Chat has no block list for single people and no word filter. It can be turned off in Settings.
+
 ## Not tested
 - Version 2.0.0 has run only on Linux with software rendering, never on a Mac, PC, tablet or phone.
 - Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
@@ -19,7 +21,8 @@
 - **First launch is slow.** macOS compiles shaders once: about 25 seconds on Desktop Medium and 48 on Desktop Ultra, measured on an M5. A message explains it. Changing preset during play can cause a shorter freeze without a message.
 - **Desktop Ultra** drops to about 29 fps in the heaviest view on an Apple M5.
 - Very dark rooms can look close to black in the Compatibility renderer. Settings has a brightness control.
-- Baked light covers the two interior missions only. Outdoor scenes use the moon, sky and lamps.
+- Baked light covers interior levels only. Outdoor scenes use the moon, sky and lamps.
+- The high-resolution surfaces are composed from 1K photographs, with a second photograph for close-up grain. They are not 4K scans.
 - There is no texture streaming and no thermal sensor support, because Godot 4.7 has neither.
 - English only. There is no spoken dialogue; radio lines are subtitles.
 - Godot prints warnings about leftover objects when the game quits. Nothing visible comes of it.

@@ -20,10 +20,13 @@ extends Node3D
 @export var snowfall := 0.0
 @export var dust := 0.0
 @export var wetness := 0.0
+## Rooms or areas that get their own reflection probe.
+@export var probes: Array[AABB] = []
 @export var beds: Array = []
 @export var track := "calm"
 
 var env: Environment
+var lens: CameraAttributesPractical
 var player: Player
 var director: MissionDirector
 var arena: ArenaMatch
@@ -34,6 +37,7 @@ var _baked: ImageTexture3D
 
 
 func _ready() -> void:
+	Kit.use_hd(Settings.active.hd_textures)
 	_make_environment()
 	_make_particles()
 	Events.settings_changed.connect(apply_quality)
@@ -128,7 +132,7 @@ func _make_environment() -> void:
 	env.fog_light_color = fog_color
 	env.fog_density = fog_density
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.35 if sun_energy > 0.0 else 0.0
+	env.fog_aerial_perspective = 0.6 if sun_energy > 0.0 else 0.0
 	env.volumetric_fog_density = fog_volumetric
 	env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
 	env.volumetric_fog_emission = fog_color
@@ -158,6 +162,8 @@ func _make_environment() -> void:
 	env.adjustment_saturation = 1.08
 	var we := WorldEnvironment.new()
 	we.environment = env
+	lens = CameraAttributesPractical.new()
+	we.camera_attributes = lens
 	add_child(we)
 	if sun_energy > 0.0:
 		_sun = DirectionalLight3D.new()
@@ -175,8 +181,29 @@ func _make_environment() -> void:
 		add_child(_sun)
 
 
+## Reflection probes capture the finished scene once, so polished and wet surfaces show the real room.
+func _make_probes() -> void:
+	for b in probes:
+		var p := ReflectionProbe.new()
+		p.position = b.get_center()
+		p.size = b.size
+		p.interior = sun_energy <= 0.0
+		p.box_projection = p.interior
+		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		p.max_distance = 90.0
+		p.intensity = 0.8
+		p.add_to_group("probe")
+		add_child(p)
+
+
 func apply_quality() -> void:
 	var q: Dictionary = Settings.active
+	Kit.use_hd(q.hd_textures)
+	if q.probes and not probes.is_empty() and get_tree().get_nodes_in_group("probe").is_empty():
+		_make_probes()
+	for p in get_tree().get_nodes_in_group("probe"):
+		p.visible = q.probes
 	var rd: bool = Settings.hardware.get("method", "") == "forward_plus"
 	env.ssao_enabled = q.ssao and rd
 	env.ssil_enabled = q.ssil and rd
@@ -248,6 +275,13 @@ func _process(delta: float) -> void:
 		return
 	if _snow:
 		_snow.global_position = cam.global_position + Vector3(0, 6.0 if snowfall > 0.0 else 0.5, 0)
+	# Depth of field belongs to the menu, the results and the moments after you are taken down, never to play.
+	if lens and Settings.hardware.get("has_rd", false):
+		var watching: bool = Settings.active.dof and Game.mode in [Game.Mode.MENU, Game.Mode.DOWN]
+		lens.dof_blur_far_enabled = watching
+		lens.dof_blur_far_distance = 24.0
+		lens.dof_blur_far_transition = 40.0
+		lens.dof_blur_amount = 0.06
 	_lights_wait -= delta
 	if _lights_wait <= 0.0:
 		_lights_wait = 0.4

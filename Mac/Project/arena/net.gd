@@ -17,6 +17,9 @@ const HEADER := "SHADOWLINE"
 var online := false
 var config: Dictionary = {}
 var waiting: Dictionary = {}  # peer -> name, for players whose level loaded before the host's did
+signal chatted(who: String, text: String, tone: Color)
+const CHAT_LENGTH := 120
+var _talk: Dictionary = {}
 var found: Dictionary = {}  # address -> {name, map, players, seen}
 var _call: PacketPeerUDP
 var _ear: PacketPeerUDP
@@ -41,6 +44,52 @@ static func version() -> String:
 
 func player_name() -> String:
 	return clean_name(str(Settings.data.game.name))
+
+
+## Sends a chat message to everyone in the match, or shows it here when nobody else is connected.
+func say(raw: String) -> void:
+	var text := clean_text(raw)
+	if text == "" or arena() == null:
+		return
+	if is_host():
+		_relay(arena().me, text)
+	else:
+		chat.rpc_id(1, text)
+
+
+@rpc("any_peer", "call_remote", "reliable", 3)
+func chat(raw: String) -> void:
+	if not multiplayer.is_server() or arena() == null:
+		return
+	var uid := arena().uid_of(multiplayer.get_remote_sender_id())
+	var text := clean_text(raw)
+	if uid < 0 or text == "" or not may_talk(uid, Time.get_ticks_msec() / 1000.0):
+		return
+	_relay(uid, text)
+
+
+func _relay(uid: int, text: String) -> void:
+	event.rpc("chat", {"uid": uid, "text": text})
+
+
+## Five messages in ten seconds is a conversation. More is a flood, and the host drops it.
+func may_talk(uid: int, now: float) -> bool:
+	var list: Array = _talk.get(uid, []).filter(func(t: float): return now - t < 10.0)
+	_talk[uid] = list
+	if list.size() >= 5:
+		return false
+	list.append(now)
+	return true
+
+
+static func clean_text(raw: String) -> String:
+	var out := ""
+	for c in raw.left(CHAT_LENGTH * 2):
+		var u := c.unicode_at(0)
+		# Drops control characters and the marks that reverse or hide text.
+		if u >= 32 and u != 127 and not (u >= 0x80 and u < 0xA0) and not (u >= 0x200B and u <= 0x200F and u != 0x200D) and not (u >= 0x202A and u <= 0x202E) and not (u >= 0x2066 and u <= 0x2069) and u != 0xFEFF:
+			out += c
+	return out.strip_edges().left(CHAT_LENGTH)
 
 
 ## Names come from other machines, so they are cut to printable characters and a sane length.

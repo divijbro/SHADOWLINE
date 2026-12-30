@@ -129,6 +129,38 @@ func test_launch_options() -> void:
 	Settings.args = keep
 
 
+func test_single_effects_override_the_preset() -> void:
+	var g: Dictionary = Settings.DEFAULTS.graphics.duplicate()
+	var a: Dictionary = Settings.PRESETS.desktop_high.duplicate()
+	Settings._apply_choices(a, g)
+	equal(a, Settings.PRESETS.desktop_high, "nothing chosen leaves the preset alone")
+	g.fx_ao = 0
+	g.fx_textures = 0
+	g.fx_aa = 4
+	g.fx_shadows = 0
+	g.fx_reflections = 1
+	Settings._apply_choices(a, g)
+	check(not a.ssao and not a.hd_textures and a.taa and a.msaa == 0, "single choices apply")
+	check(not a.sun_shadows and a.lamp_shadows == 0 and a.probes and not a.ssr, "shadow and reflection levels apply")
+	check(a.glow and a.volumetric, "everything else stays as the preset had it")
+	for p in ["mobile_low", "mobile_high", "desktop_low", "desktop_medium"]:
+		check(not Settings.PRESETS[p].hd_textures, p + " keeps to the small textures")
+
+
+func test_chat_text_is_cleaned_and_limited() -> void:
+	equal(Net.clean_text("  hello\n\tthere  "), "hellothere", "control characters go")
+	equal(Net.clean_text("\u202egnitrever\u200b"), "gnitrever", "marks that reverse or hide text go")
+	equal(Net.clean_text("a".repeat(500)).length(), Net.CHAT_LENGTH, "length is limited")
+	equal(Net.clean_text("\u0928\u092e\u0938\u094d\u0924\u0947 \ud83d\ude42".substr(0, 6)), "\u0928\u092e\u0938\u094d\u0924\u0947", "other scripts are kept")
+	Net._talk.clear()
+	for i in 5:
+		check(Net.may_talk(7, i * 0.5), "message %d goes through" % (i + 1))
+	check(not Net.may_talk(7, 3.0), "a flood is stopped")
+	check(Net.may_talk(8, 3.0), "one person's flood does not silence another")
+	check(Net.may_talk(7, 12.0), "talking is possible again after a pause")
+	Net._talk.clear()
+
+
 func test_presets_are_complete() -> void:
 	equal(Settings.PRESETS.keys(), Array(Hardware.PRESETS), "preset list matches the detector's")
 	for p in Settings.PRESETS:

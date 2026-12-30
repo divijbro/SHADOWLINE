@@ -4,6 +4,19 @@ extends RefCounted
 ## into one mesh per object so a full match stays cheap on tablets and phones.
 
 static var _box: Dictionary = {}
+static var _visor: StandardMaterial3D
+
+
+## Dark coated glass, for goggles and lenses.
+static func visor() -> StandardMaterial3D:
+	if _visor == null:
+		_visor = StandardMaterial3D.new()
+		_visor.albedo_color = Color(0.05, 0.035, 0.02)
+		_visor.metallic = 0.75
+		_visor.roughness = 0.08
+		_visor.rim_enabled = true
+		_visor.rim = 0.6
+	return _visor
 
 
 ## A box with rounded edges, made by pushing a sphere outwards. `k` near 0 is square, 1 is a ball.
@@ -82,6 +95,45 @@ class Sculpt:
 		var x := y.cross(Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.UP).normalized()
 		add(Shapes.tube(r0, r1, d.length(), sides), Transform3D(Basis(x, y, x.cross(y)), (a + b) * 0.5), mat)
 
+	## A smooth limb or torso from a to b. Each ring is (how far along 0..1, half width, half depth),
+	## and the outline between rings is curved. `bow` pushes the middle forwards, like a calf or a chest.
+	func loft(a: Vector3, b: Vector3, rings: Array, mat: String, bow := 0.0, sides := 18, square := 0.0) -> void:
+		var y := (b - a).normalized()
+		var x := Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.BACK
+		var z := x.cross(y).normalized()
+		x = y.cross(z)
+		var st := SurfaceTool.new()
+		st.begin(Mesh.PRIMITIVE_TRIANGLES)
+		st.set_smooth_group(0)
+		var steps := (rings.size() - 1) * 4
+		for j in steps + 1:
+			var f := float(j) / 4.0
+			var i := mini(int(f), rings.size() - 2)
+			var r: Vector3 = rings[i].cubic_interpolate(rings[i + 1], rings[maxi(i - 1, 0)], rings[mini(i + 2, rings.size() - 1)], f - i)
+			var mid := a.lerp(b, r.x) + z * sin(clampf(r.x, 0.0, 1.0) * PI) * bow
+			for k in sides + 1:
+				var t := TAU * k / sides
+				var c := cos(t)
+				var n := sin(t)
+				# `square` flattens the round section towards a rounded box, for armour and torsos.
+				var e := lerpf(1.0, 1.0 / maxf(pow(pow(absf(c), 4.0) + pow(absf(n), 4.0), 0.25), 0.5), square)
+				st.set_uv(Vector2(float(k) / sides, r.x))
+				st.add_vertex(mid + x * c * e * r.y + z * n * e * r.z)
+		for j in steps:
+			for k in sides:
+				var p := j * (sides + 1) + k
+				for q in [p, p + 1, p + sides + 1, p + 1, p + sides + 2, p + sides + 1]:
+					st.add_index(q)
+		# Closed ends
+		for end in 2:
+			var base := (steps * (sides + 1)) if end == 1 else 0
+			for k in range(1, sides - 1):
+				for q in ([base, base + k, base + k + 1] if end == 1 else [base, base + k + 1, base + k]):
+					st.add_index(q)
+		st.generate_normals()
+		st.generate_tangents()
+		add(st.commit(), Transform3D.IDENTITY, mat)
+
 	func ball(r: float, at: Vector3, mat: String, stretch := Vector3.ONE) -> void:
 		add(Shapes.ball(r), Transform3D(Basis.from_scale(stretch), at), mat)
 
@@ -89,5 +141,5 @@ class Sculpt:
 		var out := ArrayMesh.new()
 		for m in tools:
 			tools[m].commit(out)
-			out.surface_set_material(out.get_surface_count() - 1, Kit.glow(Color(0.30, 0.72, 0.95), 1.6) if m == "glow" else Kit.material(m))
+			out.surface_set_material(out.get_surface_count() - 1, Kit.glow(Color(0.30, 0.72, 0.95), 1.6) if m == "glow" else Shapes.visor() if m == "visor" else Kit.carried(m))
 		return out
