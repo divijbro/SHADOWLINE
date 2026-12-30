@@ -328,6 +328,9 @@ func _pick_spawn(uid: int) -> Transform3D:
 			else:
 				friends = minf(friends, d)
 		var score := near - friends * 0.25 + randf() * 5.0
+		# Nobody starts inside a zone, which would hand it over for free.
+		if zones.any(func(z): return z.distance_to(p) < ZONE_REACH + 1.0):
+			score -= 200.0
 		if score > best_score:
 			best_score = score
 			best = s

@@ -789,10 +789,15 @@ func test_zones() -> void:
 		level.free()
 	await Game.start_match({"map": "arena_hall", "mode": "zones", "fighters": 4, "goal": 10, "minutes": 5, "skill": 0})
 	var m := Game.level.arena
+	m.set_physics_process(false)
+	for i in 60:
+		var s: Transform3D = m._pick_spawn(m.me)
+		check(m.zones.all(func(z): return z.distance_to(s.origin) > ArenaMatch.ZONE_REACH), "nobody starts inside a zone")
 	for u in m.units.values():
 		u.stand_by()
 		u.global_position = Vector3(0, 60, 0)
-	m.set_physics_process(false)
+	m.grip = [0.0, 0.0, 0.0]
+	m.owners = [-1, -1, -1]
 	var side: int = m.roster[m.me].team
 	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
 	var run := func(s: float):
