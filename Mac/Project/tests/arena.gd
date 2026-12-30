@@ -40,6 +40,7 @@ func _ready() -> void:
 	var worst_y := 0.0
 	var next := 0.0
 	var claims := 0
+	var moved := 0.0
 	var most := 0
 	var spoke := false
 	while t < seconds and not m.over:
@@ -66,6 +67,10 @@ func _ready() -> void:
 			fired[u.gun] = true
 		# The local fighter stands its ground, turns to whoever is in view and uses every gun in turn.
 		next -= dt
+		# On a large map a quiet corner can stay quiet, so it moves to another starting place until it meets someone.
+		if claims == 0 and t > moved + 8.0 and not p.dead and not m.zones:
+			moved = t
+			p.place(Game.level.spawns[int(t) % Game.level.spawns.size()])
 		if not p.dead and m.units.has(m.me):
 			for uid in m.units:
 				var u: Node3D = m.units[uid]
