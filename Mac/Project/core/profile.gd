@@ -26,6 +26,7 @@ const MOST_COINS := 999999
 var path := "user://profile.cfg"
 var records: Dictionary = {}
 var achieved: Array = []
+var tips: Array = []  # tips already seen or no longer needed
 var survival := {"wave": 0, "score": 0}
 var coins := 0
 var career := Career.FRESH.duplicate()
@@ -49,6 +50,7 @@ func _ready() -> void:
 func read() -> void:
 	records = {}
 	achieved = []
+	tips = []
 	survival = {"wave": 0, "score": 0}
 	coins = 0
 	career = Career.FRESH.duplicate()
@@ -65,6 +67,9 @@ func read() -> void:
 	var a: Variant = c.get_value("profile", "achieved", [])
 	if a is Array:
 		achieved = a.filter(func(x): return ACHIEVEMENTS.has(x))
+	var t: Variant = c.get_value("profile", "tips", [])
+	if t is Array:
+		tips = t.filter(func(x): return x is String)
 	for k in survival:
 		var v: Variant = c.get_value("survival", k, 0)
 		survival[k] = int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
@@ -87,6 +92,7 @@ func write() -> void:
 	var c := ConfigFile.new()
 	c.set_value("profile", "records", records)
 	c.set_value("profile", "achieved", achieved)
+	c.set_value("profile", "tips", tips)
 	for k in survival:
 		c.set_value("survival", k, survival[k])
 	c.set_value("locker", "coins", coins)
@@ -95,6 +101,12 @@ func write() -> void:
 		c.set_value("locker", kind + "_owned", owned[kind])
 		c.set_value("locker", kind, worn[kind])
 	c.save(path)
+
+
+func learned(id: String) -> void:
+	if id not in tips:
+		tips.append(id)
+		write()
 
 
 func earn(n: int) -> void:

@@ -21,6 +21,7 @@ var _dealt := 0.0  # damage in the current run of hits
 var _dealt_left := 0.0
 var _radar := Radar.new()
 var _dealt_to := 0
+var _coach := Coach.new()
 var _goal := ""
 var _goal_left := 0.0
 var _streak := ""
@@ -59,6 +60,7 @@ func _ready() -> void:
 func bind(l: Level) -> void:
 	level = l
 	_radar.bind(l)
+	_coach.reset()
 	_streak_left = 0.0
 	_goal_left = 0.0
 	_feed.clear()
@@ -112,6 +114,7 @@ func _process(delta: float) -> void:
 		_last_gun = p.gun
 		_guns_left = 2.2
 	_guns_left -= delta
+	_coach.run(delta, p, level.arena)
 	# The gap matches the real spread, so the crosshair tells the truth.
 	var per_degree := size.y / maxf(p.cam.fov, 1.0)
 	_gap = lerpf(_gap, clampf(p.spread() * per_degree, 4.0, 160.0), 1.0 - exp(-22.0 * delta))
@@ -175,10 +178,9 @@ func _draw() -> void:
 	_grenades(p, a, c)
 	if _goal_left > 0.0:
 		var show_ := clampf(minf(_goal_left * 2.0, (3.5 - _goal_left) * 5.0), 0.0, 1.0)
-		draw_rect(Rect2(c.x - 300, size.y * 0.15, 600, 56), Color(0.012, 0.016, 0.022, 0.66 * show_))
-		draw_rect(Rect2(c.x - 300, size.y * 0.15, 5, 56), Color(UiKit.AMBER, show_))
-		put(self, Vector2(c.x, size.y * 0.15 + 21), "Goal reached", 16, Color(UiKit.AMBER, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
-		put(self, Vector2(c.x, size.y * 0.15 + 45), _goal, 20, Color(UiKit.INK, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
+		_banner(c.x, "Goal reached", _goal, UiKit.AMBER, show_)
+	elif _coach.alpha > 0.0:
+		_banner(c.x, "Tip", _coach.text, UiKit.INK, _coach.alpha)
 	if _streak_left > 0.0:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
 		put(self, Vector2(c.x, size.y * 0.27), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
@@ -267,6 +269,14 @@ func _health(p: ArenaPlayer, at: Vector2, w: float) -> void:
 	draw_rect(Rect2(bar.position, Vector2(w * k, 14)), tone)
 	for i in range(1, int(p.max_health() / 50.0)):
 		draw_rect(Rect2(bar.position + Vector2(w * i * 50.0 / p.max_health() - 1.0, 0), Vector2(2, 14)), Color(0, 0, 0, 0.55))
+
+
+func _banner(x: float, head: String, body: String, ink: Color, show_: float) -> void:
+	var y := size.y * 0.15
+	draw_rect(Rect2(x - 300, y, 600, 56), Color(0.012, 0.016, 0.022, 0.66 * show_))
+	draw_rect(Rect2(x - 300, y, 5, 56), Color(ink, show_))
+	put(self, Vector2(x, y + 21), head, 16, Color(ink, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
+	put(self, Vector2(x, y + 45), body, 20, Color(UiKit.INK, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
 
 
 func _crosshair(p: ArenaPlayer, c: Vector2) -> void:

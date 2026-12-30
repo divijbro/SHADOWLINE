@@ -25,6 +25,7 @@ var _m: ArenaMatch
 func _ready() -> void:
 	var shot: String = Settings.args.get("shot", "day")
 	RenderingServer.render_loop_enabled = false
+	Settings.data.game.tips = false
 	if shot == "locker":
 		await _locker()
 		get_tree().quit()

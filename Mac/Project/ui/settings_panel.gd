@@ -254,6 +254,7 @@ func _build_game() -> void:
 		Settings.data.game.name = Net.clean_name(t)
 		Settings.save_file())
 	_row("Your name", e, "Shown to other people in a match.")
+	_toggle("Tips", "game", "tips", "Short tips in your first matches. Each one shows once.")
 	_toggle("Radar", "game", "radar", "A small map of the ground around you. Enemies show when they fire.")
 	_toggle("Chat", "game", "chat", "Messages from other people in a match.")
 	_cycle("Bots", "game", "skill", [[0, ArenaMatch.SKILLS[0]], [1, ArenaMatch.SKILLS[1]], [2, ArenaMatch.SKILLS[2]], [3, ArenaMatch.SKILLS[3]]], "How fast and how well bots shoot. Applies from the next match.")

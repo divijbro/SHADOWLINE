@@ -544,6 +544,41 @@ func test_fuel_barrels() -> void:
 	check(seen, "a good bot shoots the barrel beside its enemy")
 
 
+func test_tips() -> void:
+	var keep := [Profile.path, Profile.tips]
+	Profile.path = "user://unit_tips.cfg"
+	Profile.tips = []
+	await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 2, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	for t in Coach.TIPS:
+		check(Coach.words(t).length() < 64 and "%" not in Coach.words(t) and "?" not in Coach.words(t).trim_prefix("Hurt?"), "the tip about %s reads well: %s" % [t.id, Coach.words(t)])
+	var coach := Coach.new()
+	coach.run(1.1, p, m)
+	coach.run(0.5, p, m)
+	equal([coach._at.get("id", ""), coach.alpha > 0.0], ["move", true], "the first tip is about moving")
+	for i in 30:
+		coach.run(0.5, p, m)
+	check("move" in Profile.tips, "a tip that was shown does not come back")
+	p.grenades -= 1
+	coach.run(0.1, p, m)
+	check("frag" in Profile.tips, "throwing a grenade needs no tip any more")
+	Profile.tips = []
+	Profile.read()
+	check("frag" in Profile.tips and "move" in Profile.tips, "seen tips are saved")
+	Settings.data.game.tips = false
+	coach.reset()
+	coach.run(2.0, p, m)
+	equal(coach.alpha, 0.0, "tips can be turned off")
+	Settings.data.game.tips = true
+	DirAccess.remove_absolute(Profile.path)
+	Profile.path = keep[0]
+	Profile.tips = keep[1]
+
+
 func test_career() -> void:
 	var keep := [Profile.path, Profile.coins, Profile.career]
 	Profile.path = "user://unit_career.cfg"
