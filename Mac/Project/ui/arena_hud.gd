@@ -21,6 +21,8 @@ var _dealt := 0.0  # damage in the current run of hits
 var _dealt_left := 0.0
 var _radar := Radar.new()
 var _dealt_to := 0
+var _goal := ""
+var _goal_left := 0.0
 var _streak := ""
 var _streak_left := 0.0
 var _struck := {}  # uid -> seconds their health stays visible
@@ -44,6 +46,10 @@ func _ready() -> void:
 		_streak = t
 		_streak_left = 1.8
 		Audio.play("objective", -8.0, 1.25))
+	Events.goal.connect(func(t: String, n: int):
+		_goal = "%s     +%d coins" % [t, n]
+		_goal_left = 3.5
+		Audio.play("checkpoint", -6.0, 1.15))
 	Events.notice.connect(func(t: String):
 		_notice.text = t
 		_notice_left = 2.4)
@@ -54,6 +60,7 @@ func bind(l: Level) -> void:
 	level = l
 	_radar.bind(l)
 	_streak_left = 0.0
+	_goal_left = 0.0
 	_feed.clear()
 	_hits.clear()
 	_notice_left = 0.0
@@ -82,6 +89,7 @@ func _process(delta: float) -> void:
 	_head_left -= delta
 	_dealt_left -= delta
 	_streak_left -= delta
+	_goal_left -= delta
 	var corner := UiKit.insets(self)
 	var wide := 140.0 if Settings.is_touch() else 200.0
 	_radar.position = Vector2(corner.x, corner.y + (160.0 if Settings.is_touch() else 0.0))
@@ -165,6 +173,12 @@ func _draw() -> void:
 		draw_arc(c, 128, b - 0.35, b + 0.35, 20, Color(UiKit.DANGER, h[1]), 9.0, true)
 	_score(a, c.x, ins.y)
 	_grenades(p, a, c)
+	if _goal_left > 0.0:
+		var show_ := clampf(minf(_goal_left * 2.0, (3.5 - _goal_left) * 5.0), 0.0, 1.0)
+		draw_rect(Rect2(c.x - 300, size.y * 0.15, 600, 56), Color(0.012, 0.016, 0.022, 0.66 * show_))
+		draw_rect(Rect2(c.x - 300, size.y * 0.15, 5, 56), Color(UiKit.AMBER, show_))
+		put(self, Vector2(c.x, size.y * 0.15 + 21), "Goal reached", 16, Color(UiKit.AMBER, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
+		put(self, Vector2(c.x, size.y * 0.15 + 45), _goal, 20, Color(UiKit.INK, show_), HORIZONTAL_ALIGNMENT_CENTER, 580)
 	if _streak_left > 0.0:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
 		put(self, Vector2(c.x, size.y * 0.27), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
@@ -201,8 +215,14 @@ func _draw() -> void:
 	if p.dead or Input.is_action_pressed("scores"):
 		var h := 34.0 * (a.roster.size() + 1)
 		var at := Vector2(c.x - 310, size.y * 0.37)
-		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 30)), Color(0.012, 0.016, 0.022, 0.72))
+		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 44 + 28 * a.goals.size())), Color(0.012, 0.016, 0.022, 0.72))
 		draw_scores(self, a, at, 620.0)
+		for i in a.goals.size():
+			var goal := a.goals[i]
+			var row := at + Vector2(0, h + 24 + 28 * i)
+			var tone := UiKit.AMBER if goal.done else UiKit.INK
+			put(self, row, Challenges.text(goal), 18, tone, HORIZONTAL_ALIGNMENT_LEFT, 460)
+			put(self, row + Vector2(620, 0), "Done, +%d coins" % goal.pay if goal.done else "%d / %d     %d coins" % [Challenges.progress(goal, a.mine), goal.need, goal.pay], 18, tone, HORIZONTAL_ALIGNMENT_RIGHT, 200)
 	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
 		put(self, Vector2(ins.x, ins.y + 14 + (_radar.size.y + 10.0 if _radar.visible and not touch else 0.0)), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
 

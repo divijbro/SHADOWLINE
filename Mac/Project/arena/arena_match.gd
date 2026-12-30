@@ -42,7 +42,8 @@ var me := 0
 var earned := 0  # coins this device's player made in this match
 var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
-var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0}
+var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "zones": 0}
+var goals: Array[Dictionary] = []
 var fx: GunFx
 var zones: Array[Vector3] = []
 var owners: Array = []  # per zone: NOBODY, 0 or 1
@@ -95,6 +96,8 @@ func begin(level: Level, c: Dictionary) -> void:
 	_level = level
 	config = checked(c)
 	time_left = config.minutes * 60.0
+	# Each device picks its own, so players in one match have different goals.
+	goals = Challenges.pick(config.mode, int(c.get("seed", 0)) + hash(Net.player_name()))
 	fx = GunFx.new()
 	level.add_child(fx)
 	if config.mode == "zones":
@@ -457,6 +460,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 				mine.taken += d.amount
 			elif d.by == me:
 				mine.dealt += d.amount
+				_goals()
 			if d.by == me and d.uid != me and _level.player:
 				_level.player.landed(d.head, d.hp <= 0.0, d.amount, d.uid)
 		"down":
@@ -471,11 +475,20 @@ func on_event(kind: String, d: Dictionary) -> void:
 				_streak()
 				mine.heads += int(d.head)
 				mine.streak = maxi(mine.streak, roster[me].streak)
+				mine.kills += 1
+				mine.frags += int(d.gun == Arsenal.FRAG_ID)
+				if d.gun != Arsenal.FRAG_ID:
+					mine.kinds[d.gun] = true
+				if units.has(me) and units.has(d.uid):
+					mine.far += int(units[me].global_position.distance_to(units[d.uid].global_position) > 25.0)
+				if _level.player:
+					mine.slides += int((_level.player as ArenaPlayer).slid_lately())
 				Profile.career.kills += 1
 				Profile.career.heads += int(d.head)
 				Profile.career.streak = maxi(Profile.career.streak, roster[me].streak)
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				_earn(pay)
+				_goals()
 				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
 			elif d.uid == me and not self_made:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
@@ -486,6 +499,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				supplies[d.i].visible = d.uid == 0
 				if d.uid == me and _level.player:
 					_level.player.stock_up()
+					mine.kits += 1
+					_goals()
 				if d.uid:
 					Audio.play_at("pickup", supplies[d.i].global_position, -4.0)
 		"chat":
@@ -509,6 +524,7 @@ func _streak() -> void:
 	_run = _run + 1 if now - _run_at < 4.0 else 1
 	_run_at = now
 	if _run > 1:
+		mine.doubles += 1
 		Events.streak.emit(["Double", "Triple", "Quadruple", "Unstoppable"][mini(_run - 2, 3)])
 
 
@@ -551,6 +567,8 @@ func _follow_zones(d: Dictionary) -> void:
 				var helped: bool = units.has(me) and not units[me].dead and in_zone(i, units[me])
 				if helped:
 					_earn(Wardrobe.PAY.zone)
+					mine.zones += 1
+					_goals()
 				Events.notice.emit("Zone %s is yours%s" % [letter, "     +%d coins" % Wardrobe.PAY.zone if helped else ""])
 				Audio.play("checkpoint", -8.0)
 			elif owners[i] == side:
@@ -597,6 +615,14 @@ func _run_zones(delta: float) -> void:
 		Net.event.rpc("zones", {"owners": now, "grip": hold, "points": sum})
 	if scored:
 		_check_end()
+
+
+func _goals() -> void:
+	if over:
+		return
+	for c in Challenges.reached(goals, mine):
+		_earn(c.pay)
+		Events.goal.emit(Challenges.text(c), c.pay)
 
 
 func _earn(n: int) -> void:

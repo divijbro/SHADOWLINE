@@ -22,6 +22,7 @@ var health := 100.0
 var charge := 100.0
 var can_slide := false
 var slide := 0.0  # seconds left of a slide
+var _slid_at := -100000
 var _slide_dir := Vector3.ZERO
 var stamina := 1.0
 var armed := false
@@ -432,6 +433,7 @@ func _set_crouch(on: bool) -> void:
 		return
 	if on and can_slide and state == State.SPRINT and is_on_floor() and slide <= 0.0:
 		slide = SLIDE_TIME
+		_slid_at = Time.get_ticks_msec()
 		_slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
 		Audio.play_at("land", global_position, -6.0, 0.7)
 	elif not on:
@@ -439,6 +441,10 @@ func _set_crouch(on: bool) -> void:
 	crouched = on
 	_capsule.height = CROUCH_H if on else STAND_H
 	_shape.position.y = _capsule.height / 2
+
+
+func slid_lately() -> bool:
+	return Time.get_ticks_msec() - _slid_at < 1800
 
 
 ## How well lit the player is, 0 in full shadow and 1 in open light. Machines see by this.

@@ -21,6 +21,9 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them
 - A radar with the map's shape, your team, and enemies who fire. It can be turned off
 - Call-outs for quick takedowns in a row
+- Player levels with titles, earned by the same play that earns coins. Each new level pays a bonus and changes nothing in a match
+- Three goals for each match, such as a takedown with a grenade, that pay coins. They show on the scoreboard and the pause menu
+- The final screen shows accuracy, damage, headshots and your best run
 - **A living world**:
   - Stillwater, a green valley with a lake you can wade in, a bridge, two pump houses, trees, ferns, grass, flags and birds
   - Day and night: a moving sun with long shadows at dawn and dusk, a moon, stars, and lamps that come on at dusk. The host picks the starting time and how fast it passes, or stops the clock

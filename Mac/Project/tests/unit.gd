@@ -406,6 +406,33 @@ func test_ranks() -> void:
 	equal(Profile.grade({"time": 9999.0, "spotted": 20, "downs": 9}, 300.0), {"score": 0, "rank": "C"}, "never below zero")
 
 
+func test_challenges() -> void:
+	for mode: String in ArenaMatch.MODES:
+		for s in 40:
+			var got := Challenges.pick(mode, s)
+			var ids := {}
+			for c in got:
+				ids[c.id] = true
+				if mode == "guns":
+					check(c.id != "frags", "no grenade goal where there are no grenades")
+				if mode != "zones":
+					check(c.id != "zones", "no zone goal without zones")
+			if ids.size() != Challenges.COUNT:
+				check(false, "%s seed %d gives three different goals" % [mode, s])
+	equal(Challenges.pick("teams", 5), Challenges.pick("teams", 5), "one seed always gives the same goals")
+	var level := Level.new()
+	var m := ArenaMatch.new()
+	for c: Dictionary in Challenges.ALL:
+		check(m.mine.has(c.id), "a match counts " + c.id)
+		check(not Challenges.text(c).contains("%"), c.id + " reads well")
+	level.free()
+	m.free()
+	var list: Array[Dictionary] = [{"id": "kinds", "text": "%d", "need": 2, "pay": 5, "done": false}]
+	equal(Challenges.reached(list, {"kinds": {1: true}}).size(), 0, "one gun is not two")
+	equal(Challenges.reached(list, {"kinds": {1: true, 2: true}}).size(), 1, "two guns are")
+	equal(Challenges.reached(list, {"kinds": {1: true, 2: true, 3: true}}).size(), 0, "a goal pays once")
+
+
 func test_career() -> void:
 	var keep := [Profile.path, Profile.coins, Profile.career]
 	Profile.path = "user://unit_career.cfg"
