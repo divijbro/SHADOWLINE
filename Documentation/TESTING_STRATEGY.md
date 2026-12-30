@@ -29,7 +29,7 @@ Run on Linux in a cloud container with no graphics card, on 30 December 2026:
 - One match between two connected copies on the same machine, with the same time of day and weather on both.
 - Pictures of all times of day and weathers, looked at by eye on software OpenGL. A smaller set was looked at on the Forward+ and Mobile renderers through a software Vulkan driver.
 - Windows and macOS test builds were exported. The Windows game data was then played on Linux for a short bot match on two maps. The macOS app passed one match without a window on an Apple M5.
-- The Windows program ran under Wine 9.0 on Linux on 30 December 2026, with `WINEDLLOVERRIDES=dinput8=` because Wine's own `dinput8` crashed it at the start. It passed a bot match, hosted a match for a Linux copy and joined one, both without a window, and drew six menu screens with a software OpenGL driver. When it joined, the check's total of takedowns failed. The cause was the check, which did not allow for the bot whose place the guest took, and it is now corrected. That corrected check has passed for a Linux guest, and has not been repeated for the Windows guest.
+- The Windows program ran under Wine 9.0 on Linux on 30 December 2026, with `WINEDLLOVERRIDES=dinput8=` because Wine's own `dinput8` crashed it at the start. It passed a bot match, hosted a match for a Linux copy and joined one, both without a window, and drew six menu screens with a software OpenGL driver. A first try as guest failed one count because of a mistake in the check. With that corrected, a build of commit 3d59688 passed as guest.
 - **Nothing has been run on real Windows, Android or iPad.**
 
 ## Results for 1.0.1
