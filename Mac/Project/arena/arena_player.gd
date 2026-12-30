@@ -21,6 +21,10 @@ var _tap := 0.0
 var _climb := 0.0
 var scope_step := 0
 var grenades := 2
+var _helped: Node3D  # the enemy the aiming help is about, or null
+var _help := 0.0  # how close the crosshair is to them, 0 to 1
+var _help_wait := 0.0
+var _looked := 0.0  # seconds left in which the player counts as steering
 var _throw_wait := 0.0
 var _model: MeshInstance3D
 var _gloves: OwnHands
@@ -45,6 +49,60 @@ func _ready() -> void:
 	for g in Arsenal.GUNS:
 		ammo.append(g.mag)
 	select(int(Settings.data.game.gun))
+
+
+## Fingers and sticks are slower than a mouse. Over an enemy in plain sight the view turns slower, and while the
+## player is steering, walking or shooting it follows them a little. It goes for the body, never the head, and
+## it never moves on its own.
+func helps() -> bool:
+	return Settings.data.controls.aim_help and (Settings.is_touch() or Settings.last_device == "pad") and not bot
+
+
+func _look(by: Vector2) -> void:
+	if by != Vector2.ZERO:
+		_looked = 0.15
+	super(by * (1.0 - 0.45 * _help))
+
+
+func _find_help() -> void:
+	_helped = null
+	_help = 0.0
+	if not helps() or dead or arena == null or not controls_on:
+		return
+	var from := cam.global_position
+	var ahead := -cam.global_basis.z
+	var reach := 60.0 if aiming else 40.0
+	var sky: LivingSky = arena._level.living
+	if sky and not sky.level.indoor:
+		reach = minf(reach, Climate.sight(sky.state))
+	for u in arena.units:
+		var f: Node3D = arena.units[u]
+		if f.dead or not arena.enemies(uid, u):
+			continue
+		var to: Vector3 = f.aim_point() - from
+		var d := to.length()
+		if d > reach or d < 1.0:
+			continue
+		# As wide as a person at that distance, and a little more.
+		var near := 1.0 - ahead.angle_to(to) / (atan(0.75 / d) + deg_to_rad(1.8))
+		if near > _help and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, f.aim_point(), 1)).is_empty():
+			_help = near
+			_helped = f
+
+
+func _follow_help(delta: float) -> void:
+	_looked -= delta
+	if _helped == null or not is_instance_valid(_helped) or _helped.dead:
+		_help = 0.0
+		return
+	var busy := _looked > 0.0 or _held or Vector2(velocity.x, velocity.z).length() > 1.0
+	if not busy:
+		return
+	var to: Vector3 = _helped.aim_point() - cam.global_position
+	var k := (1.0 - exp(-2.4 * delta)) * minf(_help * 1.5, 1.0)
+	var most := 0.9 * delta
+	yaw = wrapf(yaw + clampf(wrapf(atan2(-to.x, -to.z) - yaw, -PI, PI) * k, -most, most), -PI, PI)
+	pitch += clampf((atan2(to.y, Vector2(to.x, to.z).length()) - pitch) * k * 0.5, -most, most)
 
 
 func max_health() -> float:
@@ -267,6 +325,10 @@ func spread() -> float:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	_help_wait -= delta
+	if _help_wait <= 0.0:
+		_help_wait = 0.06
+		_find_help()
 	_next_shot -= delta
 	_draw_time -= delta
 	_throw_wait -= delta
@@ -361,6 +423,7 @@ static func is_head(from: Vector3, dir: Vector3, at: Vector3) -> bool:
 
 
 func _process(delta: float) -> void:
+	_follow_help(delta)
 	# Once down, the view turns to whoever did it.
 	if dead and arena and arena.fallen and is_instance_valid(arena.units.get(arena.fallen.by)):
 		var by: Node3D = arena.units[arena.fallen.by]

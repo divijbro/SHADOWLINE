@@ -198,6 +198,7 @@ func _build_controls() -> void:
 	_toggle("Toggle sprint", "controls", "toggle_sprint")
 	_toggle("Toggle crouch", "controls", "toggle_crouch")
 	_toggle("Toggle aim", "controls", "toggle_aim", "Press once to aim and again to stop, instead of holding.")
+	_toggle("Aiming help", "controls", "aim_help", "For touch and controllers only. The view slows over an enemy you can see and gently keeps up with them.")
 	_slider("Look speed while aiming", "controls", "aim_sensitivity", 0.1, 1, 0.02, pct)
 	_toggle("Head movement", "controls", "head_bob")
 	_toggle("Vibration", "controls", "vibration")

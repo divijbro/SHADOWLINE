@@ -46,6 +46,9 @@ Easy, Normal, Hard and Merciless change reaction time, aim error, turning speed 
 
 There are four kinds, shared equally between the teams: steady, rusher, marksman and flanker. They like different guns, distances and cover, and flankers most often go round to attack from the side. None of them hits harder or aims better than another. Bots on a team tell each other where enemies are within 26 metres, and run from live grenades.
 
+## Aiming help
+Touch and controller players meet people with a mouse, so they get a little help. Within 40 metres, or 60 while aiming, the view turns up to 45% slower over an enemy in plain sight and follows them gently while the player is steering, walking or shooting. It aims for the body, never the head, and never moves by itself. Settings, Controls turns it off.
+
 ## Practice range
 Opens from the main menu on the chosen map. Half the bots walk about, half stand still, and none shoot. Grenades refill. Each hit shows its damage, the health left and the distance. It pays no coins and counts towards nothing.
 

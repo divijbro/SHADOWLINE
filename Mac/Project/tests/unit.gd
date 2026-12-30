@@ -666,6 +666,71 @@ func test_announcer() -> void:
 	equal(Announcer.new().run(0.1, m), [], "practice stays quiet")
 
 
+func test_aiming_help() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "minutes": 5, "skill": 0, "time": "midday", "weather": "clear"})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var foe: Fighter = m.units.values().filter(func(u): return u is Fighter)[0]
+	foe.stand_by()
+	var ahead := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+	foe.global_position = p.global_position + ahead * 6.0
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	p.set_physics_process(false)
+	p.set_process(false)
+	var aim := func(off: float) -> void:
+		var to: Vector3 = foe.aim_point() - p.cam.global_position
+		p.yaw = atan2(-to.x, -to.z) + deg_to_rad(off)
+		p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+		p._place_camera(0.001)
+	var device := Settings.last_device
+	Settings.last_device = "keys"
+	aim.call(3.0)
+	p._find_help()
+	equal(p._help, 0.0, "a mouse gets no help")
+	Settings.last_device = "pad"
+	p._find_help()
+	check(p._helped == foe and p._help > 0.2, "a controller gets some (%.2f)" % p._help)
+	var before := p.yaw
+	p._looked = 0.0
+	p._held = false
+	p.velocity = Vector3.ZERO
+	p._follow_help(0.1)
+	equal(p.yaw, before, "the view never moves on its own")
+	p._looked = 1.0
+	p._follow_help(0.1)
+	var step := absf(rad_to_deg(before - p.yaw))
+	check(step > 0.05 and step < 1.5, "it follows gently (%.2f degrees)" % step)
+	before = p.yaw
+	p._look(Vector2(0.1, 0.0))
+	check(absf(before - p.yaw) < 0.099, "and the view turns slower")
+	aim.call(25.0)
+	p._find_help()
+	equal(p._help, 0.0, "nothing for an enemy off to the side")
+	aim.call(0.0)
+	var wall := StaticBody3D.new()
+	var box := CollisionShape3D.new()
+	box.shape = BoxShape3D.new()
+	(box.shape as BoxShape3D).size = Vector3(4, 6, 0.4)
+	wall.add_child(box)
+	Game.level.add_child(wall)
+	wall.global_transform = Transform3D(Basis(Vector3.UP, p.yaw), p.global_position + ahead * 3.0)
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	p._find_help()
+	equal(p._help, 0.0, "nothing through a wall")
+	wall.free()
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	p._find_help()
+	check(p._help > 0.5, "back when the wall is gone")
+	Settings.data.controls.aim_help = false
+	p._find_help()
+	equal(p._help, 0.0, "it can be turned off")
+	Settings.data.controls.aim_help = true
+	Settings.last_device = device
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):
