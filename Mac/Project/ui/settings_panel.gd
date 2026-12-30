@@ -133,7 +133,7 @@ func _build_graphics() -> void:
 	var rd: bool = Settings.hardware.get("has_rd", false)
 	var full: bool = Settings.hardware.method == "forward_plus"
 	var on_off := [[-1, "From preset"], [0, "Off"], [1, "On"]]
-	_cycle("Textures", "graphics", "fx_textures", [[-1, "From preset"], [0, "Standard (1K)"], [1, "High resolution (up to 4K)"]], "High resolution needs about 0.5 GB more graphics memory. Leave it on Standard with 8 GB of memory.")
+	_cycle("Textures", "graphics", "fx_textures", [[-1, "From preset"], [0, "Standard (1K)"], [1, "High resolution (up to 4K)"]], "High resolution needs about 0.3 GB more graphics memory. Leave it on Standard with 8 GB of memory.")
 	_cycle("Surface detail", "graphics", "fx_surface", [[-1, "From preset"], [0, "Low"], [1, "Medium"], [2, "High"]], "Fine grain and depth on walls and floors.")
 	_cycle("Shadows", "graphics", "fx_shadows", [[-1, "From preset"], [0, "Lowest"], [1, "Low"], [2, "Medium"], [3, "High"], [4, "Highest"]])
 	var aa := [[-1, "From preset"], [0, "Off"], [2, "MSAA 2x"], [3, "MSAA 4x"]]

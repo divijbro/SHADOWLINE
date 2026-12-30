@@ -91,6 +91,7 @@ func _process(delta: float) -> void:
 			# Coming back into the match hands control back, so hold it until the message is done.
 			level.player.controls_on = false
 	var ins := UiKit.insets(self)
+	ins.x += _shift()
 	var w := minf(size.x * 0.40, 560.0)
 	_entry.position = Vector2(ins.x, _base())
 	_entry.size = Vector2(w, 40)
@@ -104,10 +105,16 @@ func _base() -> float:
 	return size.y * (0.40 if Settings.is_touch() else 0.72)
 
 
+## On a touch screen the gun list shows on the left, so chat starts beside it.
+func _shift() -> float:
+	return 275.0 if Settings.is_touch() else 0.0
+
+
 func _draw() -> void:
 	if not Settings.data.game.chat:
 		return
 	var ins := UiKit.insets(self)
+	ins.x += _shift()
 	var y := _base() - 14.0
 	var f := UiKit.font(0.2)
 	var n := 0

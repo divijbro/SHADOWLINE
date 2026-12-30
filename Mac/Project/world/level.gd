@@ -44,8 +44,18 @@ func _ready() -> void:
 	apply_quality()
 	RenderingServer.global_shader_parameter_set("world_wet", wetness)
 	_load_baked_light()
+	_keep_scenery()
 	Audio.ambience(beds)
 	Audio.music(track)
+
+
+## Big pieces such as hillsides, tree lines and floors are never hidden by occlusion culling. The
+## test can lag behind a sudden camera move (a respawn), and a missing hillside is far more
+## noticeable than the little it saves.
+func _keep_scenery() -> void:
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if g.get_aabb().get_longest_axis_size() > 14.0:
+			g.ignore_occlusion_culling = true
 
 
 func _load_baked_light() -> void:

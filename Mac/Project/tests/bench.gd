@@ -1,7 +1,7 @@
 extends Node
 ## Graphics benchmark: eight fixed tests, each measured for average speed, evenness and memory.
 ## Offscreen: display presentation and vertical sync are excluded.
-## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] --out=FILE.json
+## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] [--only=outdoor,indoor] --out=FILE.json
 
 ## Test: [map, x, y, z, yaw, pitch, what is set up in front of the camera]
 const TESTS := {
@@ -29,6 +29,8 @@ func _ready() -> void:
 	var load_s := 0.0
 	var idle := float(Settings.args.get("settle", 1.2))
 	for id in TESTS:
+		if Settings.args.has("only") and not id in str(Settings.args.only).split(","):
+			continue
 		var t: Array = TESTS[id]
 		if t[0] != map:
 			map = t[0]

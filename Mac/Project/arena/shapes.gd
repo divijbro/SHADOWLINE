@@ -67,7 +67,7 @@ static func ball(r: float) -> SphereMesh:
 	var s := SphereMesh.new()
 	s.radius = r
 	s.height = r * 2.0
-	s.radial_segments = 16
+	s.radial_segments = 14
 	s.rings = 8
 	return s
 
@@ -84,7 +84,9 @@ class Sculpt:
 		tools[mat].append_from(mesh, 0, xf)
 
 	func box(size: Vector3, at: Vector3, mat: String, turn := Vector3.ZERO, k := 0.22) -> void:
-		add(Shapes.soft_box(k), Transform3D(Basis.from_euler(turn) * Basis.from_scale(size), at), mat)
+		# Small parts need fewer facets to look round.
+		var big := maxf(size.x, maxf(size.y, size.z))
+		add(Shapes.soft_box(k, 2 if big < 0.06 else 3 if big < 0.16 else 4), Transform3D(Basis.from_euler(turn) * Basis.from_scale(size), at), mat)
 
 	## A round bar from a to b.
 	func bar(a: Vector3, b: Vector3, r0: float, r1: float, mat: String, sides := 14) -> void:
@@ -97,7 +99,7 @@ class Sculpt:
 
 	## A smooth limb or torso from a to b. Each ring is (how far along 0..1, half width, half depth),
 	## and the outline between rings is curved. `bow` pushes the middle forwards, like a calf or a chest.
-	func loft(a: Vector3, b: Vector3, rings: Array, mat: String, bow := 0.0, sides := 18, square := 0.0) -> void:
+	func loft(a: Vector3, b: Vector3, rings: Array, mat: String, bow := 0.0, sides := 16, square := 0.0) -> void:
 		var y := (b - a).normalized()
 		var x := Vector3.RIGHT if absf(y.x) < 0.9 else Vector3.BACK
 		var z := x.cross(y).normalized()
@@ -105,9 +107,9 @@ class Sculpt:
 		var st := SurfaceTool.new()
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 		st.set_smooth_group(0)
-		var steps := (rings.size() - 1) * 4
+		var steps := (rings.size() - 1) * 3
 		for j in steps + 1:
-			var f := float(j) / 4.0
+			var f := float(j) / 3.0
 			var i := mini(int(f), rings.size() - 2)
 			var r: Vector3 = rings[i].cubic_interpolate(rings[i + 1], rings[maxi(i - 1, 0)], rings[mini(i + 2, rings.size() - 1)], f - i)
 			var mid := a.lerp(b, r.x) + z * sin(clampf(r.x, 0.0, 1.0) * PI) * bow
@@ -137,9 +139,11 @@ class Sculpt:
 	func ball(r: float, at: Vector3, mat: String, stretch := Vector3.ONE) -> void:
 		add(Shapes.ball(r), Transform3D(Basis.from_scale(stretch), at), mat)
 
+	## One mesh, with simpler versions built in for when it is small on screen.
 	func done() -> ArrayMesh:
-		var out := ArrayMesh.new()
+		var im := ImporterMesh.new()
 		for m in tools:
-			tools[m].commit(out)
-			out.surface_set_material(out.get_surface_count() - 1, Kit.glow(Color(0.30, 0.72, 0.95), 1.6) if m == "glow" else Shapes.visor() if m == "visor" else Kit.carried(m))
-		return out
+			tools[m].index()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, tools[m].commit_to_arrays(), [], {}, Kit.glow(Color(0.30, 0.72, 0.95), 1.6) if m == "glow" else Shapes.visor() if m == "visor" else Kit.carried(m), m)
+		im.generate_lods(60.0, 60.0, [])
+		return im.get_mesh()

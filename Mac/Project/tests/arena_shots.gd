@@ -15,6 +15,7 @@ func _ready() -> void:
 		await Game.to_menu()
 		await _shot("menu")
 		Game.show_screen(SettingsPanel.new())
+		await _idle(1.0)
 		await _shot("settings")
 		(Game._screen as SettingsPanel).body.get_parent().scroll_vertical = 620
 		await _shot("settings_effects")

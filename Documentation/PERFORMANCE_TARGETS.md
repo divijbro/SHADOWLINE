@@ -7,7 +7,23 @@
 | Capable phone or tablet | Mobile High | 60 fps |
 | Capable desktop | Desktop Medium and up | 60 fps or more |
 
-## Measured results
+## Version 2.0.0: memory by profile
+Measured on 30 December 2026 with `tests/bench.gd` on a cloud computer **without a graphics card**, OpenGL Compatibility renderer, 640 x 360, 30% 3D scale. Memory figures are useful. Frame rates from this machine say nothing about a real GPU, so they are not listed. **No frame rate has been measured for 2.0.0 on any real device**, and the 30 and 60 fps targets are unproven for it.
+
+| Preset | Textures used | Texture memory | All graphics memory | Engine memory | Triangles, indoor test | Triangles, 12 fighters |
+|---|---|---|---|---|---|---|
+| Mobile Low | Standard | 24 MB | 54 MB | 109 MB | 65 thousand | 336 thousand |
+| Desktop Medium | Standard | 283 MB | 315 MB | 110 MB | 403 thousand | 790 thousand |
+| Desktop High | High resolution | 586 MB | 615 MB | 110 MB | 1.17 million | not completed |
+
+- Engine memory is what Godot reports for itself. It is not the whole app: the driver, compiled shaders and system libraries come on top.
+- Numbers rise with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
+- Triangle counts were taken just before large scenery was exempted from occlusion culling, so they are now somewhat higher.
+- The Desktop High run was stopped by its time limit after the indoor test. Desktop Low, Mobile High and Ultra were not run.
+
+To repeat on a real device: `godot --path Mac/Project -- --tool=bench --preset=desktop_medium --out=FILE`.
+
+## Measured results, version 1.0.1 (before the graphics upgrade)
 **Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery at 14%. Version 1.0.1 built app, 1920 x 1080 window, 30 December 2026.
 
 | Preset | Renderer | 3D scale | Average fps | Slowest view | 95th percentile frame | GPU memory | Peak app memory |

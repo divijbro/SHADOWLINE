@@ -49,7 +49,7 @@ void sky() {
 		vec2 toward = normalize(sun.xz + 0.0001) * 0.045;
 		vec2 hv = d.xz / (d.y + 0.30);
 		float streak = texture(noise_tex, vec2(dot(hv, vec2(0.8, 0.6)) * 0.035, dot(hv, vec2(-0.6, 0.8)) * 0.21) + TIME * 0.0006).g;
-		c = mix(c, cloud_lit * 1.15 + glow_color * glow_strength * pow(side, 2.0) * 0.5, smoothstep(0.50, 0.82, streak) * smoothstep(0.06, 0.4, d.y) * 0.45);
+		c = mix(c, cloud_lit * 1.15 + glow_color * glow_strength * pow(side, 2.0) * 0.5, smoothstep(0.50, 0.82, streak) * smoothstep(0.06, 0.4, d.y) * 0.26);
 		vec2 uv = d.xz / (d.y + 0.34);
 		float n = density(uv);
 		float cl = smoothstep(1.0 - cloud_cover - 0.08, 1.0 - cloud_cover + 0.20, n);
