@@ -37,6 +37,7 @@ var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var bot_move := Vector3.ZERO
 var bot := false
+var aim_cut := 0.04  # while aiming, anything nearer than this is left out
 var aim_rest := Vector3(0.0, -0.16, -0.42)
 var aim_zoom := 14.0
 var hip_rest := Vector3(0.215, -0.215, -0.50)
@@ -264,6 +265,8 @@ func _place_camera(delta: float) -> void:
 	var goal := rest + tb + Vector3(-_sway.x * 0.18, _sway.y * 0.15 + _land * 0.18, _kick * 0.09)
 	_tool.position = _tool.position.lerp(goal, 1.0 - exp(-16.0 * delta))
 	# Held a little inwards from the hip, and dead straight along the sights.
+	# Aiming: whatever is right against the eye, such as the stock, would only be a grey blur in the way.
+	cam.near = lerpf(cam.near, aim_cut if aiming else 0.04, 1.0 - exp(-16.0 * delta))
 	_toe = lerpf(_toe, 0.0 if aiming else 0.06, 1.0 - exp(-16.0 * delta))
 	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - _toe - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
 	_tool.visible = _tool_shown and (armed or _tool.position.y > -0.55)

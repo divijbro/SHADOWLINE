@@ -73,6 +73,7 @@ func select(i: int) -> void:
 	# Aiming brings the stock back past the eye. Held any further out, it would fill the lower half of the view.
 	var back: float = -_model.mesh.get_aabb().position.z * 0.82
 	aim_rest = Vector3(GunModel.get_gun(i).get("side", 0.0), -GunModel.get_gun(i).sight * 0.82, -clampf(0.40 - back, 0.18, 0.30))
+	aim_cut = GunModel.get_gun(i).get("cut", 0.04)
 	scope_step = 0
 	aim_zoom = zoom_for(g, scope_step)
 	_aim_latch = false

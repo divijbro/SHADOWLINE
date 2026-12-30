@@ -31,7 +31,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Assists: 80 damage to an enemy a team mate finishes pays 5 coins
 - Gun rules for any match: all guns, or only rifles, snipers, shotguns, pistols or rockets
 - A new main menu, set in the market square of Old Town, with your own soldier in the uniform you chose
-- Aiming: sights line up with the centre of the screen, and the stock no longer blocks the view
+- Aiming: sights line up with the centre of the screen, and stocks and forearms right against the eye no longer block the view
 - Fixed stripes that tore across brick walls seen from very close at an angle
 - A radar with the map's shape, your team, and enemies who fire. It can be turned off
 - Call-outs for quick takedowns in a row
