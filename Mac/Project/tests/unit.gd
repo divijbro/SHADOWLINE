@@ -738,11 +738,11 @@ func test_aiming_help() -> void:
 	equal(p.yaw, before, "the view never moves on its own")
 	p._looked = 1.0
 	p._follow_help(0.1)
-	var step := absf(rad_to_deg(before - p.yaw))
+	var step := absf(rad_to_deg(angle_difference(before, p.yaw)))
 	check(step > 0.05 and step < 1.5, "it follows gently (%.2f degrees)" % step)
 	before = p.yaw
 	p._look(Vector2(0.1, 0.0))
-	check(absf(before - p.yaw) < 0.099, "and the view turns slower")
+	check(absf(angle_difference(before, p.yaw)) < 0.099, "and the view turns slower")
 	aim.call(25.0)
 	p._find_help()
 	equal(p._help, 0.0, "nothing for an enemy off to the side")
