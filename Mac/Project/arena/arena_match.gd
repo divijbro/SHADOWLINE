@@ -344,7 +344,31 @@ func _spawn(uid: int) -> void:
 	_calm[uid] = 0.0
 	_safe[uid] = 1.5
 	_due.erase(uid)
-	Net.event.rpc("spawn", {"uid": uid, "at": at.origin, "yaw": at.basis.get_euler().y, "gun": -1})
+	Net.event.rpc("spawn", {"uid": uid, "at": at.origin, "yaw": _open_side(at), "gun": -1})
+
+
+## The way to face at a starting place: as built, unless that is into a wall. Then the most open side.
+func _open_side(at: Transform3D) -> float:
+	var yaw := at.basis.get_euler().y
+	var space := _level.get_world_3d().direct_space_state
+	var room := func(y: float) -> float:
+		var least := 40.0
+		for off: float in [-0.25, 0.0, 0.25]:
+			var from := at.origin + Vector3.UP * 1.5
+			var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.FORWARD.rotated(Vector3.UP, y + off) * 40.0, 1))
+			if hit:
+				least = minf(least, from.distance_to(hit.position))
+		return least
+	var best: float = room.call(yaw)
+	if best > 6.0:
+		return yaw
+	for k in range(1, 16):
+		var y := at.basis.get_euler().y + k * TAU / 16.0
+		var r: float = room.call(y)
+		if r > best + 0.5:
+			best = r
+			yaw = y
+	return yaw
 
 
 ## The spawn point with the most room around it, counting enemies most and leaning towards friends.

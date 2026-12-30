@@ -7,8 +7,33 @@
 | Capable phone or tablet | Mobile Medium, Mobile High | 60 fps |
 | Capable desktop | Desktop Medium and up | 60 fps or more |
 
+## Version 2.0.0 on a real computer
+MacBook Air with Apple M5, 16 GB, 1920 x 1080, 31 December 2026, commit b17ab15, before the lighter maps described below. A real match with eight fighters, midday, cloudy, six starting views on each map, one second each, drawn without a window. Vertical sync and putting the picture on the screen are not included. Average frames per second, with the slowest view in brackets:
+
+| Map | Low | Medium | High |
+|---|---|---|---|
+| Old Town | 183 (175) | 129 (124) | 71 (69) |
+| Turbine Hall | 178 (166) | 137 (125) | 75 (70) |
+| Switchyard | 156 (153) | 110 (102) | 61 (60) |
+| Stillwater | 156 (141) | 110 (102) | 59 (54) |
+
+Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics memory: 503 to 556 MB on Low, 539 to 591 MB on Medium, 1,081 to 1,102 MB on High. A second run of High was 4 to 8% slower, probably from heat. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
+
+## Lighter maps
+Draw calls in one frame, counted by `tests/bench.gd` in Old Town's main view at midday:
+
+| Profile | Before | After |
+|---|---|---|
+| Mobile Low | 1,677 | 475 |
+| Desktop Medium | 5,398 | 1,100 |
+
+- Each lamp that casts shadows draws its surroundings again, up to six times. By day outdoors nobody can see that, so lamps cast no shadows then. At night and indoors the nearest few still do.
+- Materials with little geometry share wide squares of the map instead of one mesh every 12 to 16 metres. Each shared mesh is kept within reach of seven lamps at most, because the lighter renderers light a mesh with eight.
+- Far trees share wide squares too.
+- `--tool=bench --list` shows what each kind of object costs in a view. `tools/weigh_level.gd` counts what a map holds.
+
 ## Version 2.0.0: seventeen scenes on every profile
-Measured on 30 December 2026 with `tests/bench.gd` (`--tool=bench`) on a cloud computer **without a graphics card**, drawing in software: OpenGL Compatibility renderer, 640 x 360, 50% 3D scale. **No frame rate has been measured for 2.0.0 on any real device, so the 30 and 60 fps targets are unproven.** The times below only compare one profile with another. A real graphics card is hundreds of times faster and has different weak spots.
+Measured on 30 December 2026 with `tests/bench.gd` (`--tool=bench`) on a cloud computer **without a graphics card**, drawing in software: OpenGL Compatibility renderer, 640 x 360, 50% 3D scale. These numbers are from before the lighter maps. The times below only compare one profile with another. A real graphics card is hundreds of times faster and has different weak spots.
 
 ### Memory, work and loading
 | Profile | Scenes run | Peak graphics memory | Engine memory | Most draw calls | Most triangles | Longest load, software |

@@ -359,7 +359,8 @@ func _process(delta: float) -> void:
 		_budget_shadows(cam)
 
 
-## Only the nearest lamps in view cast shadows; the preset sets how many.
+## Only the nearest lamps in view cast shadows; the preset sets how many. Each one draws its surroundings
+## again, up to six times, so by day outdoors, where nobody can see the difference, there are none.
 func _budget_shadows(cam: Camera3D) -> void:
 	var list: Array = []
 	for l in get_tree().get_nodes_in_group("lamp"):
@@ -368,5 +369,8 @@ func _budget_shadows(cam: Camera3D) -> void:
 			var ahead: float = (-cam.global_basis.z).dot((l.light.global_position - cam.global_position).normalized())
 			list.append([d * (1.0 if ahead > -0.1 else 2.2) * (0.7 if l.spot else 1.0), l.light])
 	list.sort_custom(func(a, b): return a[0] < b[0])
+	var most: int = Settings.active.lamp_shadows
+	if living and not indoor and not living.lamps_on():
+		most = 0
 	for i in list.size():
-		list[i][1].shadow_enabled = i < Settings.active.lamp_shadows and list[i][0] < 34.0
+		list[i][1].shadow_enabled = i < most and list[i][0] < maxf(list[i][1].get_param(Light3D.PARAM_RANGE) * 1.6, 12.0)

@@ -544,6 +544,21 @@ func test_fuel_barrels() -> void:
 	check(seen, "a good bot shoots the barrel beside its enemy")
 
 
+func test_spawn_views() -> void:
+	for map: String in ArenaMatch.MAPS:
+		await Game.start_match({"map": map, "mode": "teams", "fighters": 2, "minutes": 5, "skill": 0})
+		var m := Game.level.arena
+		await get_tree().physics_frame
+		var turned := 0
+		for s: Transform3D in Game.level.spawns:
+			var yaw: float = m._open_side(s)
+			turned += int(absf(angle_difference(yaw, s.basis.get_euler().y)) > 0.01)
+			var from := s.origin + Vector3.UP * 1.5
+			var hit := Game.level.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + Vector3.FORWARD.rotated(Vector3.UP, yaw) * 4.0, 1))
+			check(hit.is_empty(), "%s: nobody starts facing a wall at %s" % [map, s.origin])
+		print("  %s: %d of %d starting places turned to the open side" % [map, turned, Game.level.spawns.size()])
+
+
 func test_tips() -> void:
 	var keep := [Profile.path, Profile.tips]
 	Profile.path = "user://unit_tips.cfg"

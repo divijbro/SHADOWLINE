@@ -81,7 +81,7 @@ func _foes(places: Array) -> Array[Fighter]:
 			u.dead = false
 			u._to = at
 			u.global_position = at
-			u._to_yaw = atan2(at.x - _p.global_position.x, at.z - _p.global_position.z) + PI
+			u._to_yaw = atan2(at.x - _p.global_position.x, at.z - _p.global_position.z)
 			u.set_physics_process(true)
 			u.show()
 			_m.health[u.uid] = Arsenal.HEALTH
@@ -163,7 +163,7 @@ func _frag() -> void:
 
 ## One burst into a fuel barrel, two enemies beside it.
 func _fuel() -> void:
-	_put(Vector3(-0.6, 1.25, 21.4), -100, -2)
+	_put(Vector3(1.9, 1.25, 23.0), -65, -2)
 	_p.select(2)
 	var red: Fuel = _m.fuel[5]
 	var foes := _foes([red.global_position + Vector3(1.7, 0, 0.7), red.global_position + Vector3(0.6, 0, 1.9)])

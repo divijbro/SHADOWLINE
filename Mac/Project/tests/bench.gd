@@ -1,10 +1,13 @@
 extends Node
-## Graphics benchmark: seventeen fixed tests, each measured for average speed, evenness and memory.
+## Graphics benchmark: twenty fixed tests, each measured for average speed, evenness and memory.
 ## Offscreen: display presentation and vertical sync are excluded.
 ## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] [--only=day,indoor] --out=FILE.json
 
 ## Test: [map, x, y, z, yaw, pitch, what is set up in front of the camera, time of day, weather]
 const TESTS := {
+	"town": ["arena_town", 0.8, 2.9, 8.5, 0.0, 1.0, "", "midday", "clear"],
+	"harbour": ["arena_town", 7.5, 2.9, 23.4, 90.0, 0.0, "", "golden", "cloudy"],
+	"balcony": ["arena_town", 0.0, 5.9, -20.0, 180.0, -3.0, "", "midday", "clear"],
 	"day": ["arena_lake", -3.0, 2.6, 13.5, -8.0, 1.0, "", "midday", "clear"],
 	"sunset": ["arena_lake", -6.0, 2.7, -6.0, 20.0, 2.0, "", "sunset", "cloudy"],
 	"night": ["arena_lake", 12.5, 2.0, 24.0, 40.0, 3.0, "", "night", "clear"],
@@ -80,6 +83,8 @@ func _ready() -> void:
 		if Settings.args.has("pictures"):
 			DirAccess.make_dir_recursive_absolute(Settings.args.pictures)
 			img.save_png("%s/%s.png" % [Settings.args.pictures, id])
+		if Settings.args.has("list"):
+			await _list()
 		all.append_array(ms)
 		ms.sort()
 		var sum := tail
@@ -103,6 +108,58 @@ func _ready() -> void:
 		f.store_string(JSON.stringify(out, "  "))
 	SaveGame.erase()
 	get_tree().quit()
+
+
+## What stands in the scene, by mesh: helps find what is worth merging.
+func _list() -> void:
+	var by := {}
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if not n.is_visible_in_tree():
+			continue
+		var mesh: Mesh = n.mesh if n is MeshInstance3D else n.multimesh.mesh if n is MultiMeshInstance3D and n.multimesh else null
+		var count := mesh.get_surface_count() if mesh else 1
+		var key := "%s < %s < %s" % [mesh.resource_path.get_file() if mesh and mesh.resource_path else n.get_class(), n.name.rstrip("0123456789"), n.get_parent().get_script().get_global_name() if n.get_parent().get_script() else n.get_parent().name.rstrip("0123456789@")]
+		if not by.has(key):
+			by[key] = [0, 0]
+		by[key][0] += count
+		by[key][1] += int(n.cast_shadow != GeometryInstance3D.SHADOW_CASTING_SETTING_OFF) * count
+	var keys := by.keys()
+	keys.sort_custom(func(a, b): return by[a][0] > by[b][0])
+	for k in keys.slice(0, 40):
+		print("LIST %4d surfaces, %4d cast shadows  %s" % [by[k][0], by[k][1], k])
+	# What each group really adds in this view: hide it and count again.
+	var all := await _draws()
+	print("DRAWS %s in all" % [all])
+	var glow := get_tree().root.find_children("*", "Light3D", true, false).filter(func(l): return l.is_visible_in_tree())
+	for kind in ["OmniLight3D", "SpotLight3D", "DirectionalLight3D"]:
+		var some := glow.filter(func(l): return l.is_class(kind))
+		for l in some:
+			l.visible = false
+		print("DRAWS %d without %d of %s, %d with shadows" % [(await _draws())[0], some.size(), kind, some.filter(func(l): return l.shadow_enabled).size()])
+		for l in some:
+			l.visible = true
+	for r in get_tree().root.find_children("*", "ReflectionProbe", true, false):
+		r.visible = false
+	print("DRAWS %d without probes" % (await _draws())[0])
+	var groups := {}
+	for n: GeometryInstance3D in get_tree().root.find_children("*", "GeometryInstance3D", true, false):
+		if n.is_visible_in_tree():
+			var res: String = n.mesh.resource_path.get_file().get_slice("_", 0) if n is MeshInstance3D and n.mesh else n.multimesh.mesh.resource_path.get_file().get_slice("_", 0) if n is MultiMeshInstance3D and n.multimesh and n.multimesh.mesh else n.get_class()
+			groups.get_or_add(res, []).append(n)
+	for g in groups:
+		for n in groups[g]:
+			n.layers = 0
+		var left := await _draws()
+		for n in groups[g]:
+			n.layers = 1
+		if all[0] - left[0] > 3:
+			print("DRAWS %5d draws %8d triangles  %s" % [all[0] - left[0], all[1] - left[1], g])
+
+
+func _draws() -> Array:
+	for i in 3:
+		await RenderingServer.frame_post_draw
+	return [RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)]
 
 
 ## Everything the process holds, where the system says. Zero elsewhere: use Activity Monitor or adb.

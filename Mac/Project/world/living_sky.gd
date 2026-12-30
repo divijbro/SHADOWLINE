@@ -424,6 +424,10 @@ func _indoors(s: Dictionary, flash: float) -> void:
 		l.light_energy = clampf(day.get_luminance() * 2.4, 0.05, 2.0) + flash * 3.0
 
 
+func lamps_on() -> bool:
+	return _lamps_on
+
+
 ## Outdoor lamps come on when it is dark enough to need them.
 func _lamps(s: Dictionary) -> void:
 	var want: bool = s.dark > (0.32 if _lamps_on else 0.42)
@@ -432,7 +436,7 @@ func _lamps(s: Dictionary) -> void:
 	_smooth = true
 	_lamps_on = want
 	for l: Lamp in get_tree().get_nodes_in_group("lamp"):
-		if l.spot:
+		if l.spot or l.model == "street_lamp":
 			l.lit = want
 			l._show(1.0 if l.is_on() else 0.0)
 			l._quality()

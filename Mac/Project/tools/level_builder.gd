@@ -12,6 +12,10 @@ const FACING := {"N": 0.0, "S": 180.0, "E": -90.0, "W": 90.0}
 var snowy := true
 ## Size of the squares static geometry is merged into. Bigger ones cost fewer draws and hide less.
 var chunk := 12.0
+## How often a square may double for materials with little geometry, and what a shared one may hold.
+const WIDER := 4
+const SHARED_TRIANGLES := 8000
+const SHARED_LAMPS := 7
 ## Other surfaces for kit pieces on this map: start of the piece's name -> {kit surface: surface used here}.
 var swap := {}
 ## Painted lower part of the walls built by grid(), if any.
@@ -387,9 +391,11 @@ func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
 ## Many copies of one model in MultiMeshes, split into cells so distance culling works.
 func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true, group := "", from := 0.0) -> void:
 	outdoor = outdoor and snowy
+	# Far things are small and cheap, so they share much bigger squares.
+	var side := 160.0 if reach >= 500.0 else 28.0
 	var cells := {}
 	for xf in list:
-		var k := Vector2i((Vector2(xf.origin.x, xf.origin.z) / 28.0).floor())
+		var k := Vector2i((Vector2(xf.origin.x, xf.origin.z) / side).floor())
 		if not cells.has(k):
 			cells[k] = []
 		cells[k].append(xf)
@@ -427,7 +433,10 @@ func scatter(model: String, list: Array, reach: float, outdoor := true, shadows 
 		mi.visibility_range_end_margin = 8.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		mi.add_to_group("detail", true)
-		mi.custom_aabb = AABB(Vector3(-24, -14, -24), Vector3(48, 40, 48))
+		var box := AABB()
+		for xf in cells[k]:
+			box = box.expand(xf.origin - mid)
+		mi.custom_aabb = box.grow(6.0).merge(AABB(Vector3(-24, -14, -24), Vector3(48, 40, 48)))
 		if group:
 			mi.add_to_group(group, true)
 		_add(mi, "Scatter")
@@ -529,6 +538,56 @@ func _save_res(r: Resource, name: String) -> Resource:
 	return r
 
 
+static func _triangles(arr: Array) -> int:
+	return (arr[Mesh.ARRAY_INDEX].size() if arr[Mesh.ARRAY_INDEX] else arr[Mesh.ARRAY_VERTEX].size()) / 3
+
+
+## Decides which mesh each material goes into. Every surface is one draw, so a material with little geometry
+## shares squares two or four times as wide. Returns {mesh name: {material: SurfaceTool}}.
+func _share() -> Dictionary:
+	var parts := {}  # material -> {square: [[meshes], triangles, box]}
+	for key: Vector3i in _chunks:
+		for mk: String in _chunks[key]:
+			var m: ArrayMesh = _chunks[key][mk].commit()
+			parts.get_or_add(mk, {})[key] = [[m], _triangles(m.surface_get_arrays(0)), m.get_aabb()]
+	var plan := {}
+	for mk: String in parts:
+		var now: Dictionary = parts[mk]
+		for step in WIDER + 1:
+			var next := {}
+			if step < WIDER:
+				var up := {}
+				for k: Vector3i in now:
+					up.get_or_add(Vector3i(k.x >> 1, 0, k.z >> 1), []).append(k)
+				for q: Vector3i in up:
+					var joined := [[], 0, now[up[q][0]][2]]
+					for k: Vector3i in up[q]:
+						joined[0].append_array(now[k][0])
+						joined[1] += now[k][1]
+						joined[2] = joined[2].merge(now[k][2])
+					if joined[1] <= SHARED_TRIANGLES and _lamps_near(joined[2]) <= SHARED_LAMPS:
+						next[q] = joined
+						for k: Vector3i in up[q]:
+							now.erase(k)
+			for k: Vector3i in now:
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				for m: ArrayMesh in now[k][0]:
+					st.append_from(m, 0, Transform3D.IDENTITY)
+				plan.get_or_add("%s_%d_%d_%d" % [["chunk", "wide", "vast", "huge", "whole"][step], k.x, k.y, k.z], {})[mk] = st
+			now = next
+	return plan
+
+
+## The Compatibility renderer lights a mesh with eight lamps at most, and a fight brings some of its own.
+func _lamps_near(box: AABB) -> int:
+	var n := 0
+	for l in root.find_children("*", "Lamp", true, false):
+		var at: Vector3 = l.position
+		n += int(at.distance_to(at.clamp(box.position, box.end)) < l.reach)
+	return n
+
+
 func finish(tree: SceneTree, nav_box := AABB()) -> void:
 	for key in _soup:
 		if not _chunks.has(key):
@@ -549,17 +608,22 @@ func finish(tree: SceneTree, nav_box := AABB()) -> void:
 				st.begin(Mesh.PRIMITIVE_TRIANGLES)
 				_chunks[key][mk] = st
 			_chunks[key][mk].append_from(m, 0, Transform3D.IDENTITY)
-	for key in _chunks:
+	var plan := _share()
+	# Meshes from an earlier build that this one no longer makes.
+	for f in DirAccess.get_files_at("res://levels/%s" % id):
+		if f.get_slice("_", 0) in ["chunk", "wide", "vast", "huge", "whole"] and not plan.has(f.get_basename()):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path("res://levels/%s/%s" % [id, f]))
+	for name_ in plan:
 		var im := ImporterMesh.new()
 		var tris := 0
-		for mk in _chunks[key]:
-			var arr: Array = _chunks[key][mk].commit_to_arrays()
+		for mk in plan[name_]:
+			var arr: Array = plan[name_][mk].commit_to_arrays()
 			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Kit.material(mk.trim_suffix("+"), mk.ends_with("+")), mk)
-			tris += arr[Mesh.ARRAY_INDEX].size() / 3 if arr[Mesh.ARRAY_INDEX] else arr[Mesh.ARRAY_VERTEX].size() / 3
+			tris += _triangles(arr)
 		if tris > 1200:
 			im.generate_lods(25.0, 60.0, [])
 		var mi := MeshInstance3D.new()
-		mi.mesh = _save_res(im.get_mesh(), "chunk_%d_%d_%d" % [key.x, key.y, key.z])
+		mi.mesh = _save_res(im.get_mesh(), name_)
 		_add(mi, "Chunk")
 	if _occ_i:
 		var o := ArrayOccluder3D.new()
@@ -601,7 +665,7 @@ func finish(tree: SceneTree, nav_box := AABB()) -> void:
 	var err := ps.pack(root)
 	if err == OK:
 		err = ResourceSaver.save(ps, "res://levels/%s.tscn" % id)
-	print("level %s: %s, %d chunks, %d nodes, nav %d vertices" % [id, error_string(err), _chunks.size(), root.get_child_count(), points])
+	print("level %s: %s, %d meshes, %d nodes, nav %d vertices" % [id, error_string(err), plan.size(), root.get_child_count(), points])
 	root.free()
 
 
