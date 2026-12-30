@@ -29,10 +29,10 @@ const ACTIONS := {
 	"jump": [KEY_SPACE, "pad:%d" % JOY_BUTTON_A], "sprint": [KEY_SHIFT, "pad:%d" % JOY_BUTTON_LEFT_STICK],
 	"crouch": [KEY_C, "pad:%d" % JOY_BUTTON_B], "interact": [KEY_E, "pad:%d" % JOY_BUTTON_X],
 	"fire": ["mouse:1", KEY_F, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT], "focus": ["mouse:2", KEY_Q, "axis:%d" % JOY_AXIS_TRIGGER_LEFT],
-	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "reload": [KEY_R], "next_gun": ["mouse:5", KEY_X, "pad:%d" % JOY_BUTTON_RIGHT_SHOULDER], "prev_gun": ["mouse:4", KEY_Z, "pad:%d" % JOY_BUTTON_DPAD_LEFT],
+	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "strike": [KEY_V, "pad:%d" % JOY_BUTTON_RIGHT_STICK], "reload": [KEY_R], "next_gun": ["mouse:5", KEY_X, "pad:%d" % JOY_BUTTON_RIGHT_SHOULDER], "prev_gun": ["mouse:4", KEY_Z, "pad:%d" % JOY_BUTTON_DPAD_LEFT],
 	"chat": [KEY_ENTER], "scores": [KEY_TAB, "pad:%d" % JOY_BUTTON_BACK], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
 }
-const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Reload (controller)", "fire": "Fire", "focus": "Aim", "decoy": "Throw grenade", "reload": "Reload", "next_gun": "Next gun", "prev_gun": "Previous gun", "chat": "Chat", "scores": "Scoreboard", "torch": "Torch", "pause": "Pause"}
+const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Reload (controller)", "fire": "Fire", "focus": "Aim", "decoy": "Throw grenade", "strike": "Close strike", "reload": "Reload", "next_gun": "Next gun", "prev_gun": "Previous gun", "chat": "Chat", "scores": "Scoreboard", "torch": "Torch", "pause": "Pause"}
 
 var data: Dictionary = DEFAULTS.duplicate(true)
 var bindings: Dictionary = {}

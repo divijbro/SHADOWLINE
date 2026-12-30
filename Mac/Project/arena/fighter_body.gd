@@ -34,6 +34,7 @@ var _turn_to := 0.0  # how far the body turns while it falls
 var _slip := Vector3.ZERO  # where the push carries it
 var _lift := 0.0  # how high a blast throws it
 var _kick := 0.0
+var _jab := 0.0  # 1 as a close strike starts, 0 when it is over
 var _bend := 0.0
 var _move := Vector2.ZERO
 var _air := 0.0
@@ -142,6 +143,11 @@ func head_point() -> Vector3:
 	return _rig.global_transform * ((_man.p["Head"] as Vector3) + (_man.g["Head"] as Quaternion) * (_man.bind["Head"] as Quaternion).inverse() * Vector3(0, 0.09, 0.02))
 
 
+func strike() -> void:
+	_jab = 1.0
+	_calm = 0.0
+
+
 func shot() -> void:
 	_kick = 1.0
 	_calm = 0.0
@@ -180,6 +186,7 @@ func _process(delta: float) -> void:
 	_was_air = airborne
 	_land = lerpf(_land, 0.0, 1.0 - exp(-7.0 * delta))
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-14.0 * delta))
+	_jab = maxf(_jab - delta / 0.4, 0.0)
 	_swap = lerpf(_swap, 0.0, 1.0 - exp(-6.0 * delta))
 	_clock += delta
 	_calm += delta
@@ -306,4 +313,8 @@ func _torso(go: float, run: float) -> void:
 	var aim := Quaternion(Vector3.UP, _low * 0.75) * Quaternion(Vector3.RIGHT, -look + _low * 0.50 + _swap * 0.55 + _fall * 0.9 - _kick * 0.05)
 	var at := (_man.p["Neck"] as Vector3) + aim * (GUN_AT * _tall + Vector3(0.05, -0.12, -0.10) * _low - Vector3(0, _swap * 0.10, _kick * 0.045))
 	at.y -= _fall * 0.12
+	if _jab > 0.0:
+		var out := sin(_jab * _jab * PI)
+		aim = Quaternion(Vector3.UP, 0.7 * out) * aim
+		at += aim * Vector3(-0.05, 0.02, 0.22) * out
 	_gun.transform = Transform3D(Basis(aim), at)

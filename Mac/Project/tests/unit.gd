@@ -1,6 +1,7 @@
 extends Node
 ## Automated checks for the core systems. Uses its own save and settings files, never the player's.
 ## Run: Godot --headless --path . -- --tool=unit      Exit code 0 only if every check passes.
+## --only=WORD runs the tests with that word in their name. --part=1/3 runs a third of them, to share the work between runs.
 
 const SAVE := "user://unit_test.save"
 const CFG := "user://unit_test.cfg"
@@ -11,11 +12,19 @@ var _failed: Array[String] = []
 func _ready() -> void:
 	SaveGame.path = SAVE
 	SaveGame.erase()
+	var only: String = Settings.args.get("only", "")
+	var part: PackedStringArray = str(Settings.args.get("part", "1/1")).split("/")
+	var n := 0
 	for m in get_method_list():
-		if m.name.begins_with("test_"):
+		if m.name.begins_with("test_") and (only.is_empty() or only in m.name):
+			n += 1
+			if n % int(part[1]) != int(part[0]) % int(part[1]):
+				continue
 			var before := _failed.size()
 			await call(m.name)
 			print("%s %s" % ["ok  " if _failed.size() == before else "FAIL", m.name.trim_prefix("test_").replace("_", " ")])
+	if _passed == 0:
+		_failed.append("no checks ran")
 	for f in _failed:
 		print("  FAIL ", f)
 	print("UNIT %s: %d checks passed, %d failed" % ["PASS" if _failed.is_empty() else "FAIL", _passed, _failed.size()])
@@ -1108,8 +1117,7 @@ func test_survival_run() -> void:
 
 
 func test_first_draw_message() -> void:
-	if Game.mode != Game.Mode.PLAYING:
-		await Game.start_mission(0)
+	await Game.start_mission(0)
 	check(not Game._note.visible, "the message is gone once play starts")
 	var again: String = await Game._announce_first_draw(Campaign.MISSIONS[0].scene)
 	equal(again, "", "the message is shown only once per level")
@@ -1328,6 +1336,63 @@ func test_supplies_and_grenades() -> void:
 	for f in 90:
 		await get_tree().physics_frame
 	check(get_tree().get_nodes_in_group("grenade").is_empty(), "and goes off")
+
+
+func test_close_strike() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var foe: Fighter
+	for u in m.units.values():
+		u.stand_by()
+		if u is Fighter:
+			foe = u
+	m.set_physics_process(false)
+	m._safe.clear()
+	p.controls_on = true
+	p.pitch = 0.0
+	var ahead := Basis(Vector3.UP, p.yaw) * Vector3.FORWARD
+	foe.global_position = p.global_position + ahead * 1.5
+	await get_tree().physics_frame
+	check(Arsenal.BUTT.damage < Arsenal.HEALTH, "one blow cannot take full health")
+	p.ammo[p.gun] = 0
+	p.strike()
+	equal(m.health[foe.uid], Arsenal.HEALTH - 130.0, "a close strike lands, with an empty magazine too")
+	p.strike()
+	equal(m.health[foe.uid], Arsenal.HEALTH - 130.0, "not twice at once")
+	equal(ArenaPlayer.reach_for(p, m, p.cam.global_position, -ahead), [], "nothing behind the player is hit")
+	foe.global_position = p.global_position + ahead * 3.0
+	equal(ArenaPlayer.reach_for(p, m, p.cam.global_position, ahead), [], "nor out of reach")
+	equal(m.mine.shots, 0, "strikes leave the accuracy alone")
+	foe.global_position = p.global_position + ahead * 1.5
+	p._strike_wait = 0.0
+	p.strike()
+	equal(m.roster[p.uid].kills, 1, "the second blow takes them down")
+	check(Arsenal.gun(Arsenal.BUTT_ID).name == "Close strike", "and it has its own name in the feed")
+
+
+func test_strike_claims() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var foe := 0
+	for u in m.units:
+		m.units[u].stand_by()
+		if u != m.me:
+			foe = u
+	m.set_physics_process(false)
+	m._safe.clear()
+	var peer: int = m.roster[m.me].peer
+	m.units[foe].global_position = m.units[m.me].global_position + Vector3(9, 0, 0)
+	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH, "the host refuses a strike from nine metres")
+	m._struck.clear()
+	m.units[foe].global_position = m.units[m.me].global_position + Vector3(1.5, 0, 0)
+	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 200.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH, "and one that is too strong")
+	m._struck.clear()
+	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
+	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH - 130.0, "accepts an honest one, and not two in a row")
 
 
 func test_zones() -> void:

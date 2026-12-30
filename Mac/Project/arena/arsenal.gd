@@ -23,6 +23,9 @@ const FRAG_ID := 100
 const FRAG := {"id": "frag", "name": "Grenade", "kind": "Grenade", "damage": 200.0, "rate": 1.0, "auto": false, "mag": 2, "near": 1.6, "far": 7.0, "low": 0.15, "head": 1.0, "projectile": true, "fuse": 2.2, "velocity": 17.0, "sound": "gun_swap"}
 const FUEL_ID := 101
 const FUEL := {"id": "fuel", "name": "Fuel barrel", "kind": "Barrel", "damage": 230.0, "rate": 1.0, "auto": false, "mag": 1, "near": 2.0, "far": 7.5, "low": 0.15, "head": 1.0, "projectile": true, "sound": "gun_swap"}
+## A blow with the gun in hand, for enemies within arm's reach. Two of them take down a fighter with full health.
+const BUTT_ID := 102
+const BUTT := {"id": "butt", "name": "Close strike", "kind": "Close strike", "damage": 130.0, "rate": 1.25, "auto": false, "mag": 1, "near": 3.0, "far": 4.0, "low": 1.0, "head": 1.0, "reach": 2.2, "sound": "jump"}
 const REACH := 200.0
 ## What every fighter starts with. More than any gun can take in one pull of the trigger, headshots included.
 const HEALTH := 250.0
@@ -36,7 +39,7 @@ static func index_of(id: String) -> int:
 
 
 static func gun(i: int) -> Dictionary:
-	return FRAG if i == FRAG_ID else FUEL if i == FUEL_ID else GUNS[posmod(i, GUNS.size())]
+	return FRAG if i == FRAG_ID else FUEL if i == FUEL_ID else BUTT if i == BUTT_ID else GUNS[posmod(i, GUNS.size())]
 
 
 ## Damage for one pellet or beam tick at a distance.

@@ -45,6 +45,30 @@ func _ready() -> void:
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")
+	elif set_name == "strike":
+		await Game.start_match({"map": "arena_town", "mode": "practice", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		var p := Game.level.player as ArenaPlayer
+		var bots: Array = Game.level.arena.units.values().filter(func(u): return u is Fighter)
+		var bot: Fighter = bots.filter(func(u): return (u.uid >> 1) % 2)[0]
+		var other: Fighter = bots.filter(func(u): return u != bot and (u.uid >> 1) % 2)[0]
+		var at := Basis(Vector3.UP, p.yaw)
+		p.pitch = 0.0
+		bot.global_position = p.global_position + at * Vector3(0.1, 0, -1.7)
+		bot.yaw = p.yaw + PI
+		await _idle(1.0)
+		p.strike()
+		for i in 3:
+			await _idle(0.07)
+			await _shot("own_%d" % i)
+		bot.global_position = p.global_position + at * Vector3(-0.8, 0, -3.4)
+		other.global_position = p.global_position + at * Vector3(0.8, 0, -3.4)
+		bot.yaw = p.yaw - PI * 0.5
+		other.yaw = p.yaw + PI * 0.5
+		await _idle(1.0)
+		bot.body.strike()
+		for i in 3:
+			await _idle(0.08)
+			await _shot("seen_%d" % i)
 	elif set_name == "practice":
 		await Game.start_match({"map": "arena_town", "mode": "practice", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var p := Game.level.player as ArenaPlayer

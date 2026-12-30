@@ -72,6 +72,7 @@ var _hurt_by: Dictionary = {}
 var _safe: Dictionary = {}  # uid -> seconds of spawn protection
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
 var _send := 0.0
+var _struck := {}  # uid -> when their last close strike reached the host
 var _refill := 4.0  # practice only: seconds until grenades are topped up
 var _level: Level
 
@@ -482,10 +483,15 @@ func did_win() -> bool:
 ## Hits claimed by a client. The host checks who, whom, how much and how often before believing them.
 func on_hits(peer: int, gun: int, list: Array) -> void:
 	var by := uid_of(peer)
-	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun != Arsenal.FRAG_ID) or list.size() > 24:
+	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun not in [Arsenal.FRAG_ID, Arsenal.BUTT_ID]) or list.size() > 24:
 		return
+	if gun == Arsenal.BUTT_ID:
+		var now := Time.get_ticks_msec()
+		if list.size() > 1 or now - int(_struck.get(by, -9999)) < 500:
+			return
+		_struck[by] = now
 	# In a gun game only the gun in hand counts, or the one before it for shots already on their way.
-	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)] if config.mode == "guns" else ARMS[config.arms][1]):
+	if fixed_gun(by) >= 0 and gun != Arsenal.BUTT_ID and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)] if config.mode == "guns" else ARMS[config.arms][1]):
 		return
 	var g := Arsenal.gun(gun)
 	for h in list:
@@ -496,6 +502,9 @@ func on_hits(peer: int, gun: int, list: Array) -> void:
 		if not (units.has(to) or is_fuel(to)) or not is_finite(amount) or amount <= 0.0 or amount > Arsenal.ceiling(g) + 0.5:
 			continue
 		if amount > _budget.get(by, 0.0) or (units[by].dead and not g.get("projectile", false)):
+			continue
+		# Arm's reach, with room for how far two people move while the message travels.
+		if gun == Arsenal.BUTT_ID and (is_fuel(to) or units[by].global_position.distance_to(units[to].global_position) > 4.5):
 			continue
 		_budget[by] -= amount
 		if is_fuel(to):
@@ -805,7 +814,7 @@ static func pack(u: Node3D) -> PackedFloat32Array:
 
 ## Called by whoever pulled the trigger, for their own shots.
 func fired(uid: int, gun: int, from: Vector3, ends: PackedVector3Array, claims: Array) -> void:
-	if uid == me and gun != Arsenal.FRAG_ID and not Arsenal.gun(gun).get("projectile", false):
+	if uid == me and gun not in [Arsenal.FRAG_ID, Arsenal.BUTT_ID] and not Arsenal.gun(gun).get("projectile", false):
 		mine.shots += 1
 		mine.hits += int(not claims.is_empty())
 	show_shot(uid, gun, from, ends)
@@ -835,6 +844,12 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 		return
 	var g := Arsenal.gun(gun)
 	var u: Node3D = units[uid]
+	if gun == Arsenal.BUTT_ID:
+		# Quiet: nobody hears it from afar and it does not show on the radar.
+		if uid != me:
+			u.body.strike()
+			Audio.play_at("jump", u.global_position + Vector3.UP, -4.0, randf_range(1.2, 1.3))
+		return
 	var start: Vector3 = u.muzzle()
 	heard[uid] = Time.get_ticks_msec() * 0.001
 	if Net.is_host():

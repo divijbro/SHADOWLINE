@@ -56,6 +56,7 @@ var _last_seen := Vector3.ZERO
 var _look_wait := 0.0
 var _think := 0.0
 var _cool := 0.0
+var _butt := 0.0  # seconds until it can strike at arm's reach again
 var _ammo := 30
 var _reload := 0.0
 var _trigger := 0.0
@@ -432,6 +433,15 @@ func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
 	_swap -= delta
 	_trigger -= delta
 	var g := Arsenal.gun(gun)
+	_butt -= delta
+	if foe and _butt <= 0.0 and _seen > s.react and foe.global_position.distance_to(global_position) < 1.9:
+		# Better players notice sooner that a blow is quicker than another shot.
+		_butt = _rng.randf_range(0.85, 1.3) + [1.6, 0.8, 0.3, 0.0][skill]
+		var claim := ArenaPlayer.reach_for(self, arena, eye_point(), Basis.from_euler(Vector3(pitch, yaw, 0)) * Vector3.FORWARD)
+		if claim:
+			_cool = maxf(_cool, 0.4)
+			arena.fired(uid, Arsenal.BUTT_ID, eye_point(), PackedVector3Array(), claim)
+			return
 	if _reload > 0.0:
 		_reload -= delta
 		if _reload <= 0.0:

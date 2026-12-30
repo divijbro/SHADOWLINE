@@ -29,6 +29,7 @@ func _ready() -> void:
 	var feed := []
 	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
 	var heard := []
+	var together := 0.0
 	Net.chatted.connect(func(who: String, text: String, _tone: Color): heard.append(who + ": " + text))
 	var seconds := float(a.get("seconds", 60))
 	var t := 0.0
@@ -43,7 +44,9 @@ func _ready() -> void:
 	var spoke := false
 	while t < seconds and not m.over:
 		await get_tree().physics_frame
-		if not spoke and t > 4.0 and (m.humans() > 1 or not (a.has("host") or a.has("join"))):
+		# A host waits a moment, because someone who has just joined may still be loading.
+		together = together + get_physics_process_delta_time() if m.humans() > 1 else 0.0
+		if not spoke and t > 4.0 and (together > 5.0 or a.has("join") or not a.has("host")):
 			spoke = true
 			Net.say("hello from " + Settings.data.game.name)
 		var dt := 1.0 / Engine.physics_ticks_per_second

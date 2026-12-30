@@ -26,6 +26,8 @@ var _help := 0.0  # how close the crosshair is to them, 0 to 1
 var _help_wait := 0.0
 var _looked := 0.0  # seconds left in which the player counts as steering
 var _throw_wait := 0.0
+var _strike_wait := 0.0
+var strikes := 0  # thrown so far, landed or not
 var _model: MeshInstance3D
 var _gloves: OwnHands
 var _rng := RandomNumberGenerator.new()
@@ -268,6 +270,38 @@ func throw_decoy() -> void:
 	arena.fired(uid, Arsenal.FRAG_ID, from, PackedVector3Array([from + speed]), [])
 
 
+## A blow with the gun in hand. It works while reloading, and with an empty magazine.
+func strike() -> void:
+	if dead or arena == null or arena.over or _strike_wait > 0.0:
+		return
+	_strike_wait = 1.0 / float(Arsenal.BUTT.rate)
+	strikes += 1
+	_next_shot = maxf(_next_shot, 0.4)
+	_burst = 0
+	_kick = 0.8
+	Audio.buzz(0.4, 0.08)
+	Audio.play("jump", -3.0, 1.25, "Effects")
+	arena.fired(uid, Arsenal.BUTT_ID, cam.global_position, PackedVector3Array(), reach_for(self, arena, cam.global_position, -cam.global_basis.z))
+
+
+## The claim for a close strike: the nearest enemy in front, within reach, with nothing solid between.
+static func reach_for(who: Node3D, m: ArenaMatch, from: Vector3, ahead: Vector3) -> Array:
+	var best := []
+	var least: float = Arsenal.BUTT.reach
+	for u in m.units:
+		var f: Node3D = m.units[u]
+		if f.dead or not m.enemies(who.uid, u):
+			continue
+		# To the nearest part of them, so crouching or a step up does not spoil it.
+		var at: Vector3 = f.global_position
+		at.y = clampf(from.y, at.y + 0.3, f.head_point().y)
+		var to := at - from
+		if to.length() < least and ahead.angle_to(to) < deg_to_rad(40.0) and who.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, at, 1)).is_empty():
+			least = to.length()
+			best = [[u, float(Arsenal.BUTT.damage), false]]
+	return best
+
+
 ## A medical kit also hands back one grenade.
 func stock_up() -> void:
 	if arena.fixed_gun(uid) < 0:
@@ -332,6 +366,7 @@ func _physics_process(delta: float) -> void:
 	_next_shot -= delta
 	_draw_time -= delta
 	_throw_wait -= delta
+	_strike_wait -= delta
 	bloom = move_toward(bloom, 0.0, delta * 5.5)
 	if dead or arena == null or bot:
 		return
@@ -343,6 +378,8 @@ func _physics_process(delta: float) -> void:
 	var down := controls_on and Input.is_action_pressed("fire")
 	if controls_on and (Input.is_action_just_pressed("reload") or Input.is_action_just_pressed("interact")):
 		reload()
+	if controls_on and Input.is_action_just_pressed("strike"):
+		strike()
 	if down and not _held:
 		_tap = 0.18
 	_tap -= delta
@@ -445,5 +482,11 @@ func _process(delta: float) -> void:
 		_tool.rotation.x += dip * 0.55
 		_tool.rotation.z += dip * 0.35
 		_tool.position.y -= dip * delta * 2.2
+	# A strike drives the gun forward and across, quickly out and slower back.
+	var jab := clampf(1.0 - (1.0 / float(Arsenal.BUTT.rate) - _strike_wait) / 0.38, 0.0, 1.0)
+	jab = sin(jab * jab * PI) if _strike_wait > 0.0 else 0.0
+	for n: Node3D in [_model, _gloves]:
+		n.position = Vector3(0.12, 0.05, 0.36) * jab
+		n.rotation = Vector3(-0.15, 0.55, 0.35) * jab
 	_model.visible = not scoped()
 	_gloves.visible = not scoped()

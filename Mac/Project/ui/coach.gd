@@ -13,6 +13,7 @@ const TIPS := [
 	{"id": "kit", "after": 0.0, "text": "Hurt? Green crosses on the radar are medical kits", "keys": []},
 	{"id": "barrel", "after": 20.0, "text": "Red barrels explode. Shoot one when an enemy is beside it", "keys": []},
 	{"id": "frag", "after": 25.0, "text": "%s throws a grenade over cover", "keys": ["decoy"], "touch": "The grenade button throws one over cover"},
+	{"id": "strike", "after": 0.0, "text": "%s strikes with your gun up close, even while reloading", "keys": ["strike"], "touch": "The strike button hits with your gun up close"},
 	{"id": "slide", "after": 35.0, "text": "Press %s while sprinting to slide", "keys": ["crouch"], "touch": "Press crouch while sprinting to slide"},
 	{"id": "goals", "after": 50.0, "text": "%s shows the score and your three goals", "keys": ["scores"], "touch": "Your three goals are in the pause menu"},
 ]
@@ -88,6 +89,7 @@ func _done(id: String, p: ArenaPlayer, m: ArenaMatch) -> bool:
 		"barrel": return m.mine.barrels > 0
 		"frag": return m.fixed_gun(p.uid) < 0 and p.grenades < int(Arsenal.FRAG.mag)
 		"slide": return p.slide > 0.0
+		"strike": return p.strikes > 0
 		"goals": return Input.is_action_pressed("scores")
 	return false
 
@@ -98,5 +100,6 @@ func _helps(id: String, p: ArenaPlayer, m: ArenaMatch) -> bool:
 		"kit": return p.health < p.max_health() * 0.55
 		"barrel": return m.fuel.any(func(b): return b.full and b.global_position.distance_to(p.global_position) < 16.0 and p.cam.is_position_in_frustum(b.global_position))
 		"frag": return p.grenades > 0
+		"strike": return m.units.values().any(func(u): return not u.dead and m.enemies(p.uid, u.uid) and u.global_position.distance_to(p.global_position) < 4.0 and p.cam.is_position_in_frustum(u.aim_point()))
 		"goals": return not m.goals.is_empty()
 	return true
