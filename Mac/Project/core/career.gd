@@ -8,6 +8,26 @@ const TOP := 99
 const FRESH := {"xp": 0, "kills": 0, "heads": 0, "matches": 0, "wins": 0, "streak": 0}
 
 
+## Takedowns with one gun, the rank they earn with it, and the coins for reaching it.
+const MASTERY := [[10, "Bronze", 30], [40, "Silver", 60], [120, "Gold", 120], [300, "Master", 250]]
+
+
+## Ranks reached with this many takedowns, 0 to 4.
+static func mastery(kills: int) -> int:
+	return MASTERY.filter(func(m): return kills >= m[0]).size()
+
+
+## Saved takedowns per gun, without anything that is not a gun or a sensible number.
+static func checked_guns(saved: Variant) -> Dictionary:
+	var out := {}
+	if saved is Dictionary:
+		for g in Arsenal.GUNS:
+			var v: Variant = saved.get(g.id)
+			if typeof(v) in [TYPE_INT, TYPE_FLOAT] and is_finite(v) and v > 0:
+				out[g.id] = mini(int(v), 99999999)
+	return out
+
+
 ## Experience needed to reach a level.
 static func start(level: int) -> int:
 	return 60 * level * (level - 1)

@@ -30,6 +30,7 @@ var tips: Array = []  # tips already seen or no longer needed
 var survival := {"wave": 0, "score": 0}
 var coins := 0
 var career := Career.FRESH.duplicate()
+var guns := {}  # gun id -> takedowns with it, for mastery
 var owned := {"outfit": ["field"], "finish": ["factory"]}
 var worn := {"outfit": "field", "finish": "factory"}
 
@@ -54,6 +55,7 @@ func read() -> void:
 	survival = {"wave": 0, "score": 0}
 	coins = 0
 	career = Career.FRESH.duplicate()
+	guns = {}
 	owned = {"outfit": ["field"], "finish": ["factory"]}
 	worn = {"outfit": "field", "finish": "factory"}
 	var c := ConfigFile.new()
@@ -75,6 +77,7 @@ func read() -> void:
 		survival[k] = int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
 	var purse: Variant = c.get_value("locker", "coins", 0)
 	coins = clampi(int(purse), 0, MOST_COINS) if typeof(purse) in [TYPE_INT, TYPE_FLOAT] else 0
+	guns = Career.checked_guns(c.get_value("career", "guns", {}))
 	career = Career.checked(c.get_value("career", "numbers", {}))
 	for kind: String in Wardrobe.KINDS:
 		var known: Array = Wardrobe.KINDS[kind].map(func(x): return x.id)
@@ -97,6 +100,7 @@ func write() -> void:
 		c.set_value("survival", k, survival[k])
 	c.set_value("locker", "coins", coins)
 	c.set_value("career", "numbers", career)
+	c.set_value("career", "guns", guns)
 	for kind: String in owned:
 		c.set_value("locker", kind + "_owned", owned[kind])
 		c.set_value("locker", kind, worn[kind])
@@ -122,6 +126,14 @@ func play(n: int) -> int:
 	for i in range(was + 1, now + 1):
 		n += Career.bonus(i)
 	earn(n)
+	return now if now > was else 0
+
+
+## Counts a takedown with a gun. Returns the mastery rank when a new one is reached, or 0. Saved with the coins.
+func practised(id: String) -> int:
+	var was := Career.mastery(guns.get(id, 0))
+	guns[id] = guns.get(id, 0) + 1
+	var now := Career.mastery(guns[id])
 	return now if now > was else 0
 
 

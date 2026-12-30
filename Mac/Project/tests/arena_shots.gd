@@ -24,6 +24,7 @@ func _ready() -> void:
 		await _shot("setup")
 		(Game._screen as MainMenu)._join()
 		await _shot("join")
+		Profile.guns = {"k7": 4, "wasp": 27, "kestrel": 86, "trident": 210, "breaker": 340}
 		(Game._screen as MainMenu)._open(GunsPanel.new())
 		await _shot("guns")
 	elif set_name == "touch":

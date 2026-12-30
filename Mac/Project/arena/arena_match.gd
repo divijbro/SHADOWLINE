@@ -568,6 +568,12 @@ func on_event(kind: String, d: Dictionary) -> void:
 					Profile.career.kills += 1
 					Profile.career.heads += int(d.head)
 					Profile.career.streak = maxi(Profile.career.streak, roster[me].streak)
+					if d.gun >= 0 and d.gun < Arsenal.GUNS.size():
+						var rank := Profile.practised(Arsenal.GUNS[d.gun].id)
+						if rank:
+							var got: Array = Career.MASTERY[rank - 1]
+							_earn(got[2])
+							Events.goal.emit("%s with the %s" % [got[1], Arsenal.GUNS[d.gun].name], got[2])
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				_earn(pay)
 				_goals()

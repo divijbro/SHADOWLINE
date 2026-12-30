@@ -41,6 +41,9 @@ Headshots do more. Standing still, crouching and aiming tighten the spread, and 
 - Coins earned by playing also count towards a level, from 1 to 99, with eight titles. Level 2 needs 120 and each level needs 120 more than the last one did. Reaching a level pays coins. Levels never change health, damage or guns.
 - Every match gives each player three goals of their own. Each pays 20 to 40 coins once.
 
+## Gun mastery
+Takedowns are counted for each gun, practice excepted. 10, 40, 120 and 300 give bronze, silver, gold and master, and pay 30, 60, 120 and 250 coins once each. Ranks change nothing about the gun.
+
 ## Bots
 Easy, Normal, Hard and Merciless change reaction time, aim error, turning speed and how long they hold the trigger. They see about 150 degrees ahead, pick guns that suit the distance, strafe, keep their gun's preferred range and back off when hurt. They never see through walls.
 

@@ -744,6 +744,27 @@ func test_gun_balance() -> void:
 		check(t >= 0.75 and t <= 1.4, "%s takes %.2f s, in line with the others" % [g.name, t])
 
 
+func test_gun_mastery() -> void:
+	equal([0, 9, 10, 119, 120, 5000].map(Career.mastery), [0, 0, 1, 2, 3, 4], "ranks come at their numbers")
+	equal(Career.checked_guns({"kestrel": 12, "wasp": -3, "nonsense": 5, "k7": "many", "pulse": INF}), {"kestrel": 12}, "damaged numbers are dropped")
+	equal(Career.checked_guns(null), {}, "nothing saved")
+	var keep := [Profile.path, Profile.coins, Profile.career, Profile.guns]
+	Profile.path = "user://unit_guns.cfg"
+	Profile.career = Career.FRESH.duplicate()
+	Profile.guns = {"kestrel": 8}
+	equal(Profile.practised("kestrel"), 0, "nine is not ten")
+	equal(Profile.practised("kestrel"), 1, "bronze at ten")
+	equal(Profile.practised("kestrel"), 0, "only once")
+	Profile.earn(0)
+	Profile.read()
+	equal(Profile.guns, {"kestrel": 11}, "mastery survives a reload")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.coins = keep[1]
+	Profile.career = keep[2]
+	Profile.guns = keep[3]
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):
