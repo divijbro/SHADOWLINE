@@ -124,7 +124,7 @@ func _draw() -> void:
 	if touch:
 		hy = ins.y + 56.0
 		ax = ins.x + 250.0
-		ay = ins.y + 112.0
+		ay = ins.y + 140.0
 	var k := clampf(p.health / 100.0, 0.0, 1.0)
 	var tone := UiKit.DANGER if k < 0.35 else UiKit.INK
 	put(self, Vector2(hx, hy - 16), str(ceili(p.health)), 42, tone)

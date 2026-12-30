@@ -1,5 +1,5 @@
 extends Node
-## Pictures of matches, guns and the new screens. Args: --tool=arena_shots --out=FOLDER --set=hall|yard|guns|ui
+## Pictures of matches, guns and the new screens. Args: --tool=arena_shots --out=FOLDER --set=hall|yard|guns|ui|touch
 ## Matches run at normal speed with drawing off, then a few frames are drawn for each picture.
 
 var _out := ""
@@ -20,6 +20,18 @@ func _ready() -> void:
 		await _shot("join")
 		(Game._screen as MainMenu)._open(GunsPanel.new())
 		await _shot("guns")
+	elif set_name == "touch":
+		# Run with --touch --platform=ipad
+		await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 8, "goal": 5})
+		await _idle(1.0)
+		await _shot("touch")
+		Input.action_press("scores")
+		await _shot("scores")
+		Input.action_release("scores")
+		Game.level.arena.roster[Game.level.arena.me].kills = 5
+		Game.level.arena._check_end()
+		await _idle(0.6)
+		await _shot("results")
 	else:
 		await Game.start_match({"map": "arena_yard" if set_name == "yard" else "arena_hall", "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
 		if set_name == "guns":

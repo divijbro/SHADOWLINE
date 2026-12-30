@@ -22,7 +22,7 @@ APP="$PWD/Mac/Build/output/app/SHADOWLINE.app/Contents/MacOS/SHADOWLINE" Mac/Tes
 The tests live inside the game, so they run in the shipped builds too. `Windows/Tests/run_on_windows.ps1` does that on Windows, and has not been run yet.
 
 ## Results for 2.0.0
-Run on Linux in a cloud container with no graphics card, from the project and not from packaged builds, on 30 December 2026: all 512 unit checks, a bot match on each map, and one match between two connected copies on the same machine passed. **Nothing in 2.0.0 has been built or run for macOS, Windows, Android or iPad yet.**
+Run on Linux in a cloud container with no graphics card, from the project and not from packaged builds, on 30 December 2026: all 512 unit checks, a bot match on each map, the four old mission playthroughs, one match between two connected copies on the same machine, and the picture check for all 12 views in safe mode on software OpenGL passed. **Nothing in 2.0.0 has been built or run for macOS, Windows, Android or iPad yet.**
 
 ## Results for 1.0.1
 | Platform | Built | Checked without running | Run |

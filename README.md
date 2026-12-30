@@ -2,7 +2,14 @@
 
 A fast first-person arena shooter. Ten guns, all unlocked for everyone from the first second. Fight bots on your own, or play with friends in the same match across Mac, iPad, Windows and Android.
 
-<!-- pictures -->
+![A match in the Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg)
+
+| | |
+|---|---|
+| ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![A fighter](Documentation/SCREENSHOTS/match_fighter.jpg) |
+| ![Ridgeline marksman rifle](Documentation/SCREENSHOTS/match_marksman_rifle.jpg) | ![Touch controls](Documentation/SCREENSHOTS/match_touch_controls.jpg) |
+
+*Captured from the game with software OpenGL, on a machine with no graphics card.*
 
 ## Play
 Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0, described here, has not been built yet: the downloads there are the earlier story game.

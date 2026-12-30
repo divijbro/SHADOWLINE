@@ -715,7 +715,7 @@ func _arena_hall() -> void:
 	r.fog_density = 0.007
 	r.fog_volumetric = 0.014
 	r.exposure = 1.45
-	r.bounce = 0.6
+	r.bounce = 0.5
 	var rows := [
 		"LLLCCCCCCRRR",
 		"LLLCCCCCCRRR",
