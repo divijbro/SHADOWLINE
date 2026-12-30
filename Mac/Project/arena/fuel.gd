@@ -12,7 +12,6 @@ const PLACES := {
 }
 const STRENGTH := 45.0
 const AGAIN := 30.0
-static var _paint: ShaderMaterial
 
 var index := 0
 var full := true
@@ -32,27 +31,10 @@ func _ready() -> void:
 	_shape.shape = c
 	_shape.position.y = 0.465
 	add_child(_shape)
-	if _paint == null:
-		_paint = Kit.material("ph_barrel_03").duplicate()
-		_paint.set_shader_parameter("dye", Color(0.72, 0.05, 0.03, 0.9))
 	var look := Kit.build("barrel")
 	for m: MeshInstance3D in look.find_children("*", "MeshInstance3D", true, false):
-		m.material_override = _paint
+		m.material_override = Kit.material("fuel_barrel")
 	add_child(look)
-	# A yellow band, so the ones that explode are easy to tell from the blue ones that do not.
-	var band := MeshInstance3D.new()
-	var ring := CylinderMesh.new()
-	ring.top_radius = 0.319
-	ring.bottom_radius = 0.319
-	ring.height = 0.12
-	ring.radial_segments = 24
-	ring.rings = 1
-	ring.cap_top = false
-	ring.cap_bottom = false
-	band.mesh = ring
-	band.position.y = 0.60
-	band.material_override = Kit.glow(Color(1.0, 0.72, 0.08), 0.55)
-	add_child(band)
 
 
 func stand(on: bool) -> void:

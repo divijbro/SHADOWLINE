@@ -105,6 +105,11 @@ void fragment() {
 		}
 	}
 	ALBEDO = mix(alb, ra, rocky);
+	if (grassy) {
+		// Far slopes carry woods: dark, clumped, with a speckle the size of a tree, thinning on steep and high ground.
+		float wood = smoothstep(90.0, 200.0, dist) * smoothstep(0.40, 0.50, m0.b * 0.45 + m.g * 0.55) * smoothstep(0.50, 0.68, wnrm.y) * (1.0 - smoothstep(95.0, 175.0, wpos.y + m.r * 50.0));
+		ALBEDO = mix(ALBEDO, vec3(0.050, 0.085, 0.028) * (0.4 + m2.r * 1.3), wood * 0.9);
+	}
 	NORMAL_MAP = mix(nm, rn, rocky);
 	NORMAL_MAP_DEPTH = mix(mix(0.95, 1.2, path), 1.5, rocky);
 	ROUGHNESS = mix(rough, 0.88, rocky);

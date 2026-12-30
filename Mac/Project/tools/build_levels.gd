@@ -46,6 +46,16 @@ func _far(x: float, z: float) -> float:
 	return (_ridge.get_noise_2d(x, z) * 0.5 + 0.5) * 95.0
 
 
+## A mountain range: broad massifs with ridges running down them. Ridges cut deeper the higher they are, so
+## valleys stay smooth. Bending the ground plan first keeps the ridges from running in straight lines.
+func _range(x: float, z: float) -> float:
+	x += _noise.get_noise_2d(x * 0.22, z * 0.22) * 55.0
+	z += _noise.get_noise_2d(x * 0.22 + 500.0, z * 0.22) * 55.0
+	var mass := smoothstep(0.10, 0.95, _ridge.get_noise_2d(x * 0.26, z * 0.26) * 0.5 + 0.5)
+	var spine := _ridge.get_noise_2d(x * 0.75 + 900.0, z * 0.75) * 0.5 + 0.5
+	return 118.0 * mass + 46.0 * spine * (0.25 + mass) + _noise.get_noise_2d(x * 0.9, z * 0.9) * 9.0 * mass
+
+
 func _trees(b: LevelBuilder, rect: Rect2, count: int, height: Callable, allowed: Callable, solid_trunks := true) -> void:
 	var lists := [[], []]
 	for i in count:
@@ -1100,7 +1110,7 @@ func _lake_hills(x: float, z: float, beyond: float) -> float:
 	var side := absf(x) - lerpf(34.0, 95.0, beyond) - _noise.get_noise_2d(x * 0.6, z * 0.6 + 90.0) * 7.0 * smoothstep(34.0, 44.0, absf(x))
 	var d := maxf(maxf(side, z - 28.5), -(z + 190.0))
 	var out := clampf((d - 20.0) / 130.0, 0.0, 1.0)
-	return valley_end(d, 0.20) + _far(x * 0.55, z * 0.55) * out * out * (0.9 + 1.7 * (_noise.get_noise_2d(x * 0.13 + 300.0, z * 0.13) + 0.35))
+	return valley_end(d, 0.20) + _range(x * 0.8 + 700.0, z * 0.8) * out * out * (0.85 + 0.9 * (_noise.get_noise_2d(x * 0.13 + 300.0, z * 0.13) + 0.35))
 
 
 func _arena_lake() -> void:
@@ -1306,7 +1316,8 @@ func _town_ground(x: float, z: float) -> float:
 	var out := maxf(absf(x) - 45.0, -z - 38.0)
 	y += valley_end(out, 0.16) * smoothstep(2.0, 30.0, land)
 	var d := Vector2(x, z).length()
-	return y + (_noise.get_noise_2d(x, z) * 2.4 + _far(x, z) * smoothstep(90.0, 330.0, d) * 1.25) * smoothstep(6.0, 60.0, land) * smoothstep(0.0, 20.0, out)
+	var hills := _range(x, z) * smoothstep(100.0, 460.0, d) * smoothstep(10.0, 220.0, land) * 0.95
+	return y + (_noise.get_noise_2d(x, z) * 2.4 * smoothstep(6.0, 60.0, land) + hills) * smoothstep(0.0, 20.0, out)
 
 
 func _arena_town() -> void:
