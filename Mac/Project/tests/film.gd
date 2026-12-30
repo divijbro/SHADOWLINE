@@ -4,6 +4,8 @@ extends Node
 ## Args: --tool=film --map=arena_yard --guns=2,7 --seconds=10 [--warm=4] [--seed=1]
 ## Prints FILM START with the movie frame at which the useful part begins.
 
+const SPARE := 1000.0
+
 var _held := {}
 
 
@@ -23,15 +25,23 @@ func _ready() -> void:
 	var turn := 0.0
 	var dt := 1.0 / Engine.physics_ticks_per_second
 	var drawn := false
+	var shown := 100.0
+	var close := 0.0
+	var before := 0
 	RenderingServer.render_loop_enabled = false
 	p.select(guns[0])
 	while t < seconds:
 		await get_tree().physics_frame
 		t += dt
 		# The take must not end early, so the player cannot be taken down while recording.
-		p.health = 100.0
+		# Hits still show on the health bar.
+		var hit: float = maxf(SPARE - m.health.get(m.me, SPARE), 0.0)
+		m.health[m.me] = SPARE
+		shown = clampf(shown - hit + 12.0 * dt, 25.0, 100.0)
+		p.health = shown
 		if t > -0.4 and not drawn:
 			drawn = true
+			before = m.roster[m.me].kills
 			RenderingServer.render_loop_enabled = true
 			print("FILM START ", Engine.get_process_frames())
 		var at := clampi(int(maxf(t, 0.0) / seconds * guns.size()), 0, guns.size() - 1)
@@ -72,6 +82,8 @@ func _ready() -> void:
 		p.yaw = wrapf(p.yaw + turn * dt, -PI, PI)
 		p.pitch = lerpf(p.pitch, want_pitch, 1.0 - exp(-7.0 * dt))
 		var near := foe != null and absf(off) < 0.4
+		if near and t > 0.0 and to.length() < 22.0:
+			close += dt
 		var scope: bool = p.current().get("scope", false)
 		_hold("focus", near and seen > 0.25 and (scope or to.length() > 6.0))
 		var ready := near and absf(off) * to.length() < 0.5 and seen > (1.1 if scope else 0.55)
@@ -87,6 +99,7 @@ func _ready() -> void:
 		_hold("move_right", foe != null and strafe > 0.0 and not scope)
 		if p.ammo[p.gun] == 0 and p.reloading <= 0.0:
 			p.reload()
+	print("FILM END close %.1f s, kills %d" % [close, m.roster[m.me].kills - before])
 	get_tree().quit()
 
 
