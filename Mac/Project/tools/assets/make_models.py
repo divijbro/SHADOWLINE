@@ -915,6 +915,64 @@ def crate(k):
         k.box((.09, .9, .02), (x, 0, 1.16), "paint_teal", bevel=.008)
 
 
+def _cargo(k, tarp):
+    """Wooden shipping crate the size of the transit case: boards behind a braced frame, iron corners, rope handles."""
+    r = random.Random(7)
+    k.box((1.10, 1.10, .98), (0, 0, .59), "rubber", bevel=0)
+    for y in (-.42, 0, .42):
+        k.box((1.16, .12, .1), (0, y, .05), "planks_raw", bevel=0, world_uv=True)
+    for a in range(4):
+        M = Euler((0, 0, a * R90)).to_matrix()
+        at = lambda x, y, z: M @ Vector((x, y, z))
+        for i in range(6):
+            k.box((1.12, .03, .155), at(0, -.558 - r.random() * .008, .19 + i * .162), "planks_raw", (0, r.uniform(-.004, .004), a * R90), 0, world_uv=True)
+        w = 1.24 if a % 2 else 1.18
+        for z in (.17, 1.03):
+            k.box((w, .04, .13), at(0, -.60, z), "planks_raw", (0, 0, a * R90), .006, world_uv=True)
+        for x in (-.52, .52):
+            k.box((.13, .04, .74), at(x, -.60, .60), "planks_raw", (0, 0, a * R90), .006, world_uv=True)
+        if a % 2:
+            k.box((1.16, .034, .12), at(0, -.598, .60), "planks_raw", (0, .61, a * R90), .005, world_uv=True)
+        else:
+            if not tarp:
+                k.tube([at(-.16, -.585, .72), at(-.15, -.64, .62), at(0, -.66, .575), at(.15, -.64, .62), at(.16, -.585, .72)], .015, "fabric", 6)
+            k.box((.26, .008, .15), at(.24, -.578, .42), "paper", (0, 0, a * R90), 0)
+        for z in (.17, 1.03):
+            k.box((.16, .012, .07), at(-.53, -.625, z), "rust", (0, 0, a * R90), 0)
+            k.box((.16, .012, .07), at(.53, -.625, z), "rust", (0, 0, a * R90), 0)
+    for i in range(7):
+        k.box((1.22, .165, .035), (0, -.52 + i * .1735, 1.105 + r.random() * .006), "planks_raw", (r.uniform(-.006, .006), 0, 0), .004, world_uv=True)
+    for x in (-.45, .45):
+        k.box((.12, 1.22, .03), (x, 0, 1.14), "planks_raw", bevel=.004, world_uv=True)
+    if not tarp:
+        return
+    # A canvas cover thrown over the top, hanging lower at the corners, tied down with one rope.
+    n = 24
+    ring = lambda out, z, fold: [Vector((math.copysign(min(abs(math.cos(t) * 1.6), 1), math.cos(t)) * (.62 + out) * (1 + fold * math.sin(i * 2.6)), math.copysign(min(abs(math.sin(t) * 1.6), 1), math.sin(t)) * (.62 + out) * (1 + fold * math.cos(i * 1.9)), z(t, i))) for i in range(n) for t in [(i + .5) / n * 2 * math.pi]]
+    low = lambda t, i: .56 - .16 * abs(math.sin(2 * t)) + .03 * math.sin(i * 1.7)
+    rings = [ring(-.34, lambda t, i: 1.185, 0), ring(-.02, lambda t, i: 1.175, 0), ring(.015, lambda t, i: 1.13, .002), ring(.035, lambda t, i: .85, .014), ring(.05, low, .024)]
+    bm = bmesh.new()
+    vs = [[bm.verts.new(p) for p in q] for q in rings]
+    for p, q in zip(vs, vs[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((q[i], q[j], p[j], p[i]))
+    bm.faces.new(vs[0])
+    bm.normal_update()
+    k._add(bm, "cloth_field", Matrix.Identity(4), Kit.box_uv, True)
+    k.tube([(p.x * 1.012, p.y * 1.012, .80 + .012 * math.sin(i * 2.1)) for i, p in enumerate(ring(.045, lambda t, i: 0, .014))], .011, "fabric", 5, closed=True)
+
+
+@asset
+def cargo(k):
+    _cargo(k, False)
+
+
+@asset
+def cargo_tarp(k):
+    _cargo(k, True)
+
+
 @asset
 def locker(k):
     for i in range(3):

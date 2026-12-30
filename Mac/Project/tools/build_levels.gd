@@ -993,6 +993,7 @@ func _lived_in(b: LevelBuilder, world: Transform3D) -> void:
 
 func _arena_yard() -> void:
 	var b := LevelBuilder.new("arena_yard")
+	b.mix = {"crate": ["cargo", "crate", "cargo_tarp"]}
 	var r := b.root
 	# A mountain lodge station: dark timber over stone, slate roofs under snow, bare boards inside.
 	b.swap = {"facade": {"paint_grey": "timber_dark", "concrete": "stone_rough"}, "roof_edge": {"concrete": "timber_dark"}, "wall": {"concrete": "planks_raw"}, "column": {"concrete": "timber_dark"}, "ceiling": {"concrete": "planks_raw", "metal_dark": "timber_dark"}, "floor_tile": {"floor": "planks"}}
@@ -1167,6 +1168,7 @@ func _lake_hills(x: float, z: float, beyond: float) -> float:
 
 func _arena_lake() -> void:
 	var b := LevelBuilder.new("arena_lake")
+	b.mix = {"crate": ["cargo_tarp", "cargo", "crate", "cargo"]}
 	b.snowy = false
 	b.ground = "terrain_grass"
 	# Boathouses: painted boards over stone, tiled roofs, whitewashed rooms.
@@ -1374,6 +1376,7 @@ func _town_ground(x: float, z: float) -> float:
 
 func _arena_town() -> void:
 	var b := LevelBuilder.new("arena_town")
+	b.mix = {"crate": ["cargo", "cargo", "cargo_tarp"]}
 	b.snowy = false
 	b.chunk = 16.0
 	b.ground = "terrain_grass"

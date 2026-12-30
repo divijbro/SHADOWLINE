@@ -6,6 +6,8 @@ const VIEWS := {
 	"town": [[0, 2.9, 24.5, 0, 4], [-5, 5.9, -2.2, 200, -4], [-13.8, 6.4, 16.0, -80, 2], [-30, 2.9, 22.0, -5, 4], [-10, 5.9, -7.0, -75, 6], [-25.0, 2.9, 17.5, -70, 0], [15.4, 5.9, -10.2, -50, 0], [0, 5.9, -20, 180, 3], [30, 2.9, 24.5, 80, 2]],
 	"boathouse": [[-23.0, 2.2, 7.0, -30, -6], [-17.0, 2.2, 6.0, 150, -6]],
 	"school": [[-24.8, 5.9, -16.4, -70, -2], [-15.4, 5.9, -17.6, 50, -2]],
+	"crates": [[-9.5, 4.2, 21.8, 125, -14]],
+	"cases": [[-7.8, 1.9, -11.6, 60, -12]],
 	"rooms": [[-21.5, 1.75, -1.0, -10, -4], [-17.6, 1.75, 1.0, 150, -4]],
 	"fuel": [[0.8, 2.9, 8.5, 0, -8], [8.1, 2.9, 15.0, 180, -8]],
 	"aerial": [[-40, 32, 44, -40, -32], [36, 26, -30, 130, -30]],
@@ -43,7 +45,7 @@ func _ready() -> void:
 			await _shot("locker_%d" % pick[0])
 		get_tree().quit()
 		return
-	await Game.start_match({"map": "arena_" + {"cover": "yard", "rooms": "yard", "school": "town", "boathouse": "lake", "stores": "hall", "aerial": "town", "fuel": "town"}.get(set_name, set_name), "fighters": 4, "mode": "teams", "day": 0, "time": _sky(0)[0], "weather": _sky(0)[1], "seed": 7})
+	await Game.start_match({"map": "arena_" + {"cover": "yard", "rooms": "yard", "cases": "yard", "crates": "town", "school": "town", "boathouse": "lake", "stores": "hall", "aerial": "town", "fuel": "town"}.get(set_name, set_name), "fighters": 4, "mode": "teams", "day": 0, "time": _sky(0)[0], "weather": _sky(0)[1], "seed": 7})
 	Game._ui.visible = false
 	var p := Game.level.player
 	p.invulnerable = true

@@ -17,6 +17,7 @@ const WIDER := 4
 const SHARED_TRIANGLES := 8000
 const SHARED_LAMPS := 7
 ## Other surfaces for kit pieces on this map: start of the piece's name -> {kit surface: surface used here}.
+var mix := {}  # model -> models of the same size to use in its place
 var swap := {}
 ## Painted lower part of the walls built by grid(), if any.
 var dado := ""
@@ -55,6 +56,10 @@ static func at(p: Vector3, yaw := 0.0, s := 1.0) -> Transform3D:
 
 ## collide: "box" uses the model bounds, "mesh" the exact triangles, "ramp" a stair wedge, "" nothing.
 func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, surface := "concrete") -> void:
+	if mix.has(model):
+		# The same place always gets the same one, however often the level is built.
+		var kinds: Array = mix[model]
+		model = kinds[absi(roundi(xf.origin.x * 10.0) * 7 + roundi(xf.origin.z * 10.0) * 13) % kinds.size()]
 	outdoor = outdoor and snowy
 	var key := Vector3i((xf.origin / Vector3(chunk, 9.0, chunk)).floor())
 	if not _chunks.has(key):

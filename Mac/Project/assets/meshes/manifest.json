@@ -471,6 +471,65 @@
 			}
 		]
 	},
+	"cargo": {
+		"aabb": [
+			-0.630999982357025,
+			0.0,
+			-0.675000011920929,
+			1.26199996471405,
+			1.15499997138977,
+			1.35000002384186
+		],
+		"parts": [
+			{
+				"mats": [
+					"rubber",
+					"planks_raw",
+					"fabric",
+					"paper",
+					"rust"
+				],
+				"mesh": "res://assets/meshes/cargo_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cargo_tarp": {
+		"aabb": [
+			-0.691163778305054,
+			0.0,
+			-0.691783905029297,
+			1.38085436820984,
+			1.18499994277954,
+			1.38471984863281
+		],
+		"parts": [
+			{
+				"mats": [
+					"rubber",
+					"planks_raw",
+					"paper",
+					"rust",
+					"cloth_field",
+					"fabric"
+				],
+				"mesh": "res://assets/meshes/cargo_tarp_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"cart": {
 		"aabb": [
 			-0.804408669471741,
