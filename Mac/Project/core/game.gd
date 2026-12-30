@@ -156,6 +156,8 @@ func _settle(key: String) -> void:
 func show_screen(s: Control) -> void:
 	clear_screen()
 	_screen = s
+	# Menus must take clicks and keys while the match behind them is paused.
+	s.process_mode = Node.PROCESS_MODE_ALWAYS
 	_ui.add_child(s)
 	s.modulate.a = 0.0
 	create_tween().tween_property(s, "modulate:a", 1.0, 0.25)
