@@ -12,7 +12,7 @@
 - Chat has no block list for single people and no word filter. It can be turned off in Settings.
 
 ## Not tested
-- The built Mac app has run one automated match on an Apple M5 without a window. Nobody has played it there yet. The Windows files have run only on Linux, and the Android app has not run at all.
+- The built Mac app has run one automated match on an Apple M5 without a window. Nobody has played it there yet. The Windows program has run only on Linux, through Wine, where Wine's own `dinput8` library had to be switched off or the program crashed while starting. Whether real Windows does the same is unknown, but the crash was inside Wine. The Android app has not run at all.
 - The High and Ultra profiles have not been seen in pictures on the Forward+ renderer. Low, with water, mist and shadows turned up, was seen there in software.
 - Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
 - **iPad simulator:** not run. Godot 4.7.2 ships its simulator library for Intel only, so an Apple silicon simulator cannot use it. An Intel simulator build compiles, but running it needed a permission click on the Mac that was not given while the owner was away.

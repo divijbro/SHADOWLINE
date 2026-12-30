@@ -18,7 +18,7 @@ Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Versi
 | Platform | File | Tested |
 |---|---|---|
 | macOS | `SHADOWLINE-2.0.0-macOS.zip` | Test build starts on an Apple M5 and passes an automated match, without a window. Not played by a person yet |
-| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | x86_64 test build made, never run on Windows |
+| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | x86_64 test build made. It plays matches under Wine on Linux, and has never run on real Windows |
 | Android | `SHADOWLINE-2.0.0-Android.apk` | Test build made, never run on a device |
 | iPad | `SHADOWLINE-2.0.0-iPad-Xcode.zip` | 2.0.0 not yet built. You must sign it in Xcode |
 
