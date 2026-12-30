@@ -27,6 +27,8 @@ Draw calls in one frame, counted by `tests/bench.gd` in Old Town's main view at 
 | Mobile Low | 1,677 | 475 |
 | Desktop Medium | 5,398 | 1,100 |
 
+Over all twenty scenes the most is now 470 (balcony) on Mobile Low, where it was 1,003 without Old Town, and 2,090 (fog) on Desktop Medium, where it was 3,358.
+
 - Each lamp that casts shadows draws its surroundings again, up to six times. By day outdoors nobody can see that, so lamps cast no shadows then. At night and indoors the nearest few still do.
 - Materials with little geometry share wide squares of the map instead of one mesh every 12 to 16 metres. Each shared mesh is kept within reach of seven lamps at most, because the lighter renderers light a mesh with eight.
 - Far trees share wide squares too.
@@ -70,7 +72,6 @@ Measured on 30 December 2026 with `tests/bench.gd` (`--tool=bench`) on a cloud c
 - High was stopped after three scenes and Ultra never finished one, because each frame took 10 seconds or more without a graphics card.
 - Several runs shared the machine, so differences below about a third mean nothing. Frame evenness was recorded but is not listed: most uneven runs were the first frames compiling shaders.
 - Draw calls and triangles include shadow passes. Fighters and foliage move, so counts vary between runs of the same scene.
-- **The main risk for weak computers is the lakeside map:** up to 3,400 draw calls on Desktop Medium and 1,000 on Mobile Low. Distant trees are flat pictures, which brought the count down a great deal, but this still needs checking on a real phone.
 - Engine memory is what Godot reports for itself. The driver, compiled shaders and system libraries come on top. Memory also rises with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
 - The Mobile and Forward+ renderers were run through a software Vulkan driver to check their pictures, not their speed.
 

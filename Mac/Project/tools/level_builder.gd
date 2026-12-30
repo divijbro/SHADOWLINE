@@ -391,8 +391,9 @@ func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
 ## Many copies of one model in MultiMeshes, split into cells so distance culling works.
 func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true, group := "", from := 0.0) -> void:
 	outdoor = outdoor and snowy
-	# Far things are small and cheap, so they share much bigger squares.
-	var side := 160.0 if reach >= 500.0 else 28.0
+	# Far things are small and cheap, so they share much bigger squares. Not pictures that take over from real
+	# trees at some distance (`from`): both must be measured from the same middle, or trees go missing.
+	var side := 160.0 if reach >= 500.0 and from == 0.0 else 28.0
 	var cells := {}
 	for xf in list:
 		var k := Vector2i((Vector2(xf.origin.x, xf.origin.z) / side).floor())

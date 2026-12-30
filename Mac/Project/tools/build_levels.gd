@@ -1144,8 +1144,10 @@ func _arena_lake() -> void:
 		for s in [-1.0, 1.0]:
 			if _shore(s * 34.0, -26.0 + i * 4.0) > 0.5:
 				b.piece("fence", LevelBuilder.at(y.call(s * 34.0, -26.0 + i * 4.0) - Vector3.UP * 0.1, 90.0), "")
-	for i in 16:
-		b.piece("barrel", LevelBuilder.at(Vector3(-31.0 + i * 4.15, LAKE_Y - 0.62, -28.0 + sin(i * 1.7) * 0.25), i * 37.0), "")
+	for i in 46:
+		var x := -33.0 + i * 1.47
+		var z := -28.0 + sin(i * 0.62) * 0.22
+		b.ball("paint_white" if i % 3 else "paint_orange", Vector3(x, LAKE_Y + 0.04, z), 0.13 if i % 3 else 0.24)
 	for s in [-1.0, 1.0]:
 		b.solid(LevelBuilder.at(Vector3(0, 8, s * 28.2)), Vector3(72, 24, 0.5), "metal")
 		b.solid(LevelBuilder.at(Vector3(s * 34.2, 8, 0)), Vector3(0.5, 24, 60), "metal")
