@@ -19,7 +19,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
 - The lodge at Switchyard and the boathouses at Stillwater are furnished: a lit stove, armchairs, tables, bookshelves, firewood and framed photographs. The old school in Old Town has blackboards, benches and books again
 - Automatic resolution remembers the size that was too much and waits longer before trying it again, so a hot computer dips less often
-- Wooden cargo crates, some under a canvas cover, stand in Old Town, Switchyard and Stillwater in place of most of the grey cases
+- Wooden cargo crates, some under a canvas cover, stand on every map in place of most of the grey cases
 - Footsteps on boards and on grass have their own sounds, and shots into wood, grass and snow throw dust of the right colour without sparks. The grass at Stillwater used to sound like snow
 - Each match opens with the map's name, what wins, and which colour your team wears
 - Loading no longer lowers the resolution of the match that follows it

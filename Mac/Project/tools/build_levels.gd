@@ -718,6 +718,7 @@ func _arena_hall() -> void:
 	var b := LevelBuilder.new("arena_hall")
 	var r := b.root
 	b.swap = {"wall": {"concrete": "brick_red"}, "floor_tile": {"floor": "floor_check"}, "column": {"concrete": "paint_teal"}, "crate": {"paint_teal": "paint_grey"}}
+	b.mix = {"crate": ["crate", "cargo", "cargo_tarp"]}
 	b.dado = "paint_teal"
 	var t := TownBuilder.new(b)
 	_interior(r)
