@@ -16,7 +16,7 @@ check_private "$DIR"
 ls -lh "$DIR.zip"
 if [ "${1:-}" = simulator ]; then
   xcodebuild -project "$DIR/SHADOWLINE.xcodeproj" -scheme SHADOWLINE -configuration Debug -sdk iphonesimulator \
-    -destination "generic/platform=iOS Simulator" -derivedDataPath "$OUT/derived" CODE_SIGNING_ALLOWED=NO build > "$OUT/simulator.log" 2>&1 \
+    -destination "generic/platform=iOS Simulator" -derivedDataPath "$OUT/derived" ARCHS=x86_64 ONLY_ACTIVE_ARCH=NO CODE_SIGNING_ALLOWED=NO build > "$OUT/simulator.log" 2>&1 \
     || { grep -E "error:" "$OUT/simulator.log" | head; exit 1; }
   find "$OUT/derived/Build/Products" -name "*.app" -maxdepth 2
 fi

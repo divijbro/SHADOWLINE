@@ -38,6 +38,11 @@ func _ready() -> void:
 	Game.show_screen(EndingScreen.new())
 	await get_tree().create_timer(3.0).timeout
 	await _shot("ending")
+	Game.clear_screen()
+	Game._fade.modulate.a = 1.0
+	Game._fade.color.a = 1.0
+	Game._note.visible = true
+	await _shot("preparing")
 	SaveGame.erase()
 	get_tree().quit()
 

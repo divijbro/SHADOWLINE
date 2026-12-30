@@ -327,6 +327,15 @@ func test_combat_and_failure() -> void:
 	check(Game.level.player.health > 0.0, "retry restores the player")
 
 
+func test_first_draw_message() -> void:
+	if Game.mode != Game.Mode.PLAYING:
+		await Game.start_mission(0)
+	check(not Game._note.visible, "the message is gone once play starts")
+	var again: String = await Game._announce_first_draw(Campaign.MISSIONS[0].scene)
+	equal(again, "", "the message is shown only once per level")
+	Game._note.visible = false
+
+
 func test_pause_and_resume() -> void:
 	if Game.mode != Game.Mode.PLAYING:
 		await Game.start_mission(0)
