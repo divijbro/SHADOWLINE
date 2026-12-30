@@ -1,6 +1,6 @@
-SHADOWLINE 1.0.1 for Android
+SHADOWLINE 2.0.0 for Android
 
-1. Download SHADOWLINE-1.0.1-Android.apk on the device from
+1. Download SHADOWLINE-2.0.0-Android.apk on the device from
    https://github.com/divijbro/SHADOWLINE/releases
 2. Open it. Android asks you to allow installs from your browser or file app. Allow it, then install.
 3. You can turn that permission off again afterwards.

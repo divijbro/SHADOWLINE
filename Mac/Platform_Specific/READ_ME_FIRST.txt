@@ -1,4 +1,4 @@
-SHADOWLINE 1.0.1 for macOS
+SHADOWLINE 2.0.0 for macOS
 
 This app is not notarised by Apple, so macOS blocks the first launch.
 1. Try to open SHADOWLINE once, then close the message.
