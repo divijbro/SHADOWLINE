@@ -19,6 +19,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
   - Loading screens show the place being loaded
   - A benchmark with eight tests: outdoor, shadows, indoor, lighting, materials, transparency, particles and characters
 - Graphics, earlier in this version: surface relief and soft reflections now respond to baked light on every renderer, calmer concrete and paint, sparkling and wind-rippled snow, colder shadows and warmer lamps
+- Bots no longer get stuck pushing against door sills
 - Controller buttons can be rebound
 - Photo mode
 

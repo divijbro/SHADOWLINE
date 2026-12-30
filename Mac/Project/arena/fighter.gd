@@ -378,12 +378,14 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		speed = 2.0
 	velocity.x = lerpf(velocity.x, want.x * speed, 1.0 - exp(-9.0 * delta))
 	velocity.z = lerpf(velocity.z, want.z * speed, 1.0 - exp(-9.0 * delta))
-	# Hop when something low is in the way.
-	var v := Vector2(velocity.x, velocity.z).length()
-	_stuck = _stuck + delta if want.length() > 0.3 and v < 0.6 else 0.0
-	if _stuck > 0.35 and is_on_floor() and foe == null:
+	# Hop when something low, such as a door sill, is in the way. Judged by the ground really covered,
+	# because the velocity asked for is never small while the fighter is pushing.
+	if _stuck > 0.3 and is_on_floor():
 		velocity.y = 5.4
+	var before := global_position
 	move_and_slide()
+	var went := Vector2(global_position.x - before.x, global_position.z - before.z).length() / delta
+	_stuck = _stuck + delta if want.length() > 0.3 and went < 0.6 else 0.0
 	_air = not is_on_floor()
 	if global_position.y < -30.0:
 		arena.strike(uid, uid, 999.0, gun, false, global_position)
