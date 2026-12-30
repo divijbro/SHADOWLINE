@@ -1,18 +1,27 @@
 extends Node
-## Graphics benchmark: eight fixed tests, each measured for average speed, evenness and memory.
+## Graphics benchmark: seventeen fixed tests, each measured for average speed, evenness and memory.
 ## Offscreen: display presentation and vertical sync are excluded.
-## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] [--only=outdoor,indoor] --out=FILE.json
+## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] [--only=day,indoor] --out=FILE.json
 
-## Test: [map, x, y, z, yaw, pitch, what is set up in front of the camera]
+## Test: [map, x, y, z, yaw, pitch, what is set up in front of the camera, time of day, weather]
 const TESTS := {
-	"outdoor": ["arena_yard", 10.0, 1.8, -14.0, 150.0, 3.0, ""],
-	"shadows": ["arena_yard", 0.0, 1.9, 24.0, 0.0, 2.0, ""],
-	"indoor": ["arena_hall", 14.0, 1.7, 6.0, -60.0, 0.0, ""],
-	"lighting": ["arena_hall", 22.0, 5.7, 18.0, -90.0, -8.0, ""],
-	"materials": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "materials"],
-	"transparent": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "glass"],
-	"particles": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "particles"],
-	"characters": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "fighters"],
+	"day": ["arena_lake", -3.0, 2.6, 13.5, -8.0, 1.0, "", "midday", "clear"],
+	"sunset": ["arena_lake", -6.0, 2.7, -6.0, 20.0, 2.0, "", "sunset", "cloudy"],
+	"night": ["arena_lake", 12.5, 2.0, 24.0, 40.0, 3.0, "", "night", "clear"],
+	"rain": ["arena_lake", -22.5, 1.9, -9.0, -80.0, 2.0, "", "midday", "heavy_rain"],
+	"storm": ["arena_lake", -3.0, 2.6, 13.5, -8.0, 1.0, "", "twilight", "storm"],
+	"fog": ["arena_lake", 12.5, 2.0, 24.0, 40.0, 3.0, "", "morning", "fog"],
+	"water": ["arena_lake", 0.0, 2.6, -8.5, 0.0, -8.0, "", "golden", "wind"],
+	"underwater": ["arena_lake", 0.0, -0.45, -14.0, 20.0, 5.0, "", "midday", "clear"],
+	"vegetation": ["arena_lake", 8.0, 1.9, 26.0, 28.0, -4.0, "", "golden", "wind"],
+	"outdoor": ["arena_yard", 10.0, 1.8, -14.0, 150.0, 3.0, "", "golden", "cloudy"],
+	"shadows": ["arena_yard", 0.0, 1.9, 24.0, 0.0, 2.0, "", "morning", "clear"],
+	"indoor": ["arena_hall", 14.0, 1.7, 6.0, -60.0, 0.0, "", "midday", "clear"],
+	"lighting": ["arena_hall", 22.0, 5.7, 18.0, -90.0, -8.0, "", "midday", "clear"],
+	"materials": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "materials", "midday", "clear"],
+	"transparent": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "glass", "midday", "clear"],
+	"particles": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "particles", "midday", "clear"],
+	"characters": ["arena_hall", 13.0, 1.7, 31.5, -90.0, -4.0, "fighters", "midday", "clear"],
 }
 
 
@@ -28,6 +37,8 @@ func _ready() -> void:
 	var map := ""
 	var load_s := 0.0
 	var idle := float(Settings.args.get("settle", 1.2))
+	var screen := get_viewport().get_viewport_rid()
+	RenderingServer.viewport_set_measure_render_time(screen, true)
 	for id in TESTS:
 		if Settings.args.has("only") and not id in str(Settings.args.only).split(","):
 			continue
@@ -35,11 +46,15 @@ func _ready() -> void:
 		if t[0] != map:
 			map = t[0]
 			var began := Time.get_ticks_msec()
-			await Game.start_match({"map": map, "fighters": 2})
+			await Game.start_match({"map": map, "fighters": 2, "day": 0, "seed": 7})
 			load_s = (Time.get_ticks_msec() - began) / 1000.0
 			for u in Game.level.arena.units.values():
 				u.stand_by()
 			Game._ui.visible = false
+		var sky := Game.level.living
+		sky.plan.time = t[7]
+		sky.plan.weather = t[8]
+		sky._painted = -100.0
 		var p := Game.level.player
 		p.invulnerable = true
 		p.controls_on = false
@@ -75,6 +90,7 @@ func _ready() -> void:
 		peak = maxi(peak, video)
 		var mid := ms[ms.size() / 2]
 		rows.append({"test": id, "fps": snappedf(1000.0 * ms.size() / sum, 0.1), "median_ms": snappedf(mid, 0.01), "p95_ms": snappedf(ms[int(ms.size() * 0.95)], 0.01), "evenness": snappedf(mid / maxf(ms[int(ms.size() * 0.95)], 0.001), 0.01), "load_s": snappedf(load_s, 0.01),
+			"gpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_gpu(screen), 0.01), "cpu_ms": snappedf(RenderingServer.viewport_get_measured_render_time_cpu(screen), 0.01),
 			"draws": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME), "triangles": RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME),
 			"textures_mb": int(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TEXTURE_MEM_USED) / 1048576), "video_mb": video, "static_mb": int(OS.get_static_memory_usage() / 1048576), "process_mb": _resident()})
 		print(rows.back())

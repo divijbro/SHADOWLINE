@@ -9,10 +9,11 @@ const MODES := {"teams": "Team deathmatch", "solo": "Free for all"}
 const MAPS := {
 	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers"},
 	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines"},
+	"arena_lake": {"title": "Stillwater", "place": "Outdoors. A green valley, a boathouse and a lake you can wade"},
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
-const DEFAULT := {"map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1}
+const DEFAULT := {"map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
 const RESPAWN := 3.0
 const SEND := 0.05
 const FIELDS := 8
@@ -47,6 +48,7 @@ static func checked(c: Dictionary) -> Dictionary:
 	out.goal = clampi(int(c.get("goal", 40)), 5, 200)
 	out.minutes = clampi(int(c.get("minutes", 8)), 1, 30)
 	out.skill = clampi(int(c.get("skill", 1)), 0, SKILLS.size() - 1)
+	out.merge(Climate.plan(c), true)
 	return out
 
 
@@ -69,6 +71,11 @@ func begin(level: Level, c: Dictionary) -> void:
 	else:
 		level.player.stand_by()
 		Net.ready_up.rpc_id(1, Net.player_name(), Profile.look())
+
+
+## Seconds since the match began, by the host's clock. The sky and the weather follow it.
+func elapsed() -> float:
+	return maxf(config.minutes * 60.0 - time_left, 0.0)
 
 
 func teams() -> bool:
@@ -324,6 +331,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"welcome":
 			me = d.uid
 			time_left = d.time
+			if _level.living:
+				_level.living.follow(elapsed())
 			_sync_units()
 		"roster":
 			roster = d.roster
@@ -370,6 +379,8 @@ func on_snap(s: PackedFloat32Array) -> void:
 	if s.is_empty() or (s.size() - 1) % (FIELDS + 1) != 0:
 		return
 	time_left = s[0]
+	if _level.living:
+		_level.living.follow(elapsed())
 	for i in range(1, s.size(), FIELDS + 1):
 		var uid := int(s[i])
 		if not units.has(uid):
@@ -420,6 +431,10 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 			Rocket.launch(self, uid, gun, from, (ends[0] - from).normalized(), start)
 	else:
 		fx.shots(start, ends, g)
+		if _level.living:
+			for e in ends:
+				if start.y > _level.water_y and e.y < _level.water_y:
+					_level.living.ring(start.lerp(e, (start.y - _level.water_y) / (start.y - e.y)), 0.9)
 	if uid != me:
 		u.body.shot()
 		Audio.play_at(g.sound, start, -3.0 if not g.get("beam", false) else -9.0, randf_range(0.96, 1.04))
@@ -430,6 +445,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if Net.is_host():
 		time_left -= delta
+		if _level.living:
+			_level.living.target = elapsed()
 		if time_left <= 0.0:
 			_check_end()
 			return

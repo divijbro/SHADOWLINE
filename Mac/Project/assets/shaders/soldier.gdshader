@@ -14,6 +14,7 @@ global uniform float baked_strength;
 global uniform vec3 baked_origin;
 global uniform vec3 baked_extent;
 global uniform sampler3D baked_light : filter_linear, repeat_disable;
+#include "res://assets/shaders/weather.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -52,7 +53,9 @@ void fragment() {
 		EMISSION = lit * relief * alb * baked_strength;
 	}
 	ALBEDO = alb;
-	ROUGHNESS = orm.g;
+	float wet = rain_now.w > 0.01 ? rain_now.w * open_sky(wpos + vec3(0.0, 2.0, 0.0)) : 0.0;
+	ALBEDO *= 1.0 - wet * 0.32 * orm.b;
+	ROUGHNESS = mix(orm.g, 0.30, wet * 0.6);
 	BACKLIGHT = alb * vec3(0.55, 0.20, 0.13) * skin;
 	METALLIC = 0.0;
 	SPECULAR = 0.4;

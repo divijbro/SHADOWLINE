@@ -116,7 +116,7 @@ func _slider(name: String, section: String, key: String, lo: float, hi: float, s
 
 func _build_graphics() -> void:
 	var presets := [["auto", "Automatic"]]
-	for p in Hardware.PRESETS:
+	for p: String in Settings.offered():
 		presets.append([p, Settings.PRESET_NAMES[p]])
 	_cycle("Quality preset", "graphics", "preset", presets, "Recommended here: %s" % Settings.PRESET_NAMES[Settings.recommended()])
 	_cycle("Resolution scale", "graphics", "scale", [[0.0, "From preset"], [0.25, "25%"], [0.35, "35%"], [0.5, "50%"], [0.6, "60%"], [0.75, "75%"], [0.85, "85%"], [1.0, "100%"]], "Lower is faster. Text and menus stay sharp.")
@@ -127,7 +127,7 @@ func _build_graphics() -> void:
 		_toggle("Full screen", "graphics", "fullscreen")
 	_slider("Field of view", "graphics", "fov", 60, 105, 1, func(v): return "%d" % v)
 	_slider("Brightness", "graphics", "brightness", 0.6, 1.8, 0.05, func(v): return "%d%%" % roundi(v * 100))
-	_toggle("Show frame rate", "graphics", "show_fps")
+	_toggle("Show frame rate and memory", "graphics", "show_fps")
 	body.add_child(UiKit.gap(12))
 	body.add_child(UiKit.text("Single effects", 24, UiKit.AMBER, 0.2))
 	var rd: bool = Settings.hardware.get("has_rd", false)
@@ -143,6 +143,11 @@ func _build_graphics() -> void:
 		aa.append([4, "TAA"])
 	_cycle("Antialiasing", "graphics", "fx_aa", aa)
 	_cycle("Reflections", "graphics", "fx_reflections", [[-1, "From preset"], [0, "Off"], [1, "Rooms"]] + ([[2, "Rooms and screen"]] if full else []))
+	_cycle("Weather particles", "graphics", "fx_weather", [[-1, "From preset"], [0, "Few"], [1, "Some"], [2, "Many"]], "Rain and snow hide the same at every setting.")
+	_cycle("Clouds", "graphics", "fx_clouds", [[-1, "From preset"], [0, "Flat"], [1, "Shaded"], [2, "Deep"], [3, "Deepest"]])
+	_cycle("Water", "graphics", "fx_water", [[-1, "From preset"], [0, "Simple"], [1, "Mirrored"]])
+	_cycle("Light shafts", "graphics", "fx_shafts", [[-1, "From preset"], [0, "Off"], [1, "Light"], [2, "Full"]])
+	_cycle("Grass", "graphics", "fx_grass", [[-1, "From preset"], [0, "Off"], [1, "Sparse"], [2, "Medium"], [3, "Dense"]], "Grass is ankle high and never hides anyone.")
 	_cycle("Bloom", "graphics", "fx_bloom", on_off)
 	if full:
 		_cycle("Ambient occlusion", "graphics", "fx_ao", on_off)

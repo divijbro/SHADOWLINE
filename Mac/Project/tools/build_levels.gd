@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
-	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard"]:
+	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard", "arena_lake"]:
 		if only.is_empty() or l in only:
 			call("_" + l)
 	get_tree().quit()
@@ -838,6 +838,12 @@ func _arena_hall() -> void:
 	b.sign("gallery", Vector3(24, 6.2, 8.2), 0.0, 3.0)
 	b.sign("voltage", Vector3(24, 6.2, 27.8), 180.0, 3.0)
 	r.probes = [AABB(Vector3(12, 0, 8), Vector3(24, 8, 20)), AABB(Vector3(0, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(36, 0, 0), Vector3(12, 4, 36)), AABB(Vector3(12, 0, 0), Vector3(24, 4, 8)), AABB(Vector3(12, 0, 28), Vector3(24, 4, 8))]
+	# High windows under the roof of the main hall. Weather and time of day are seen and heard through them.
+	r.indoor = true
+	r.sky_turn = 0.6
+	for i in 5:
+		for s in [-1.0, 1.0]:
+			r.windows.append([LevelBuilder.at(Vector3(14.0 + i * 5.0, 6.35, 18.0 - s * 9.8), 0.0 if s > 0 else 180.0), Vector2(2.6, 1.7)])
 	b.finish(get_tree(), AABB(Vector3(-1, -0.6, -1), Vector3(50, 9, 38)))
 
 
@@ -845,8 +851,8 @@ func _arena_hall() -> void:
 
 ## Cladding, doors, roof line and fittings for one control building, and the furniture along its inner walls.
 ## Written for the west one; the east one is the same turned half way round the middle of the map.
-func _building_outside(b: LevelBuilder, s: float) -> void:
-	var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), Vector3.ZERO)
+func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO) -> void:
+	var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), shift)
 	var ways := {"2,0,E": "window", "2,2,E": "open", "2,3,E": "window", "2,4,E": "window", "0,0,N": "door", "1,0,N": "window", "0,4,S": "door", "1,4,S": "window", "0,2,W": "window"}
 	var wall := func(x: int, z: int, side: String) -> Transform3D:
 		return world * LevelBuilder.at(Vector3(-28, 0.12, -10) + Vector3((x + 0.5) * 4.0, 0, (z + 0.5) * 4.0) + LevelBuilder.DIRS[side] * 2.0, LevelBuilder.FACING[side])
@@ -994,4 +1000,220 @@ func _arena_yard() -> void:
 	_trees(b, Rect2(-62, -62, 124, 124), 640, h, clear, false)
 	_rocks(b, Rect2(-54, -50, 108, 100), 180, h, func(x: float, z: float) -> bool: return absf(x) > 35.5 or absf(z) > 29.5)
 	r.probes = [AABB(Vector3(-28, 0, -10), Vector3(12, 4, 20)), AABB(Vector3(16, 0, -10), Vector3(12, 4, 20))]
+	r.cold = 1.0
+	r.grounds = Rect2(-36, -30, 72, 60)
+	r.sky_turn = 0.45
+	r.ambient_scale = 1.05
+	# The sun comes in where the plans above have openings.
+	for s in [1.0, -1.0]:
+		var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), Vector3.ZERO)
+		for w in [[2, 0, "E"], [2, 3, "E"], [2, 4, "E"], [1, 0, "N"], [1, 4, "S"], [0, 2, "W"]]:
+			var way: Vector3 = LevelBuilder.DIRS[w[2]]
+			var xf := world * LevelBuilder.at(Vector3(-28, 0.12, -10) + Vector3((w[0] + 0.5) * 4.0, 2.1, (w[1] + 0.5) * 4.0) + way * 1.95, LevelBuilder.FACING[w[2]])
+			r.windows.append([xf, Vector2(3.2, 1.8)])
 	b.finish(get_tree(), AABB(Vector3(-34, -3, -28), Vector3(68, 9, 56)))
+
+
+# ------------------------------------------------------------------------------- arena: Stillwater
+
+const LAKE_Y := -0.15
+
+
+## Metres to the shore: negative in the water. A lake to the north, with one bay reaching into the map.
+func _shore(x: float, z: float) -> float:
+	var lake := z + 19.0 + sin(x * 0.11) * 2.2
+	var q := Vector2(x, z - clampf(z, -40.0, -5.0))
+	var bay := q.length() - 10.5 + sin(z * 0.45 + x * 0.3) * 0.8
+	var k := clampf(0.5 + 0.5 * (bay - lake) / 6.0, 0.0, 1.0)
+	return lerpf(bay, lake, k) - 6.0 * k * (1.0 - k) + _noise.get_noise_2d(x * 2.2, z * 2.2) * 1.1
+
+
+func _lake_ground(x: float, z: float) -> float:
+	var sd := _shore(x, z)
+	var beyond := smoothstep(-22.0, -60.0, z)
+	if sd < 0.0:
+		# Wading depth where people can go; past the buoys the bed falls away.
+		var wade := 1.28 * (1.0 - exp(sd * 0.20))
+		return LAKE_Y - wade - 5.0 * smoothstep(-31.0, -48.0, z) * smoothstep(0.0, -14.0, sd) + _lake_hills(x, z, beyond)
+	var land := LAKE_Y + 0.62 * (1.0 - exp(-sd * 0.24)) + _noise.get_noise_2d(x, z) * 0.55 * smoothstep(2.0, 12.0, sd)
+	var floor_y := maxf(pad(x, z, Rect2(-28, -4, 12, 20), 3.0), pad(x, z, Rect2(16, -4, 12, 20), 3.0))
+	return lerpf(land, 0.42, floor_y) + _lake_hills(x, z, beyond)
+
+
+func _lake_hills(x: float, z: float, beyond: float) -> float:
+	var side := absf(x) - lerpf(34.0, 95.0, beyond) - _noise.get_noise_2d(x * 0.6, z * 0.6 + 90.0) * 7.0 * smoothstep(34.0, 44.0, absf(x))
+	var d := maxf(maxf(side, z - 28.5), -(z + 190.0))
+	var out := clampf((d - 20.0) / 130.0, 0.0, 1.0)
+	return valley_end(d, 0.20) + _far(x * 0.55, z * 0.55) * out * out * (0.9 + 1.7 * (_noise.get_noise_2d(x * 0.13 + 300.0, z * 0.13) + 0.35))
+
+
+func _arena_lake() -> void:
+	var b := LevelBuilder.new("arena_lake")
+	b.snowy = false
+	b.ground = "terrain_grass"
+	var r := b.root
+	_dusk(r)
+	r.sun_angles = Vector3(-30, 118, 0)
+	r.sun_energy = 2.1
+	r.beds = []
+	r.track = "tension"
+	r.snowfall = 0.0
+	r.dust = 0.0
+	r.wetness = 0.0
+	r.leaves = 1.0
+	r.grounds = Rect2(-44, -40, 88, 76)
+	r.water_y = LAKE_Y
+	r.sky_turn = 0.35
+	r.ambient_scale = 0.92
+	r.grass_material = Kit.material("tuft")
+	r.ground_material = Kit.material("terrain_grass")
+	var h := func(x: float, z: float) -> float: return _lake_ground(x, z)
+	var path := func(x: float, z: float) -> float:
+		# A worn track round the bay, and one to each door.
+		var ring := absf(_shore(x, z) - 6.0)
+		var lane := minf(ring, absf(z - 19.5 - sin(x * 0.2) * 1.5))
+		return clampf(1.0 - lane / 2.6, 0.0, 1.0) * pad(x, z, Rect2(-31, -16, 62, 40), 5.0) * smoothstep(1.5, 4.0, _shore(x, z))
+	b.terrain(Rect2(-64, -64, 128, 128), 2.0, h, path, true)
+	b.terrain(Rect2(-480, -480, 960, 960), 10.0, h, path, false, Rect2(-60, -60, 120, 120), 0.6)
+	var y := func(x: float, z: float) -> Vector3: return Vector3(x, h.call(x, z), z)
+	var sheets: Array[Mesh] = [b._save_res(b.water_mesh(Rect2(-60, -60, 120, 80), 1.0, LAKE_Y, h), "lake_near"), b._save_res(b.water_mesh(Rect2(-180, -330, 360, 330), 10.0, LAKE_Y, h, Rect2(-60, -60, 120, 80)), "lake_far")]
+	b.place(LakeWater.new(), LevelBuilder.at(Vector3(0, LAKE_Y, 0)), {"meshes": sheets, "area": Rect2(-60, -60, 120, 90)}, "Lake")
+	# The edge: fences on land, a line of floats on the water, and an unseen wall behind both.
+	for i in 17:
+		b.piece("fence", LevelBuilder.at(y.call(-32.0 + i * 4.0, 28.0) - Vector3.UP * 0.1))
+	for i in 14:
+		for s in [-1.0, 1.0]:
+			if _shore(s * 34.0, -26.0 + i * 4.0) > 0.5:
+				b.piece("fence", LevelBuilder.at(y.call(s * 34.0, -26.0 + i * 4.0) - Vector3.UP * 0.1, 90.0), "")
+	for i in 16:
+		b.piece("barrel", LevelBuilder.at(Vector3(-31.0 + i * 4.15, LAKE_Y - 0.62, -28.0 + sin(i * 1.7) * 0.25), i * 37.0), "")
+	for s in [-1.0, 1.0]:
+		b.solid(LevelBuilder.at(Vector3(0, 8, s * 28.2)), Vector3(72, 24, 0.5), "metal")
+		b.solid(LevelBuilder.at(Vector3(s * 34.2, 8, 0)), Vector3(0.5, 24, 60), "metal")
+	# A bridge over the bay, and a landing stage on each bank.
+	for i in 7:
+		b.piece("bridge", LevelBuilder.at(Vector3(-12.0 + i * 4.0, 0.62, -6.0)), "", false, "metal")
+	b.solid(LevelBuilder.at(Vector3(0, 0.52, -6.0)), Vector3(28.0, 0.2, 2.4), "metal")
+	for s in [-1.0, 1.0]:
+		b.solid(LevelBuilder.at(Vector3(0, 1.12, -6.0 + s * 1.15)), Vector3(28.0, 1.0, 0.10), "metal")
+		# Ramps on to it from the banks.
+		var c := CollisionShape3D.new()
+		var cv := ConvexPolygonShape3D.new()
+		cv.points = PackedVector3Array([Vector3(s * 14, 0.62, -7.2), Vector3(s * 14, 0.62, -4.8), Vector3(s * 17.4, 0.0, -7.2), Vector3(s * 17.4, 0.0, -4.8), Vector3(s * 14, -0.6, -7.2), Vector3(s * 14, -0.6, -4.8), Vector3(s * 17.4, -0.6, -7.2), Vector3(s * 17.4, -0.6, -4.8)])
+		c.shape = cv
+		b.body("metal").add_child(c)
+		b.piece("dock", Transform3D(Basis(Vector3.BACK, atan2(-0.62 * s, 3.4)), Vector3(s * 15.75, 0.30, -6.0)), "", false, "metal")
+		for i in 3:
+			var end := LevelBuilder.at(Vector3(s * 23.0, 0.34, -15.0 - i * 4.0), 90.0)
+			b.piece("dock", end, "", false, "metal")
+			b.solid(end * Transform3D(Basis.IDENTITY, Vector3(0, -0.1, 0)), Vector3(4.0, 0.2, 2.4), "metal")
+	for s in [1.0, -1.0]:
+		var yaw := 0.0 if s > 0 else 180.0
+		var shift := Vector3(0, 0.36, 6.0)
+		var put := func(model: String, x: float, z: float, turn := 0.0, lift := 0.0) -> void:
+			b.piece(model, LevelBuilder.at(y.call(x * s, z) + Vector3.UP * (lift - 0.06), turn * s + yaw), "box", false, "metal")
+		var links := {"2,0,E": "window", "2,2,E": "open", "2,3,E": "window", "2,4,E": "window", "0,0,N": "door", "1,0,N": "window", "0,4,S": "door", "1,4,S": "window", "1,1,W": "door", "1,3,W": "open", "0,2,W": "window"}
+		var plan := ["AAA", "ABB", "ABB", "ABB", "AAA"]
+		if s < 0:
+			var flip := {}
+			for k in links:
+				var a: PackedStringArray = k.split(",")
+				flip["%d,%d,%s" % [2 - int(a[0]), 4 - int(a[1]), {"N": "S", "S": "N", "E": "W", "W": "E"}[a[2]]]] = links[k]
+			links = flip
+			plan = ["AAA", "BBA", "BBA", "BBA", "AAA"]
+		b.grid((Vector3(-28, 0.12, -10) if s > 0 else Vector3(16, 0.12, -10)) + shift, plan, {"A": {"walls": ["wall", "wall_plain"]}, "B": {"walls": ["wall_plain", "wall_panel"]}}, links)
+		for t in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
+			b.tube(Vector3(t[0] * s, 3.55, t[1] * s) + shift, 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
+		_building_outside(b, s, shift)
+		var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), shift)
+		for w in [[2, 0, "E"], [2, 3, "E"], [2, 4, "E"], [1, 0, "N"], [1, 4, "S"], [0, 2, "W"]]:
+			var way: Vector3 = LevelBuilder.DIRS[w[2]]
+			r.windows.append([world * LevelBuilder.at(Vector3(-28, 0.12, -10) + Vector3((w[0] + 0.5) * 4.0, 2.1, (w[1] + 0.5) * 4.0) + way * 1.95, LevelBuilder.FACING[w[2]]), Vector2(3.2, 1.8)])
+		for c in [["crate", -12.4, 12.6, 14.0], ["crate", -11.2, 13.4, -20.0], ["crate", -6.0, 20.0, 34.0], ["crate", -14.0, 23.5, 5.0], ["crate", -29.8, -7.5, 12.0], ["crate", -22.0, -10.4, -8.0], ["crate", -3.2, 11.2, 48.0],
+				["barrier", -8.4, 16.6, 62.0], ["barrier", -7.7, 15.3, 60.0], ["barrier_tall", -2.0, 24.4, 88.0], ["barrier_tall", -13.4, 0.2, 80.0], ["covered_car", -17.8, 21.8, 72.0], ["transformer", -7.6, 25.0, 0.0],
+				["wood_case", -20.6, -10.9, 24.0], ["wood_case", -10.0, 12.6, 80.0], ["ammo_case", -13.2, 24.6, -20.0], ["barrel", -29.4, -9.0, 0.0], ["barrel", -28.7, -9.5, 40.0], ["barrel", -5.0, 21.0, 0.0], ["tyre", -19.0, 19.7, 30.0],
+				["generator", -14.4, 5.0, 100.0], ["compressor", -14.6, 10.8, 4.0], ["hand_truck", -13.2, 14.6, 200.0], ["cart", -30.4, 4.0, 88.0]]:
+			put.call(c[0], c[1], c[2], c[3])
+		put.call("crate", -11.9, 12.9, 3.0, 1.2)
+		put.call("wood_case", -14.0, 23.5, 14.0, 1.17)
+		for c in [["wood_case", -23.4, -21.0, 20.0], ["barrel", -22.3, -25.6, 0.0]]:
+			b.piece(c[0], LevelBuilder.at(Vector3(c[1] * s, 0.34, c[2]), c[3]), "box", false, "metal")
+		b.place(FlagPole.new(), LevelBuilder.at(y.call(-14.6 * s, -1.4)), {"color": Color(0.55, 0.09, 0.07) if s > 0 else Color(0.06, 0.20, 0.46)}, "Flag")
+		b.solid(LevelBuilder.at(y.call(-14.6 * s, -1.4) + Vector3.UP * 2.0), Vector3(0.14, 4.0, 0.14), "metal")
+		b.flood(y.call(-30.5 * s, 21.0), 125.0 if s > 0 else -125.0, {"energy": 22.0, "reach": 36.0})
+		b.flood(y.call(-29.5 * s, -11.0), 60.0 if s > 0 else -60.0, {"energy": 20.0, "reach": 34.0, "color": Color(0.78, 0.88, 1.0)})
+		for p in [[-31, 24], [-26, 23.5], [-31, 12], [-31, -2], [-26, -9.5], [-20, 24.8], [-14.5, 18.5], [-10, 25.6], [-22, 0.5], [-22, 12.0]]:
+			var at: Vector3 = y.call(p[0] * s, p[1]) + Vector3.UP * 0.3
+			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z - 4.0)), at))
+	r.spawn = r.spawns[0]
+	_lake_plants(b, h, path)
+	r.probes = [AABB(Vector3(-28, 0.3, -4), Vector3(12, 4, 20)), AABB(Vector3(16, 0.3, -4), Vector3(12, 4, 20))]
+	b.finish(get_tree(), AABB(Vector3(-34, -3, -28), Vector3(68, 9, 56)))
+
+
+func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
+	var houses := func(x: float, z: float, soft: float) -> float: return maxf(pad(x, z, Rect2(-28.5, -4.5, 13, 21), soft), pad(x, z, Rect2(15.5, -4.5, 13, 21), soft))
+	var put := func(x: float, z: float, s: float, tilt := 0.05, sink := 0.12) -> Transform3D:
+		return Transform3D(Basis.from_euler(Vector3(b.rng.randf_range(-tilt, tilt), b.rng.randf() * TAU, b.rng.randf_range(-tilt, tilt))).scaled(Vector3.ONE * s), Vector3(x, float(h.call(x, z)) - sink * s, z))
+	var big := []
+	var small := []
+	var far := []
+	# A few trees inside the map give shade, cover and something for the light to fall through.
+	for p in [[-10.0, 18.0, 1.0], [11.5, 21.5, 1.1], [-30.5, 17.5, 0.95], [30.8, 7.0, 1.0], [-15.5, -10.5, 0.85], [15.0, -11.5, 0.9], [0.5, 15.5, 1.05], [-31.5, -12.0, 1.0], [31.5, -10.5, 0.95], [22.5, 23.5, 0.9]]:
+		big.append(put.call(p[0], p[1], p[2]))
+		b.solid(LevelBuilder.at(Vector3(p[0], h.call(p[0], p[1]) + 1.6, p[1])), Vector3(0.42, 3.6, 0.42) * Vector3(p[2], 1, p[2]), "metal")
+	for i in 1500:
+		var x := b.rng.randf_range(-62.0, 62.0)
+		var z := b.rng.randf_range(-58.0, 62.0)
+		if (absf(x) < 36.5 and z < 31.0) or _shore(x, z) < 3.0 or _noise.get_noise_2d(x * 1.7 + 50, z * 1.7) < -0.05 or b.rng.randf() > 0.34:
+			continue
+		var near := absf(x) < 44.0 and z < 38.0
+		if near:
+			(big if b.rng.randf() < 0.55 else small).append(put.call(x, z, b.rng.randf_range(0.8, 1.35)))
+		else:
+			far.append(put.call(x, z, b.rng.randf_range(0.85, 1.5)))
+	for i in 5200:
+		var a := b.rng.randf() * TAU
+		var d := b.rng.randf_range(62.0, 250.0)
+		var x := cos(a) * d
+		var z := sin(a) * d
+		var up := float(h.call(x, z))
+		if up < 1.2 or up > 62.0 or _noise.get_noise_2d(x * 0.8 + 50, z * 0.8) < 0.02 or b.rng.randf() < up / 80.0:
+			continue
+		far.append(put.call(x, z, b.rng.randf_range(0.9, 1.7)))
+	b.scatter("tree_0", big, 170.0)
+	b.scatter("tree_1", small, 130.0)
+	b.scatter("tree_far", far, 420.0, false, false)
+	var stones := [[], [], []]
+	for i in 420:
+		var x := b.rng.randf_range(-44.0, 44.0)
+		var z := b.rng.randf_range(-36.0, 40.0)
+		var inside := absf(x) < 33.0 and z < 27.0 and z > -27.0
+		var by := absf(_shore(x, z))
+		if houses.call(x, z, 1.0) > 0.0 or path.call(x, z) > 0.2 or (by > 3.0 and b.rng.randf() < 0.75):
+			continue
+		var s := b.rng.randf_range(0.25, 0.6) if inside else b.rng.randf_range(0.6, 1.9)
+		stones[i % 3].append(put.call(x, z, s, 0.5, 0.2))
+	for p in [[-5.2, 8.8, 1.05], [6.4, 7.8, 1.0], [-13.0, -3.6, 0.9], [12.6, -13.0, 1.0], [3.0, 20.8, 1.05], [-26.0, -13.0, 1.0], [27.0, -13.2, 1.0]]:
+		var xf: Transform3D = put.call(p[0], p[1], p[2], 0.2, 0.28)
+		stones[0].append(xf)
+		var a := Kit.aabb("moss_rock_0")
+		b.solid(xf * Transform3D(Basis.IDENTITY, a.get_center()), a.size * 0.76)
+	for k in 3:
+		b.scatter("moss_rock_%d" % k, stones[k], 80.0)
+	var ferns := []
+	for i in 900:
+		var x := b.rng.randf_range(-42.0, 42.0)
+		var z := b.rng.randf_range(-30.0, 40.0)
+		if _shore(x, z) < 1.6 or houses.call(x, z, 0.6) > 0.0 or path.call(x, z) > 0.1 or _noise.get_noise_2d(x * 3.0, z * 3.0 + 40.0) < 0.10:
+			continue
+		ferns.append(put.call(x, z, b.rng.randf_range(0.5, 1.0) * (0.7 if absf(x) < 33.0 and z < 27.0 else 1.2), 0.12, 0.04))
+	b.scatter("fern", ferns, 42.0, false, false)
+	var grass := []
+	for i in 15000:
+		var x := b.rng.randf_range(-42.0, 42.0)
+		var z := b.rng.randf_range(-30.0, 38.0)
+		if _shore(x, z) < 1.2 or houses.call(x, z, 0.4) > 0.0 or path.call(x, z) > b.rng.randf_range(0.08, 0.5):
+			continue
+		grass.append(put.call(x, z, b.rng.randf_range(0.7, 1.25), 0.10, 0.03))
+	b.scatter("grass_patch", grass, 32.0, false, false, "grass")

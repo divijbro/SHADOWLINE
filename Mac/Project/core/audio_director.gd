@@ -7,6 +7,7 @@ var _pool3d: Array[AudioStreamPlayer3D] = []
 var _pool: Array[AudioStreamPlayer] = []
 var _music: Dictionary = {}
 var _beds: Dictionary = {}
+var _weather: Dictionary = {}
 var _want := ""
 var _tension := 0.0
 var _next3d := 0
@@ -116,7 +117,36 @@ func ambience(ids: Array) -> void:
 			create_tween().tween_property(p, "volume_db", -4.0, 2.0)
 
 
+## A background loop whose loudness follows the weather: amount 0 to 1, at `peak` decibels when full.
+func bed(id: String, amount: float, peak: float) -> void:
+	if amount > 0.01 and not _weather.has(id):
+		_weather[id] = [_loop_player(id, "Ambience"), -60.0]
+	if _weather.has(id):
+		_weather[id][1] = -60.0 if amount <= 0.01 else peak + linear_to_db(amount)
+
+
+## Under water everything but the water itself loses its highs.
+func muffle(k: float) -> void:
+	for n in ["Effects", "Music"]:
+		var b := AudioServer.get_bus_index(n)
+		if AudioServer.get_bus_effect_count(b) == 0:
+			if k <= 0.0:
+				continue
+			AudioServer.add_bus_effect(b, AudioEffectLowPassFilter.new())
+		var f := AudioServer.get_bus_effect(b, 0) as AudioEffectLowPassFilter
+		f.cutoff_hz = lerpf(20000.0, 480.0, pow(k, 0.4))
+		AudioServer.set_bus_effect_enabled(b, 0, k > 0.0)
+
+
 func _process(delta: float) -> void:
+	for id in _weather:
+		var w: Array = _weather[id]
+		var q: AudioStreamPlayer = w[0]
+		q.volume_db = move_toward(q.volume_db, w[1], delta * 26.0)
+		if w[1] > -55.0 and not q.playing:
+			q.play(randf() * q.stream.get_length())
+		elif w[1] <= -55.0 and q.volume_db <= -55.0 and q.playing:
+			q.stop()
 	for k in _music:
 		var p: AudioStreamPlayer = _music[k]
 		var on := 0.0

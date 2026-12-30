@@ -44,6 +44,7 @@ func _again(next: bool) -> void:
 	if next:
 		var maps := ArenaMatch.MAPS.keys()
 		c.map = maps[(maps.find(c.map) + 1) % maps.size()]
+	c.seed = randi() & 0x7fffffff
 	Net.config = c
 	if Net.online:
 		Net.begin.rpc(c)

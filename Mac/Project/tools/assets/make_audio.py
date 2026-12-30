@@ -221,12 +221,61 @@ def music(kind):
     save(f"music_{kind}", np.tanh(out / np.abs(out).max() * 1.4), .6)
 
 
+def weather():
+    n = SR * 9
+    # Rain: a wash of far drops under thousands of near ones.
+    out = []
+    for ch in range(2):
+        r = np.random.default_rng(500 + ch)
+        d = np.zeros(n)
+        for _ in range(5200):
+            p, m = r.integers(0, n), int(r.uniform(.001, .006) * SR)
+            d[(p + np.arange(m)) % n] += r.standard_normal(m) * np.exp(-np.arange(m) / m * 4) * r.random() ** 3
+        out.append(noise(n, 510 + ch, 700, 9000, .8) * (.8 + .2 * slow(n, 512, 5)) + d * .55 + noise(n, 514 + ch, 90, 500, 1) * .25)
+    save("amb_rain", np.stack(out, 1), .6)
+    # Birds: a few short phrases, each a run of quick falling or rising whistles, a long way off.
+    n = SR * 16
+    r = np.random.default_rng(520)
+    d = np.zeros(n)
+    for _ in range(15):
+        at, f, rate, up = r.integers(0, n), r.uniform(2300, 4600), r.uniform(.07, .16), r.choice([-1, 1])
+        for j in range(r.integers(2, 7)):
+            k = np.arange(int(rate * .7 * SR)) / SR
+            w = np.sin(np.pi * k / k[-1]) ** 2
+            d[(at + int(j * rate * SR) + np.arange(len(k))) % n] += np.sin(2 * np.pi * (f * k + up * 4200 * k * k + 14 * np.sin(2 * np.pi * 38 * k) / 38)) * w * r.uniform(.25, 1)
+    save("amb_birds", np.stack([reverb(d, 521, 1.8, .45, True), reverb(np.roll(d, 190), 522, 1.8, .5, True)], 1) + noise(n, 523, 300, 2500, 1)[:, None] * .05, .5)
+    n = SR * 8
+    x = np.arange(n) / SR
+    d = sum(np.sin(2 * np.pi * f * x) * np.clip(np.sin(2 * np.pi * p * x + q), 0, 1) ** 3 * np.clip(np.sin(2 * np.pi * g * x + q), 0, 1) ** .5 for f, p, g, q in ((4150, 26, .5, 0), (4480, 29, .375, 2), (3900, 24, .625, 4)))
+    save("amb_crickets", d + noise(n, 530, 200, 1500, 1) * .12, .35)
+    n = SR * 12
+    lap = slow(n, 540, 14) ** 2
+    s = noise(n, 541, 250, 2600, 1.0) * (.15 + lap) + noise(n, 542, 1500, 7000, .5) * lap ** 2 * .4
+    save("amb_shore", np.stack([s, np.roll(s, SR * 2)], 1), .5)
+    n = SR * 8
+    x = np.arange(n) / SR
+    s = noise(n, 550, 30, 240, 1.2)
+    r = np.random.default_rng(551)
+    for _ in range(40):
+        p, f = r.integers(0, n), r.uniform(180, 520)
+        k = np.arange(int(.09 * SR)) / SR
+        s[(p + np.arange(len(k))) % n] += np.sin(2 * np.pi * (f * k + 2400 * k * k)) * np.sin(np.pi * k / k[-1]) * r.uniform(.05, .25)
+    save("amb_under", s, .6)
+    for i in range(2):
+        x = t(6.0)
+        n = len(x)
+        r = np.random.default_rng(560 + i)
+        roll = sum(env(np.maximum(x - a, 0), .02 + a * .08, .35 + a * .35) * (x >= a) * g for a, g in [(0, 1.0)] + [(r.uniform(.2, 2.6), r.uniform(.25, .7)) for _ in range(7)])
+        s = noise(n, 562 + i, 24, 210, 1.1) * roll + noise(n, 564 + i, 300, 2800, .8) * env(x, .004, .18) * (.7 if i == 0 else .2)
+        save(f"thunder_{i}", np.tanh(1.8 * reverb(s, 566 + i, 2.5, .35)), .9, 1.2)
+
+
 def calm(): music("calm")
 def tension(): music("tension")
 def finale(): music("finale")
 
 
-JOBS = [footsteps, effects, loops, calm, tension, finale]
+JOBS = [footsteps, effects, loops, weather, calm, tension, finale]
 def run(i): JOBS[i]()
 
 if __name__ == "__main__":

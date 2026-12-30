@@ -21,3 +21,6 @@ shader_parameter/ground_a = ExtResource("2_lqqj3")
 shader_parameter/ground_n = ExtResource("3_cmpb7")
 shader_parameter/ground_orm = ExtResource("4_3eh23")
 shader_parameter/macro_tex = ExtResource("5_5lb2e")
+shader_parameter/grassy = null
+shader_parameter/water_y = null
+shader_parameter/caustic_light = null

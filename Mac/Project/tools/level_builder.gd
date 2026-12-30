@@ -9,6 +9,9 @@ const DIRS := {"N": Vector3(0, 0, -1), "S": Vector3(0, 0, 1), "E": Vector3(1, 0,
 ## A wall on the north side of a cell faces south into it, and so on.
 const FACING := {"N": 0.0, "S": 180.0, "E": -90.0, "W": 90.0}
 
+## False where it never snows: outdoor pieces then keep their plain materials.
+var snowy := true
+var ground := "terrain"
 var id: String
 var root: Level
 var rng := RandomNumberGenerator.new()
@@ -41,6 +44,7 @@ static func at(p: Vector3, yaw := 0.0, s := 1.0) -> Transform3D:
 
 ## collide: "box" uses the model bounds, "mesh" the exact triangles, "ramp" a stair wedge, "" nothing.
 func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, surface := "concrete") -> void:
+	outdoor = outdoor and snowy
 	var key := Vector3i((xf.origin / Vector3(CHUNK, 9.0, CHUNK)).floor())
 	if not _chunks.has(key):
 		_chunks[key] = {}
@@ -197,7 +201,7 @@ func tube(p: Vector3, yaw := 0.0, props := {}) -> Lamp:
 
 
 func flood(p: Vector3, yaw: float, props := {}) -> Lamp:
-	var d := {"model": "floodlight", "spot": true, "spot_angle": 42.0, "reach": 27.0, "energy": 14.0, "pitch": -52.0, "color": Color(1.0, 0.82, 0.58), "light_offset": Vector3(0, 7.3, 0.5), "outdoor": true}
+	var d := {"model": "floodlight", "spot": true, "spot_angle": 42.0, "reach": 27.0, "energy": 14.0, "pitch": -52.0, "color": Color(1.0, 0.82, 0.58), "light_offset": Vector3(0, 7.3, 0.5), "outdoor": snowy}
 	d.merge(props, true)
 	return lamp(p, yaw, d)
 
@@ -291,7 +295,8 @@ func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
 
 
 ## Many copies of one model in MultiMeshes, split into cells so distance culling works.
-func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true) -> void:
+func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true, group := "") -> void:
+	outdoor = outdoor and snowy
 	var cells := {}
 	for xf in list:
 		var k := Vector2i((Vector2(xf.origin.x, xf.origin.z) / 28.0).floor())
@@ -330,6 +335,8 @@ func scatter(model: String, list: Array, reach: float, outdoor := true, shadows 
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		mi.add_to_group("detail", true)
 		mi.custom_aabb = AABB(Vector3(-24, -14, -24), Vector3(48, 40, 48))
+		if group:
+			mi.add_to_group(group, true)
 		_add(mi, "Scatter")
 
 
@@ -377,7 +384,7 @@ func terrain(rect: Rect2, cell: float, height: Callable, path: Callable, collide
 			arr[Mesh.ARRAY_TEX_UV] = uv
 			arr[Mesh.ARRAY_COLOR] = col
 			arr[Mesh.ARRAY_INDEX] = idx
-			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, load("res://assets/materials/terrain.tres"), "terrain")
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, load("res://assets/materials/%s.tres" % ground), "terrain")
 			im.generate_lods(25.0, 60.0, [])
 			var mi := MeshInstance3D.new()
 			mi.mesh = _save_res(im.get_mesh(), "terrain_%s_%d_%d" % ["near" if collide else "far", tx, tz])
@@ -393,6 +400,30 @@ func terrain(rect: Rect2, cell: float, height: Callable, path: Callable, collide
 				s.set_faces(faces)
 				c.shape = _save_res(s, "ground_%d_%d" % [tx, tz])
 				body("snow").add_child(c)
+
+
+## A sheet of water over `height`. Colour holds the depth as a share of four metres; dry squares are left out.
+func water_mesh(rect: Rect2, cell: float, level: float, height: Callable, hole := Rect2()) -> ArrayMesh:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var depth := func(q: Vector2) -> float: return level - float(height.call(q.x, q.y))
+	for j in int(rect.size.y / cell):
+		for i in int(rect.size.x / cell):
+			var a := rect.position + Vector2(i, j) * cell
+			if hole.has_area() and hole.has_point(a + Vector2.ONE * cell * 0.5):
+				continue
+			var q := [a, a + Vector2(cell, 0), a + Vector2(cell, cell), a + Vector2(0, cell)]
+			var d := q.map(depth)
+			if d.max() < -0.12:
+				continue
+			for k in [0, 1, 2, 0, 2, 3]:
+				st.set_color(Color(clampf(d[k] / 4.0, 0.0, 1.0), 0, 0))
+				st.set_normal(Vector3.UP)
+				st.set_tangent(Plane(1, 0, 0, 1))
+				st.set_uv(q[k])
+				st.add_vertex(Vector3(q[k].x, 0, q[k].y))
+	st.index()
+	return st.commit()
 
 
 # --- saving --------------------------------------------------------------------------------

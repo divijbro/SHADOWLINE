@@ -3,20 +3,21 @@ extends Node
 
 const PATH := "user://settings.cfg"
 const PRESETS := {
-	"mobile_low": {"scale": 0.6, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 7.0, "distance": 0.55, "particles": 0.3, "anisotropy": 1, "fxaa": false, "sharpen": 0.0, "surface": 0, "hd_textures": false, "probes": false, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 30, "adaptive": true},
-	"mobile_high": {"scale": 0.8, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.6, "anisotropy": 2, "fxaa": false, "sharpen": 0.15, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 60, "adaptive": true},
-	"desktop_low": {"scale": 0.75, "upscaler": 1, "msaa": 0, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.5, "anisotropy": 2, "fxaa": true, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 0, "adaptive": false},
-	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 2, "sun_shadows": true, "lamp_shadows": 4, "ssao": true, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 3, "fxaa": false, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
-	"desktop_high": {"scale": 1.0, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 4096, "shadow_quality": 3, "sun_shadows": true, "lamp_shadows": 6, "ssao": true, "ssil": false, "ssr": true, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.25, "particles": 1.0, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
-	"desktop_ultra": {"scale": 1.0, "upscaler": 0, "msaa": 2, "taa": false, "shadow_size": 8192, "shadow_quality": 4, "sun_shadows": true, "lamp_shadows": 10, "ssao": true, "ssil": true, "ssr": true, "sdfgi": true, "volumetric": true, "glow": true, "lod": 0.5, "distance": 1.6, "particles": 1.5, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false},
+	"mobile_low": {"scale": 0.6, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 7.0, "distance": 0.55, "particles": 0.3, "anisotropy": 1, "fxaa": false, "sharpen": 0.0, "surface": 0, "hd_textures": false, "probes": false, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 30, "adaptive": true, "clouds": 0, "water": 0, "shafts": false, "grass": 0.0, "rays": 0},
+	"mobile_medium": {"scale": 0.7, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": true, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 4.0, "distance": 0.65, "particles": 0.45, "anisotropy": 2, "fxaa": false, "sharpen": 0.2, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 45, "adaptive": true, "clouds": 4, "water": 0, "shafts": true, "grass": 0.35, "rays": 0},
+	"mobile_high": {"scale": 0.8, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.6, "anisotropy": 2, "fxaa": false, "sharpen": 0.15, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 60, "adaptive": true, "clouds": 6, "water": 0, "shafts": true, "grass": 0.6, "rays": 0},
+	"desktop_low": {"scale": 0.75, "upscaler": 1, "msaa": 0, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "lamp_shadows": 2, "ssao": false, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.5, "anisotropy": 2, "fxaa": true, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 0, "adaptive": false, "clouds": 5, "water": 0, "shafts": true, "grass": 0.5, "rays": 0},
+	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 2, "sun_shadows": true, "lamp_shadows": 4, "ssao": true, "ssil": false, "ssr": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 3, "fxaa": false, "sharpen": 0.25, "surface": 1, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false, "clouds": 8, "water": 1, "shafts": true, "grass": 0.75, "rays": 8},
+	"desktop_high": {"scale": 1.0, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 4096, "shadow_quality": 3, "sun_shadows": true, "lamp_shadows": 6, "ssao": true, "ssil": false, "ssr": true, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.25, "particles": 1.0, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false, "clouds": 12, "water": 1, "shafts": true, "grass": 1.0, "rays": 14},
+	"desktop_ultra": {"scale": 1.0, "upscaler": 0, "msaa": 2, "taa": false, "shadow_size": 8192, "shadow_quality": 4, "sun_shadows": true, "lamp_shadows": 10, "ssao": true, "ssil": true, "ssr": true, "sdfgi": true, "volumetric": true, "glow": true, "lod": 0.5, "distance": 1.6, "particles": 1.5, "anisotropy": 4, "fxaa": false, "sharpen": 0.2, "surface": 2, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false, "clouds": 18, "water": 1, "shafts": true, "grass": 1.0, "rays": 22},
 }
-const PRESET_NAMES := {"mobile_low": "Mobile Low", "mobile_high": "Mobile High", "desktop_low": "Desktop Low", "desktop_medium": "Desktop Medium", "desktop_high": "Desktop High", "desktop_ultra": "Desktop Ultra"}
+const PRESET_NAMES := {"mobile_low": "Mobile Low", "mobile_medium": "Mobile Medium", "mobile_high": "Mobile High", "desktop_low": "Low", "desktop_medium": "Medium", "desktop_high": "High", "desktop_ultra": "Ultra"}
 const DEFAULTS := {
 	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false,
-		"fx_textures": -1, "fx_aa": -1, "fx_shadows": -1, "fx_ao": -1, "fx_reflections": -1, "fx_haze": -1, "fx_bloom": -1, "fx_motion_blur": -1, "fx_dof": -1, "fx_sharpen": -1, "fx_grain": -1, "fx_surface": -1, "fx_gi": -1},
+		"fx_textures": -1, "fx_aa": -1, "fx_shadows": -1, "fx_ao": -1, "fx_reflections": -1, "fx_haze": -1, "fx_bloom": -1, "fx_motion_blur": -1, "fx_dof": -1, "fx_sharpen": -1, "fx_grain": -1, "fx_surface": -1, "fx_gi": -1, "fx_clouds": -1, "fx_water": -1, "fx_shafts": -1, "fx_grass": -1, "fx_weather": -1},
 	"audio": {"master": 0.85, "music": 0.65, "effects": 0.9, "ambience": 0.8, "interface": 0.7, "subtitles": true},
 	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "toggle_aim": false, "aim_sensitivity": 0.5, "vibration": true, "touch_scale": 1.0, "head_bob": true},
-	"game": {"chat": true, "cross_style": 0, "cross_color": 0, "cross_size": 1.0, "cross_moves": true, "difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
+	"game": {"chat": true, "cross_style": 0, "cross_color": 0, "cross_size": 1.0, "cross_moves": true, "difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_lake", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing"},
 }
 const ACTIONS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
@@ -41,6 +42,8 @@ var platform_profile: Dictionary = {}
 var last_device := "keys"
 var _frame_avg := 0.016
 var _adapt_wait := 0.0
+var _calm_need := 4.0
+var _calm := 0.0
 
 
 func _ready() -> void:
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_load_platform_profile()
 	_setup_input()
 	apply()
+	get_tree().root.size_changed.connect(func(): get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2))
 
 
 static func parse_args(list: PackedStringArray) -> Dictionary:
@@ -130,7 +134,10 @@ func render_scale() -> float:
 		return clampf(float(args["render-scale"]), 0.2, 1.0)
 	if data.graphics.scale > 0.0:
 		return clampf(data.graphics.scale, 0.2, 1.0)
-	return 0.4 if safe_mode() or Hardware.is_virtual(hardware) else float(active.scale)
+	if safe_mode() or Hardware.is_virtual(hardware):
+		return 0.4
+	var w := DisplayServer.window_get_size() if DisplayServer.get_name() != "headless" else Vector2i(1280, 720)
+	return Hardware.fitting_scale(active_name, active.scale, w)
 
 
 func uses_absolute_mouse() -> bool:
@@ -147,6 +154,9 @@ func is_touch() -> bool:
 func apply() -> void:
 	active_name = resolve_preset()
 	active = PRESETS[active_name].duplicate()
+	for k in platform_profile.get("graphics", {}).get("changes", {}).get(active_name, {}):
+		if active.has(k):
+			active[k] = type_convert(platform_profile.graphics.changes[active_name][k], typeof(active[k]))
 	_apply_choices(active, data.graphics)
 	# Developer option: --tweak=sdfgi:false,msaa:0
 	for t in str(args.get("tweak", "")).split(",", false):
@@ -211,9 +221,41 @@ static func _apply_choices(a: Dictionary, g: Dictionary) -> void:
 	if g.fx_gi >= 0:
 		a.ssil = g.fx_gi >= 1
 		a.sdfgi = g.fx_gi >= 2
+	if g.fx_clouds >= 0:
+		a.clouds = [0, 5, 10, 18][clampi(g.fx_clouds, 0, 3)]
+	if g.fx_water >= 0:
+		a.water = clampi(g.fx_water, 0, 1)
+	if g.fx_shafts >= 0:
+		a.shafts = g.fx_shafts >= 1
+		a.rays = [0, 8, 18][clampi(g.fx_shafts, 0, 2)]
+	if g.fx_grass >= 0:
+		a.grass = [0.0, 0.35, 0.7, 1.0][clampi(g.fx_grass, 0, 3)]
+	if g.fx_weather >= 0:
+		a.particles = [0.3, 0.6, 1.0][clampi(g.fx_weather, 0, 2)]
 	for k in [["fx_textures", "hd_textures"], ["fx_ao", "ssao"], ["fx_haze", "volumetric"], ["fx_bloom", "glow"], ["fx_motion_blur", "motion_blur"], ["fx_dof", "dof"], ["fx_grain", "grain"]]:
 		if g[k[0]] >= 0:
 			a[k[1]] = g[k[0]] == 1
+
+
+## iOS and Android say when memory runs short. Give back what can be given back without changing play.
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_OS_MEMORY_WARNING and not active.is_empty():
+		push_warning("Memory is short: using smaller textures")
+		active.hd_textures = false
+		active.probes = false
+		active.shadow_size = mini(active.shadow_size, 1024)
+		RenderingServer.directional_shadow_atlas_set_size(active.shadow_size, true)
+		get_viewport().positional_shadow_atlas_size = active.shadow_size
+		Events.settings_changed.emit()
+
+
+## Profiles offered on this platform, from its Configuration/graphics.json.
+func offered() -> Array:
+	var list: Array = platform_profile.get("graphics", {}).get("presets", Hardware.PRESETS).duplicate()
+	for p in [recommended(), data.graphics.preset]:
+		if PRESETS.has(p) and p not in list:
+			list.push_front(p)
+	return list
 
 
 func adaptive_on() -> bool:
@@ -228,6 +270,14 @@ func _process(delta: float) -> void:
 		return
 	_adapt_wait = 1.2
 	var next := next_dynamic_scale(dynamic_scale, _frame_avg, 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60))
+	# Going up needs a calm spell that doubles each time it proves too much, so the picture never see-saws.
+	if next > dynamic_scale:
+		_calm += 1.2
+		if _calm < _calm_need:
+			return
+	elif next < dynamic_scale:
+		_calm_need = minf(_calm_need * 2.0, 64.0) if _calm > 0.0 else _calm_need
+		_calm = 0.0
 	if not is_equal_approx(next, dynamic_scale):
 		dynamic_scale = next
 		get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2)

@@ -9,7 +9,7 @@ var _fails: Array[String] = []
 func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
-	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2))})
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
 		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}
@@ -81,6 +81,10 @@ func _ready() -> void:
 				next = 2.0
 				p.select(p.gun + 1)
 				_check(p._model.mesh != null, "gun %d has a model" % p.gun)
+	var sky := Game.level.living
+	print("SKY %d %.3f %.3f %.3f %.3f" % [sky.plan.seed, m.elapsed(), sky.clock, Climate.at(sky.plan, m.elapsed()).hour, sky.state.cover])
+	_check(sky.plan.seed == 4242 and sky.plan.time == "sunset", "the host's sky plan is in use")
+	_check(absf(sky.clock - m.elapsed()) < 0.35, "the sky keeps the match clock (%.2f s apart)" % (sky.clock - m.elapsed()))
 	_check(m.earned >= m.roster[m.me].kills * Wardrobe.PAY.kill, "every takedown paid coins")
 	var kills := 0
 	var deaths := 0

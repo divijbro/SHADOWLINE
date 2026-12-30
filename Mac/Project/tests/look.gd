@@ -1,11 +1,12 @@
 extends Node
 ## Takes the same pictures every time, so two versions of the graphics can be compared side by side.
-## Args: --tool=look --out=FOLDER --set=hall|yard|cover|stores|menu  (with --fixed-fps 60 and --render-scale=1)
+## Args: --tool=look --out=FOLDER --set=hall|yard|lake|cover|stores|menu [--sky=TIME:WEATHER,...] [--clock=SECONDS]  (with --fixed-fps 60 and --render-scale=1)
 
 const VIEWS := {
-	"hall": [[14, 1.7, 6, -60, 0], [22, 5.7, 18, -90, -8], [13, 1.7, 25, 23, 0]],
+	"hall": [[21.0, 5.7, 17.4, 200, 6], [14, 1.7, 6, -60, 0], [22, 5.7, 18, -90, -8], [13, 1.7, 25, 23, 0]],
 	"cover": [[3.6, 1.7, -13.0, 312, -4], [-11.5, 1.7, -1.5, 75, 6], [-12.0, 1.7, 20.5, 52, -6], [-23.5, 1.7, -14.8, 200, 6], [-18.5, 1.7, 6.5, 40, 0], [-31.0, 1.7, -3.0, 235, 8]],
 	"stores": [[12.0, 1.7, 11.0, -40, -4], [10.0, 1.7, 4.0, 60, 0], [22.0, 1.7, 6.0, 110, 0]],
+	"lake": [[-3, 2.6, 13.5, -8, 1], [-22.5, 1.9, -9.0, -80, 2], [12.5, 2.0, 24.0, 40, 3], [-6, 2.7, -6.0, 20, 2], [-26.0, 2.4, 8.0, -70, 0], [0, -0.45, -14.0, 20, 5]],
 	"yard": [[0, 1.9, 24, 0, 2], [-22, 1.9, -6, -90, 0], [10, 1.8, -14, 150, 3]],
 }
 var _out := ""
@@ -19,6 +20,12 @@ func _ready() -> void:
 	if set_name == "menu":
 		await Game.to_menu()
 		await _shot("menu")
+		for q in Game._ui.find_children("*", "MainMenu", true, false) + ([Game._screen] if Game._screen is MainMenu else []):
+			q._setup(false)
+			await _shot("menu_match")
+			q._sky(false)
+			await _shot("menu_sky")
+			break
 		Profile.coins = 640
 		Profile.owned = {"outfit": ["field", "olive"], "finish": ["factory"]}
 		var locker := LockerPanel.new()
@@ -30,7 +37,7 @@ func _ready() -> void:
 			await _shot("locker_%d" % pick[0])
 		get_tree().quit()
 		return
-	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall"}.get(set_name, set_name), "fighters": 4, "mode": "teams"})
+	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall"}.get(set_name, set_name), "fighters": 4, "mode": "teams", "day": 0, "time": _sky(0)[0], "weather": _sky(0)[1], "seed": 7})
 	Game._ui.visible = false
 	var p := Game.level.player
 	p.invulnerable = true
@@ -52,7 +59,17 @@ func _ready() -> void:
 		p.reset_physics_interpolation()
 		p.yaw = deg_to_rad(v[3])
 		p.pitch = deg_to_rad(v[4])
-		await _shot("%s_%d" % [set_name, i])
+		if Settings.args.has("sky"):
+			for k in str(Settings.args.sky).split(",").size():
+				var living := Game.level.living
+				living.plan.time = _sky(k)[0]
+				living.plan.weather = _sky(k)[1]
+				living.target = -1.0
+				living._painted = -100.0
+				living.clock = float(Settings.args.get("clock", 40.0))
+				await _shot("%s_%d_%s_%s" % [set_name, i, _sky(k)[0], _sky(k)[1]])
+		else:
+			await _shot("%s_%d" % [set_name, i])
 		i += 1
 	if Settings.args.has("view"):
 		get_tree().quit()
@@ -71,12 +88,22 @@ func _ready() -> void:
 	get_tree().quit()
 
 
+## The k-th sky asked for on the command line, as [time, weather].
+func _sky(k: int) -> Array:
+	var one: String = str(Settings.args.get("sky", "golden:clear")).split(",")[k]
+	return [one.get_slice(":", 0), one.get_slice(":", 1)]
+
+
 func _shot(id: String) -> void:
 	await get_tree().create_timer(1.5).timeout
+	if Settings.args.has("timing"):
+		print(Time.get_ticks_msec(), " waited")
 	RenderingServer.render_loop_enabled = true
 	# Occlusion is worked out a frame behind, so the first frames after a jump may miss things.
 	for i in 4:
 		await get_tree().process_frame
+		if Settings.args.has("timing"):
+			print(Time.get_ticks_msec(), " frame ", i)
 	await RenderingServer.frame_post_draw
 	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, id])
 	print("shot ", id)

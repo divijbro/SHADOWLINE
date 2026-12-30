@@ -79,7 +79,8 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_hall", "arena_yard"], "mode": ["teams", "solo"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 
 static func choice_text(key: String, v: Variant) -> String:
@@ -88,6 +89,9 @@ static func choice_text(key: String, v: Variant) -> String:
 		"mode": return "Mode:  %s" % ArenaMatch.MODES[v]
 		"fighters": return "Fighters:  %d" % v
 		"goal": return "First to:  %d" % v
+		"time": return "Starts at:  %s" % Climate.TIME_NAMES[v]
+		"day": return "Passing of time:  %s" % Climate.DAYS[v]
+		"weather": return "Weather:  %s" % Climate.WEATHER_NAMES[v]
 		"minutes": return "Time limit:  %d minutes" % v
 	return "Bots:  %s" % ArenaMatch.SKILLS[v]
 
@@ -98,16 +102,10 @@ func _setup(hosting: bool) -> void:
 	var items := [["Start hosting" if hosting else "Start match", _start.bind(hosting)]]
 	for key in CHOICES:
 		items.append([choice_text(key, g[key]), func(): pass])
+	items.append(["Sky:  %s, %s" % [Climate.TIME_NAMES[g.time].to_lower(), Climate.WEATHER_NAMES[g.weather].to_lower()], _sky.bind(hosting)])
 	items.append(["Back", _root])
 	_fill(items)
-	var rows := _col.get_children().filter(func(c): return not c.is_queued_for_deletion())
-	for i in CHOICES.size():
-		var key: String = CHOICES.keys()[i]
-		var b: Button = rows[i + 1]
-		b.pressed.connect(func():
-			var list: Array = CHOICES[key]
-			Settings.put("game", key, list[(list.find(g[key]) + 1) % list.size()])
-			b.text = choice_text(key, Settings.data.game[key]))
+	_steps(CHOICES, 1)
 	if hosting:
 		var a := Net.address()
 		_say("Empty places are filled by bots. Friends on your network can join from any device%s." % (", or by typing " + a if a else ""))
@@ -115,8 +113,31 @@ func _setup(hosting: bool) -> void:
 		_say("You against bots. All ten guns are unlocked.")
 
 
+func _steps(choices: Dictionary, first: int) -> void:
+	var rows := _col.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	for i in choices.size():
+		var key: String = choices.keys()[i]
+		var b: Button = rows[i + first]
+		b.pressed.connect(func():
+			var list: Array = choices[key]
+			Settings.put("game", key, list[(list.find(Settings.data.game[key]) + 1) % list.size()])
+			b.text = choice_text(key, Settings.data.game[key]))
+
+
+## Time of day and weather for the next match. The host's choice counts for everyone in it.
+func _sky(hosting: bool) -> void:
+	var items := []
+	for key in SKY:
+		items.append([choice_text(key, Settings.data.game[key]), func(): pass])
+	items.append(["Back", _setup.bind(hosting)])
+	_fill(items)
+	_steps(SKY, 0)
+	_say("Everyone in the match sees the same sky, rain and lightning. At Normal pace a whole day lasts 24 minutes.")
+
+
 func _start(hosting: bool) -> void:
 	var c := ArenaMatch.checked(Settings.data.game)
+	c.seed = randi() & 0x7fffffff
 	Net.config = c
 	if hosting and Net.host() != OK:
 		_say("Could not open a game on this device. Another copy may already be hosting.")

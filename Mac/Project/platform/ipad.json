@@ -3,6 +3,19 @@
   "scale": 1.0,
   "margin": 40
  },
+ "graphics": {
+  "presets": [
+   "mobile_low",
+   "mobile_medium",
+   "mobile_high"
+  ],
+  "changes": {
+   "mobile_high": {
+    "grass": 0.75,
+    "scale": 0.75
+   }
+  }
+ },
  "touch": {
   "stick": {
    "radius": 92

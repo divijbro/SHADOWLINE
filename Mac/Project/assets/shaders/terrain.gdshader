@@ -1,5 +1,5 @@
 shader_type spatial;
-// Snow, rock and trodden ground blended by slope, height noise and a painted path mask (COLOR.r).
+// Snow or grass, rock and trodden ground blended by slope, height noise and a painted path mask (COLOR.r).
 uniform sampler2D snow_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D snow_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D rock_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
@@ -8,7 +8,14 @@ uniform sampler2D ground_a : source_color, filter_linear_mipmap_anisotropic, rep
 uniform sampler2D ground_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D ground_orm : filter_linear_mipmap_anisotropic, repeat_enable;
 uniform sampler2D macro_tex : filter_linear_mipmap, repeat_enable;
+// Stillwater: the top layer is grass, and pebbles take over by the water's edge.
+uniform bool grassy = false;
+uniform sampler2D shore_a : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D shore_n : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float water_y = -1000.0;
+uniform vec3 caustic_light : source_color = vec3(0.0);
 global uniform float surface_detail;
+#include "res://assets/shaders/weather.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -53,16 +60,52 @@ void fragment() {
 	float path = smoothstep(0.38, 0.58, COLOR.r + (m2.g - 0.5) * 0.45 + (m.r - 0.5) * 0.4 + stones * 0.5);
 	// Trodden snow at the edge of a path is grey and packed.
 	float slush = smoothstep(0.12, 0.45, COLOR.r + (m2.g - 0.5) * 0.4) * (1.0 - path);
-	sa *= mix(vec3(1.0), vec3(0.76, 0.77, 0.79), slush * 0.8);
+	sa *= mix(vec3(1.0), grassy ? vec3(0.82, 0.78, 0.66) : vec3(0.76, 0.77, 0.79), slush * 0.8);
+	if (grassy) {
+		// Meadow: lusher and drier patches at the size of a field.
+		sa *= mix(vec3(1.12, 1.02, 0.80), vec3(0.82, 0.96, 0.78), smoothstep(0.35, 0.65, m0.g * 0.6 + m.b * 0.4));
+	}
 	vec3 alb = mix(sa, ga, path);
 	vec3 nm = mix(sn, gn, path);
-	float rough = mix(0.74 - slush * 0.25, gr, path);
+	float rough = mix(grassy ? 0.92 : 0.74 - slush * 0.25, gr, path);
+	if (grassy) {
+		float beach = 1.0 - smoothstep(0.10, 0.75, wpos.y - water_y + (m2.g - 0.5) * 0.9);
+		alb = mix(alb, texture(shore_a, wpos.xz * 0.45).rgb * (0.75 + m2.r * 0.4), beach);
+		nm = mix(nm, texture(shore_n, wpos.xz * 0.45).rgb, beach);
+		rough = mix(rough, 0.72, beach);
+		// Stones near the waterline are always damp, and light dances on the bed.
+		float damp = smoothstep(0.30, 0.02, wpos.y - water_y);
+		alb *= mix(1.0, 0.55, damp);
+		rough = mix(rough, 0.22, damp * step(water_y, wpos.y));
+		if (wpos.y < water_y && surface_detail > 0.5) {
+			float t = rain_now.z * 0.05;
+			float net = min(texture(macro_tex, wpos.xz * 0.31 + vec2(t, t * 0.7)).g, texture(macro_tex, wpos.zx * 0.27 - vec2(t * 0.8, t)).r);
+			EMISSION = caustic_light * alb * smoothstep(0.42, 0.62, net) * 2.0 * exp(-(water_y - wpos.y) * 0.7);
+		}
+	}
 	ALBEDO = mix(alb, ra, rocky);
 	NORMAL_MAP = mix(nm, rn, rocky);
 	NORMAL_MAP_DEPTH = mix(mix(0.95, 1.2, path), 1.5, rocky);
 	ROUGHNESS = mix(rough, 0.88, rocky);
 	SPECULAR = 0.35;
-	float snowy = (1.0 - path) * (1.0 - rocky);
+	float wet = rain_now.w;
+	if (wet > 0.01) {
+		float pool = rain_now.y * path * smoothstep(0.94, 0.985, wnrm.y) * smoothstep(0.56, 0.40, m2.r * 0.35 + m.g * 0.65) * (1.0 - rocky);
+		ALBEDO *= mix(1.0, mix(0.90, 0.55, max(path, rocky)), wet);
+		ROUGHNESS = mix(ROUGHNESS, 0.36, wet * max(path, rocky) * 0.8);
+		if (pool > 0.01) {
+			ROUGHNESS = mix(ROUGHNESS, 0.04, pool);
+			ALBEDO *= 1.0 - pool * 0.45;
+			NORMAL_MAP = mix(NORMAL_MAP, vec3(0.5, 0.5, 1.0), pool);
+			if (surface_detail > 0.5 && dist < 16.0) {
+				NORMAL_MAP.xy += rain_rings(wpos.xz, rain_now.x) * pool * 0.5;
+			}
+		}
+	}
+	float shade = cloud_shade(wpos, macro_tex);
+	AO = shade;
+	AO_LIGHT_AFFECT = 0.95;
+	float snowy = grassy ? 0.0 : (1.0 - path) * (1.0 - rocky);
 	// Packed snow lets a little cold light through, which keeps the shaded side of drifts blue.
 	ALBEDO = mix(ALBEDO, ALBEDO * vec3(0.90, 0.97, 1.07), snowy * (1.0 - m.b * 0.6));
 	// Single crystals catch the light as the view moves. Faded out before they turn to shimmer.

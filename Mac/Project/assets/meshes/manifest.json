@@ -219,6 +219,31 @@
 			}
 		]
 	},
+	"bridge": {
+		"aabb": [
+			-2.0,
+			-0.204999998211861,
+			-1.22389793395996,
+			4.0,
+			1.20500004291534,
+			2.4535117149353
+		],
+		"parts": [
+			{
+				"mats": [
+					"planks"
+				],
+				"mesh": "res://assets/meshes/bridge_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"camera": {
 		"aabb": [
 			-0.0857363492250443,
@@ -606,6 +631,31 @@
 			}
 		]
 	},
+	"dock": {
+		"aabb": [
+			-2.0,
+			-2.25,
+			-1.22389793395996,
+			4.0,
+			2.70000004768372,
+			2.4535117149353
+		],
+		"parts": [
+			{
+				"mats": [
+					"planks"
+				],
+				"mesh": "res://assets/meshes/dock_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"door_leaf": {
 		"aabb": [
 			-0.990000009536743,
@@ -942,6 +992,31 @@
 			}
 		]
 	},
+	"fern": {
+		"aabb": [
+			-0.707815766334534,
+			0.0,
+			-0.633262753486633,
+			1.41563153266907,
+			0.620000004768372,
+			1.26652550697327
+		],
+		"parts": [
+			{
+				"mats": [
+					"fern"
+				],
+				"mesh": "res://assets/meshes/fern_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"floodlight": {
 		"aabb": [
 			-0.980000019073486,
@@ -1189,6 +1264,31 @@
 			}
 		]
 	},
+	"grass_patch": {
+		"aabb": [
+			-0.551135003566742,
+			0.0,
+			-0.585306525230408,
+			1.18651676177979,
+			0.366831243038177,
+			1.16437315940857
+		],
+		"parts": [
+			{
+				"mats": [
+					"tuft"
+				],
+				"mesh": "res://assets/meshes/grass_patch_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"hand_truck": {
 		"aabb": [
 			-0.296626448631287,
@@ -1361,6 +1461,81 @@
 					"metal_dark"
 				],
 				"mesh": "res://assets/meshes/medkit_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_0": {
+		"aabb": [
+			-1.11061787605286,
+			0.0,
+			-1.70328569412231,
+			2.22123575210571,
+			1.47992372512817,
+			3.40657162666321
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_1": {
+		"aabb": [
+			-1.05571067333221,
+			0.0,
+			-1.04086780548096,
+			2.11142158508301,
+			1.10118341445923,
+			2.08173561096191
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_2": {
+		"aabb": [
+			-0.905774652957916,
+			0.0,
+			-1.50209879875183,
+			1.81154930591583,
+			1.22035121917725,
+			3.00419759750366
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_2_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -2231,6 +2406,84 @@
 					"rubber"
 				],
 				"mesh": "res://assets/meshes/transformer_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_0": {
+		"aabb": [
+			-4.87010860443115,
+			0.0,
+			-4.40729570388794,
+			9.83877944946289,
+			10.6054449081421,
+			9.54546737670898
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_1": {
+		"aabb": [
+			-4.65756511688232,
+			0.0,
+			-4.51742506027222,
+			7.86238479614258,
+			7.68494701385498,
+			7.91965961456299
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_far": {
+		"aabb": [
+			-2.19093704223633,
+			0.0,
+			-3.19894361495972,
+			6.47188901901245,
+			10.0499935150146,
+			7.1273889541626
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_far_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [

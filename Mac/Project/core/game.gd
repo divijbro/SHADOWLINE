@@ -533,7 +533,7 @@ func _process(delta: float) -> void:
 	_chat.visible = in_match() and mode == Mode.PLAYING
 	_hud.modulate.a = 0.0 if mode in [Mode.PAUSED, Mode.PHOTO] or _screen is SurvivalScreen or _screen is DownScreen else 1.0
 	if _post:
-		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and Settings.active_name != "mobile_low"
+		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and (Settings.active_name != "mobile_low" or (is_instance_valid(level) and level.living and level.living.under > 0.0))
 		var hidden := 0.0
 		var hurt := 0.0
 		if is_instance_valid(level) and is_instance_valid(level.player):
@@ -546,3 +546,12 @@ func _process(delta: float) -> void:
 		m.set_shader_parameter("grain", 0.022 if Settings.active.grain else 0.0)
 		m.set_shader_parameter("sharpen", Settings.active.sharpen)
 		m.set_shader_parameter("motion", _camera_motion(delta))
+		var sky: LivingSky = level.living if is_instance_valid(level) else null
+		var cam := get_viewport().get_camera_3d()
+		var rays: Dictionary = sky.rays(cam) if sky and cam and Settings.active.rays > 0 else {}
+		m.set_shader_parameter("ray_steps", Settings.active.rays if rays else 0)
+		if rays:
+			m.set_shader_parameter("sun_at", rays.at)
+			m.set_shader_parameter("sun_ray", Vector3(rays.color.r, rays.color.g, rays.color.b))
+		m.set_shader_parameter("underwater", sky.under if sky else 0.0)
+		m.set_shader_parameter("clock", sky.clock if sky else 0.0)

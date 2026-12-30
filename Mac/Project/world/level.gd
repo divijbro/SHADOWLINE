@@ -24,12 +24,31 @@ extends Node3D
 @export var probes: Array[AABB] = []
 @export var beds: Array = []
 @export var track := "calm"
+@export_group("Living sky")
+## A hall with no sky of its own: weather is heard, and seen through its windows.
+@export var indoor := false
+## 1 where it is always below freezing: what would be rain falls as snow.
+@export var cold := 0.0
+## Trees near enough to shed leaves, and birds to live in them.
+@export var leaves := 0.0
+## The part of the map where rain, wet floors and roofs are worked out.
+@export var grounds := Rect2(-40, -40, 80, 80)
+## Windows that let the sun in: [where it is with +Z into the room, width and height].
+@export var windows: Array = []
+@export var water_y := -100.0
+## Which way sunrise faces, in radians.
+@export var sky_turn := 0.0
+@export var ambient_scale := 1.0
+@export var fog_height := 0.0
+@export var grass_material: ShaderMaterial
+@export var ground_material: ShaderMaterial
 
 var env: Environment
 var lens: CameraAttributesPractical
 var player: Player
 var director: MissionDirector
 var arena: ArenaMatch
+var living: LivingSky
 var _sun: DirectionalLight3D
 var _snow: GPUParticles3D
 var _lights_wait := 0.0
@@ -98,6 +117,12 @@ func start_match(config: Dictionary) -> void:
 	arena.name = "Match"
 	add_child(arena)
 	arena.begin(self, config)
+	if _snow and not indoor:
+		_snow.queue_free()
+		_snow = null
+	living = LivingSky.new(self, arena.config)
+	living.clock = arena.elapsed()
+	add_child(living)
 
 
 ## Machines and pickups that belong to the mission rather than the scenery. Named by position in the
@@ -280,6 +305,9 @@ func _make_particles() -> void:
 
 
 func _process(delta: float) -> void:
+	if living == null:
+		var t := Time.get_ticks_msec() / 1000.0
+		RenderingServer.global_shader_parameter_set("wind", Vector4(0.9, 0.43, 0.3, t * 0.65))
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

@@ -143,7 +143,7 @@ func test_single_effects_override_the_preset() -> void:
 	check(not a.ssao and not a.hd_textures and a.taa and a.msaa == 0, "single choices apply")
 	check(not a.sun_shadows and a.lamp_shadows == 0 and a.probes and not a.ssr, "shadow and reflection levels apply")
 	check(a.glow and a.volumetric, "everything else stays as the preset had it")
-	for p in ["mobile_low", "mobile_high", "desktop_low", "desktop_medium"]:
+	for p in ["mobile_low", "mobile_medium", "mobile_high", "desktop_low", "desktop_medium"]:
 		check(not Settings.PRESETS[p].hd_textures, p + " keeps to the small textures")
 
 
@@ -175,6 +175,16 @@ func test_adaptive_resolution() -> void:
 	equal(Settings.next_dynamic_scale(1.0, 0.001, t), 1.0, "never above the preset")
 
 
+func test_scale_fits_the_screen() -> void:
+	equal(Hardware.fitting_scale("desktop_high", 1.0, Vector2i(1920, 1080)), 1.0, "1080p on High is drawn in full")
+	check(Hardware.fitting_scale("desktop_low", 0.75, Vector2i(3840, 2160)) < 0.5, "4K on Low is drawn smaller")
+	check(Hardware.fitting_scale("mobile_high", 0.8, Vector2i(2732, 2048)) < 0.7, "a large tablet is held to the budget")
+	for p in Settings.PRESETS:
+		for w in [Vector2i(640, 360), Vector2i(1280, 720), Vector2i(7680, 4320), Vector2i.ZERO]:
+			var s := Hardware.fitting_scale(p, Settings.PRESETS[p].scale, w)
+			check(s >= 0.35 and s <= 1.0, "%s at %s stays in range" % [p, w])
+
+
 func test_rebinding_events() -> void:
 	check(Settings.make_event("mouse:1") is InputEventMouseButton, "mouse")
 	check(Settings.make_event("pad:0") is InputEventJoypadButton, "pad")
@@ -199,7 +209,7 @@ func test_hardware_recommendation() -> void:
 		[_hw("Intel(R) UHD Graphics 620", 8, 8192), "desktop_low"], [_hw("Intel(R) Iris(R) Xe Graphics", 8, 16384), "desktop_low"],
 		[_hw("NVIDIA GeForce RTX 4090", 2, 65536), "desktop_low"], [_hw("NVIDIA GeForce RTX 4090", 24, 4096), "desktop_low"],
 		[_hw("NVIDIA GeForce RTX 4090", 24, 65536, {"method": "gl_compatibility"}), "desktop_low"],
-		[_hw("Apple A16 GPU", 6, 5700, {"mobile": true, "method": "mobile"}), "mobile_high"], [_hw("Mali-G57", 8, 3800, {"mobile": true, "method": "mobile"}), "mobile_low"],
+		[_hw("Apple A16 GPU", 6, 5700, {"mobile": true, "method": "mobile"}), "mobile_high"], [_hw("Mali-G57", 8, 3800, {"mobile": true, "method": "mobile"}), "mobile_medium"], [_hw("Mali-G52", 8, 2900, {"mobile": true, "method": "mobile"}), "mobile_low"],
 	]:
 		equal(Hardware.recommend(row[0]), row[1], row[0].gpu + " %d cores %d MB" % [row[0].cores, row[0].memory_mb])
 	equal(Hardware.recommend({}), "desktop_low", "unknown machine")
@@ -301,6 +311,12 @@ func test_platform_profiles() -> void:
 	for p in ["mac", "ipad", "windows", "android"]:
 		var d: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://platform/%s.json" % p))
 		check(d is Dictionary and d.has("ui"), p + " profile is readable")
+		equal(d.graphics.presets.size(), 3 if p in ["ipad", "android"] else 4, p + " offers its own graphics profiles")
+		for q in d.graphics.presets + d.graphics.changes.keys():
+			check(Settings.PRESETS.has(q), "%s profile %s exists" % [p, q])
+		for q in d.graphics.changes:
+			for k in d.graphics.changes[q]:
+				check(Settings.PRESETS[q].has(k), "%s changes a real option: %s" % [p, k])
 		if d is Dictionary and p in ["ipad", "android"]:
 			var seen := {}
 			for b in d.touch.buttons:
@@ -732,3 +748,72 @@ func test_yard_spawns() -> void:
 	check(get_tree().paused, "a match against bots pauses")
 	Game.resume()
 	check(Game.level.player.controls_on, "and resumes")
+
+
+# --- sky and weather -----------------------------------------------------------------------
+
+func test_climate_is_the_same_everywhere() -> void:
+	var p := Climate.plan({"time": "midday", "day": 12, "weather": "changing", "seed": 12345})
+	var over_wire: Dictionary = bytes_to_var(var_to_bytes(ArenaMatch.checked(ArenaMatch.DEFAULT.merged(p, true))))
+	for t in [0.0, 61.7, 210.3, 477.0]:
+		equal(Climate.at(p, t, 0.4), Climate.at(Climate.plan(over_wire), t, 0.4), "host and guest work out the same sky at %d s" % t)
+		equal(Climate.strike_at(p, t), Climate.strike_at(Climate.plan(over_wire), t), "and the same lightning at %d s" % t)
+	var other := Climate.plan({"weather": "changing", "seed": 777})
+	var differs := false
+	for n in 12:
+		differs = differs or Climate.spell(p, n) != Climate.spell(other, n)
+	check(differs, "another match gets other weather")
+
+
+func test_climate_refuses_nonsense() -> void:
+	for bad in [{"time": "tea", "day": -5, "weather": 9, "seed": "x"}, {"time": null, "day": 1e12, "weather": "hail", "seed": -4}, {}, {"day": "fast"}]:
+		var p := Climate.plan(bad)
+		check(p.time in Climate.TIMES and p.weather in Climate.WEATHER_NAMES and p.day >= 0 and p.day <= 240 and p.seed >= 0, "a bad plan is repaired: %s" % bad)
+		check(is_finite(Climate.at(p, 30.0).haze), "and gives a sky")
+
+
+func test_climate_never_jumps() -> void:
+	for seed_n in 6:
+		var p := Climate.plan({"time": "golden", "day": 12, "weather": "changing", "seed": seed_n})
+		var was := Climate.at(p, 0.0)
+		var worst := 0.0
+		for i in 2400:
+			var s := Climate.at(p, (i + 1) * 0.5)
+			for k in ["haze", "cover", "rain", "wind", "lift", "power", "wet", "moon", "stars", "expose"]:
+				worst = maxf(worst, absf(s[k] - was[k]))
+			for k in ["zenith", "horizon", "fog", "ambient"]:
+				worst = maxf(worst, absf(s[k].r - was[k].r) + absf(s[k].g - was[k].g) + absf(s[k].b - was[k].b))
+			was = s
+		check(worst < 0.09, "half a second never changes the sky by much (seed %d, %.3f)" % [seed_n, worst])
+
+
+func test_climate_times() -> void:
+	for t in Climate.TIMES:
+		var s := Climate.at(Climate.plan({"time": t, "day": 0, "weather": "clear"}), 500.0)
+		var up: bool = t in ["morning", "midday", "golden", "sunset"]
+		equal(s.sun_dir.y > 0.0, up, "the sun is %s at %s" % ["up" if up else "down", t])
+		check(absf(s.hour - Climate.TIMES[t]) < 0.001, "a still sky stays at " + t)
+	var night := Climate.at(Climate.plan({"time": "night", "day": 0, "weather": "clear"}), 0.0)
+	check(night.moon > 0.5 and night.stars > 0.9 and night.dark > 0.9, "a clear night has a moon, stars and lamps")
+	var storm := Climate.at(Climate.plan({"time": "night", "day": 0, "weather": "storm"}), 0.0)
+	check(storm.stars < 0.1 and storm.rain > 0.5 and storm.wet > 0.9, "a storm hides them and soaks the ground")
+
+
+func test_climate_is_fair() -> void:
+	for t in Climate.TIMES:
+		for w in Climate.WEATHER:
+			var s := Climate.at(Climate.plan({"time": t, "day": 0, "weather": w}), 0.0)
+			check(Climate.sight(s) >= 32.0, "someone 32 m away can be seen: %s, %s" % [t, w])
+			check(exp(-s.haze * 40.0) > 0.25, "fog leaves shapes at 40 m: %s, %s" % [t, w])
+
+
+func test_lightning() -> void:
+	var p := Climate.plan({"time": "midday", "day": 0, "weather": "storm", "seed": 3})
+	var seen := {}
+	for i in 1200:
+		var s := Climate.strike_at(p, i * 0.25)
+		if s:
+			seen[s.slot] = true
+			check(s.ago >= 0.0 and s.far >= 300.0, "a strike is in the past and at a distance") if i % 200 == 0 else null
+	check(seen.size() > 12 and seen.size() < 34, "a storm of five minutes has many strikes, but never a strobe (%d)" % seen.size())
+	equal(Climate.strike_at(Climate.plan({"weather": "clear"}), 50.0), {}, "none from a clear sky")

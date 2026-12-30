@@ -234,7 +234,11 @@ func _look_around(s: Dictionary) -> void:
 	var space := get_world_3d().direct_space_state
 	var ahead := Basis(Vector3.UP, yaw) * Vector3.FORWARD
 	var best := 0
+	# Fog, rain and darkness hide people from bots as much as from players.
 	var best_d: float = s.sight
+	var sky: LivingSky = arena._level.living
+	if sky and not sky.level.indoor:
+		best_d = minf(best_d, Climate.sight(sky.state))
 	for u in arena.units:
 		var f: Node3D = arena.units[u]
 		if f.dead or not arena.enemies(uid, u):

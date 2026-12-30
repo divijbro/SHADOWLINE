@@ -24,6 +24,7 @@ global uniform float baked_strength;
 global uniform vec3 baked_origin;
 global uniform vec3 baked_extent;
 global uniform sampler3D baked_light : filter_linear, repeat_disable;
+#include "res://assets/shaders/weather.gdshaderinc"
 varying vec3 wpos;
 varying vec3 wnrm;
 varying vec3 lpos;
@@ -72,14 +73,31 @@ void fragment() {
 	float rough = clamp(orm.g * rough_mul + dirt * 0.12, 0.05, 1.0);
 	float metal = clamp(orm.b + metal_add, 0.0, 1.0);
 	float wet = world_wet * smoothstep(0.30, 0.62, macro.r * 0.6 + macro.b * 0.4);
+	float pool = 0.0;
+	float shade = 1.0;
+	if (!carried && (rain_now.w > 0.01 || cloud_now.w > 0.01)) {
+		float open = open_sky(wpos);
+		// Rain darkens everything it reaches. On flat ground it gathers in the low spots.
+		float soak = rain_now.w * open;
+		wet = max(wet, soak * (0.55 + 0.45 * smoothstep(0.2, 0.6, macro.b)));
+		pool = rain_now.y * open * smoothstep(0.93, 0.985, wnrm.y) * smoothstep(0.60, 0.44, texture(macro_tex, wpos.xz * 0.083 + 0.4).r) * (1.0 - snow);
+		wet = max(wet, pool);
+		shade = mix(1.0, cloud_shade(wpos, macro_tex), open);
+	}
 	alb *= mix(1.0, 0.58, wet * (1.0 - metal));
-	rough = mix(rough, 0.13, wet * 0.8);
+	rough = mix(mix(rough, 0.13, wet * 0.8), 0.035, pool);
 	vec3 nm = texture(normal_tex, uv).rgb;
 	if (close > 0.01) {
 		vec3 fine = texture(normal_tex, uv * 5.3 + 0.21).rgb;
 		nm.xy = clamp(nm.xy + (fine.xy - 0.5) * 0.45 * close, 0.0, 1.0);
 	}
 	float depth = normal_strength * (1.0 - wet * 0.6);
+	if (pool > 0.01) {
+		nm = mix(nm, vec3(0.5, 0.5, 1.0), pool);
+		if (surface_detail > 0.5 && length(VERTEX) < 16.0) {
+			nm.xy += rain_rings(wpos.xz, rain_now.x) * pool * 0.5;
+		}
+	}
 	if (snow > 0.0) {
 		float cover = smoothstep(0.50, 0.78, wnrm.y + (macro.r - 0.5) * 0.7 + (nm.y - 0.5) * 0.4) * snow;
 		cover = max(cover, smoothstep(0.62, 0.9, macro.g) * 0.22 * snow * step(-0.2, wnrm.y));
@@ -111,8 +129,8 @@ void fragment() {
 	ALBEDO = alb;
 	ROUGHNESS = rough;
 	METALLIC = metal;
-	AO = orm.r;
-	AO_LIGHT_AFFECT = 0.25;
+	AO = orm.r * shade;
+	AO_LIGHT_AFFECT = mix(0.95, 0.25, shade);
 	NORMAL_MAP = nm;
 	NORMAL_MAP_DEPTH = depth;
 }

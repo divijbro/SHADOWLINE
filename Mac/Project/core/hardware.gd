@@ -3,7 +3,7 @@ extends RefCounted
 ## Reads the machine's capabilities and recommends a graphics preset.
 ## recommend() is pure, so tests can feed it any machine.
 
-const PRESETS: Array[String] = ["mobile_low", "mobile_high", "desktop_low", "desktop_medium", "desktop_high", "desktop_ultra"]
+const PRESETS: Array[String] = ["mobile_low", "mobile_medium", "mobile_high", "desktop_low", "desktop_medium", "desktop_high", "desktop_ultra"]
 const VIRTUAL_GPU: Array[String] = ["llvmpipe", "softpipe", "swiftshader", "software", "lavapipe", "basic render", "microsoft basic", "vmware", "svga3d", "virtualbox", "vbox", "virgl", "virtio", "parallels", "qxl", "paravirtual", "hyper-v", "hyperv", "gdi generic", "remote display", "citrix"]
 
 
@@ -44,7 +44,9 @@ static func recommend(hw: Dictionary) -> String:
 	var mem := int(hw.get("memory_mb", 8192))
 	var modern := str(hw.get("method", "forward_plus")) != "gl_compatibility"
 	if bool(hw.get("mobile", false)):
-		return "mobile_high" if modern and cores >= 6 and mem >= 5200 else "mobile_low"
+		if not modern or cores < 6 or mem < 3500:
+			return "mobile_low"
+		return "mobile_high" if mem >= 5200 else "mobile_medium"
 	var tier := gpu_tier(hw)
 	if cores < 4:
 		tier = mini(tier, 0)
@@ -56,7 +58,17 @@ static func recommend(hw: Dictionary) -> String:
 		tier = mini(tier, 1)
 	if not modern:
 		tier = mini(tier, 0)
-	return PRESETS[2 + clampi(tier, 0, 3)]
+	return PRESETS[3 + clampi(tier, 0, 3)]
+
+
+## Pixels each preset is meant to fill. A 4K or 5K screen would otherwise ask a small GPU for four to seven
+## times the work of a 1080p one.
+const PIXELS := {"mobile_low": 0.65e6, "mobile_medium": 1.1e6, "mobile_high": 2.1e6, "desktop_low": 1.3e6, "desktop_medium": 2.3e6, "desktop_high": 5.0e6, "desktop_ultra": 9.0e6}
+
+
+static func fitting_scale(preset: String, scale: float, window: Vector2i) -> float:
+	var full := maxf(float(window.x) * window.y, 1.0)
+	return clampf(minf(scale, sqrt(PIXELS[preset] / full)), 0.35, 1.0)
 
 
 ## 0 low, 1 medium, 2 high, 3 ultra.

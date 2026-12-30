@@ -26,12 +26,13 @@ const SURFACES := {
 	"cloth_field": ["fabric", 2.4, Color(1.55, 1.58, 1.46), 1.3, 1.05, 0.0, 0.5],
 	"rock": ["rock", 0.35, Color(1.15, 1.13, 1.12), 1.5, 1.0, 0.0, 0.3],
 	"bark": ["bark", 0.8, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.0],
+	"planks": ["planks", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.5],
 	"ceramic": ["metal_painted", 0.9, Color(0.40, 0.21, 0.14), 0.3, 0.45, 0.0, 0.4],
 	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
 }
 ## Scanned objects (tools/assets/props.py) use their own picture as it is, unless a tint is given here.
 const SCANNED_TINT := {}
-const SNOWLESS := ["fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field"]
+const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field"]
 
 
 func _ready() -> void:
@@ -67,7 +68,7 @@ func _materials() -> void:
 			if id.begins_with("ph_"):
 				m.set_shader_parameter("scanned", true)
 			_save(m, id + ("_snow" if snow > 0.0 else ""))
-	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25]]:
+	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25], ["leaf", 1.0, 0.010, 0.38, 0.55], ["fern", 1.0, 0.05, 0.4, 0.4], ["tuft", 1.0, 0.16, 0.36, 0.35]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/cutout.gdshader")
 		for k in ["albedo", "normal", "orm"]:
@@ -76,6 +77,11 @@ func _materials() -> void:
 		m.set_shader_parameter("sway", c[2])
 		m.set_shader_parameter("cutoff", c[3])
 		m.set_shader_parameter("backlight", c[4])
+		m.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
+		if c[0] in ["leaf", "fern", "tuft"]:
+			m.set_shader_parameter("through", Color(0.42, 0.55, 0.12))
+		if c[0] == "tuft":
+			m.set_shader_parameter("reach", 30.0)
 		_save(m, c[0])
 	var chain := ShaderMaterial.new()
 	chain.shader = load("res://assets/shaders/chainlink.gdshader")
@@ -85,6 +91,12 @@ func _materials() -> void:
 	for k in [["snow_a", "snow_albedo.webp"], ["snow_n", "snow_normal.webp"], ["rock_a", "rock_albedo.webp"], ["rock_n", "rock_normal.webp"], ["ground_a", "ground_albedo.webp"], ["ground_n", "ground_normal.webp"], ["ground_orm", "ground_orm.webp"], ["macro_tex", "macro_noise.png"]]:
 		t.set_shader_parameter(k[0], load(TEX + k[1]))
 	_save(t, "terrain")
+	var g: ShaderMaterial = t.duplicate()
+	for k in [["snow_a", "grass_albedo.webp"], ["snow_n", "grass_normal.webp"], ["ground_a", "trail_albedo.webp"], ["ground_n", "trail_normal.webp"], ["ground_orm", "trail_orm.webp"], ["shore_a", "shore_albedo.webp"], ["shore_n", "shore_normal.webp"]]:
+		g.set_shader_parameter(k[0], load(TEX + k[1]))
+	g.set_shader_parameter("grassy", true)
+	g.set_shader_parameter("water_y", -0.15)
+	_save(g, "terrain_grass")
 	var fp := ShaderMaterial.new()
 	fp.shader = load("res://assets/shaders/floor_paint.gdshader")
 	fp.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
@@ -92,7 +104,19 @@ func _materials() -> void:
 	var w := ShaderMaterial.new()
 	w.shader = load("res://assets/shaders/water.gdshader")
 	w.set_shader_parameter("noise_n", load(TEX + "snow_normal.webp"))
+	w.set_shader_parameter("foam_tex", load(TEX + "macro_noise.png"))
 	_save(w, "water")
+	var lake: ShaderMaterial = w.duplicate()
+	lake.set_shader_parameter("deep", Color(0.018, 0.060, 0.070))
+	lake.set_shader_parameter("shallow", Color(0.075, 0.15, 0.12))
+	lake.set_shader_parameter("swell", 0.11)
+	lake.set_shader_parameter("foam", 1.0)
+	lake.set_shader_parameter("hill_height", 0.24)
+	_save(lake, "water_lake")
+	var flag := ShaderMaterial.new()
+	flag.shader = load("res://assets/shaders/flag.gdshader")
+	flag.set_shader_parameter("weave", load(TEX + "fabric_albedo.webp"))
+	_save(flag, "flag")
 	var glass := StandardMaterial3D.new()
 	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	glass.albedo_color = Color(0.25, 0.32, 0.34, 0.16)
@@ -103,13 +127,13 @@ func _materials() -> void:
 	gd.albedo_color = Color(0.015, 0.02, 0.025)
 	gd.roughness = 0.08
 	_save(gd, "glass_dark")
-	for g in [["glow_lamp", Color(1.0, 0.8, 0.55), 5.0], ["glow_state", Color(1.0, 0.55, 0.15), 2.5], ["glow_eye", Color(1.0, 0.75, 0.4), 6.0], ["glow_screen", Color(0.35, 0.75, 0.75), 1.1]]:
+	for q in [["glow_lamp", Color(1.0, 0.8, 0.55), 5.0], ["glow_state", Color(1.0, 0.55, 0.15), 2.5], ["glow_eye", Color(1.0, 0.75, 0.4), 6.0], ["glow_screen", Color(0.35, 0.75, 0.75), 1.1]]:
 		var e := StandardMaterial3D.new()
-		e.albedo_color = g[1] * 0.25
+		e.albedo_color = q[1] * 0.25
 		e.emission_enabled = true
-		e.emission = g[1]
-		e.emission_energy_multiplier = g[2]
-		_save(e, g[0])
+		e.emission = q[1]
+		e.emission_energy_multiplier = q[2]
+		_save(e, q[0])
 	for f in DirAccess.get_files_at("res://assets/textures"):
 		if f.begins_with("sign_") and f.ends_with(".png"):
 			var s := StandardMaterial3D.new()

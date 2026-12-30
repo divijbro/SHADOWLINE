@@ -1,10 +1,19 @@
 [gd_resource type="ShaderMaterial" format=3]
 
-[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_n5diq"]
-[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="2_wg45u"]
+[ext_resource type="Shader" path="res://assets/shaders/water.gdshader" id="1_wg45u"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="2_egal5"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="3_nwqrw"]
 
 [resource]
 render_priority = 0
-shader = ExtResource("1_n5diq")
-shader_parameter/noise_n = ExtResource("2_wg45u")
+shader = ExtResource("1_wg45u")
+shader_parameter/noise_n = ExtResource("3_nwqrw")
+shader_parameter/foam_tex = ExtResource("2_egal5")
 shader_parameter/deep = null
+shader_parameter/shallow = null
+shader_parameter/foam_color = null
+shader_parameter/swell = null
+shader_parameter/foam = null
+shader_parameter/hills = null
+shader_parameter/hill_height = null
+shader_parameter/rings = null
