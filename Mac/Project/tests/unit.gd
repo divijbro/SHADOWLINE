@@ -102,10 +102,10 @@ func test_progression() -> void:
 
 func test_settings_damaged_file() -> void:
 	var keep: Dictionary = Settings.data.duplicate(true)
-	_write(CFG, "[graphics]\npreset=\"no_such\"\nfov=\"wide\"\nbrightness=2\n[audio]\nmaster=[1]\n")
+	_write(CFG, "[graphics]\npreset=\"no_such\"\nview=\"wide\"\nbrightness=2\n[audio]\nmaster=[1]\n")
 	Settings.load_file(CFG)
 	equal(Settings.data.graphics.preset, "auto", "unknown preset")
-	equal(Settings.data.graphics.view, 78.0, "wrong type")
+	equal(Settings.data.graphics.view, 60.0, "wrong type")
 	equal(Settings.data.graphics.brightness, 2, "an integer is accepted for a number")
 	equal(Settings.data.audio.master, 0.85, "array in place of a volume")
 	_write(CFG, "]]]] broken")

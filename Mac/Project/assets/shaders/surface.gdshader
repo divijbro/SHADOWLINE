@@ -59,6 +59,10 @@ void fragment() {
 	}
 	vec3 orm = texture(orm_tex, uv).rgb;
 	vec3 alb = texture(albedo_tex, uv).rgb;
+	if (held) {
+		// Bare metal turns black where there is nothing bright to mirror, so guns count as partly painted.
+		orm.b *= 0.6;
+	}
 	if (carried) {
 		// Kit is looked after: wear shows as faint scuffs, not bare patches.
 		alb = mix(alb, vec3(0.80), orm.b * (1.0 - metal_add) * 0.55);
