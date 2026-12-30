@@ -184,6 +184,8 @@ func test_adaptive_resolution() -> void:
 	check(Settings.next_dynamic_scale(0.7, t, t) > 0.7, "recovers when frames are on time")
 	equal(Settings.next_dynamic_scale(0.5, 1.0, t), 0.5, "never below half")
 	equal(Settings.next_dynamic_scale(1.0, 0.001, t), 1.0, "never above the preset")
+	equal(Settings.next_dynamic_scale(0.62, 1.0, t, 0.62), 0.62, "computers keep a sharper picture")
+	check(not Settings.adaptive_on(), "measuring tools never change resolution on their own")
 
 
 func test_scale_fits_the_screen() -> void:

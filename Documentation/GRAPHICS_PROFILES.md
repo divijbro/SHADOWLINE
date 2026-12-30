@@ -30,7 +30,7 @@ Mobile profiles are offered on iPad and Android, and Low to Ultra on Mac and Win
 | Baked bounce light indoors | Yes | Yes | Yes | Yes | Yes | Yes | Yes |
 | Detail distance | 55% | 65% | 80% | 80% | 100% | 125% | 160% |
 | Frame rate cap | 30 | 45 | 60 | None | None | None | None |
-| Adaptive resolution | On | On | On | Off | Off | Off | Off |
+| Adaptive resolution | On | On | On | On | On | On | Off |
 
 The shared table is in `Mac/Project/core/settings.gd`. Each platform folder has a `Configuration/graphics.json` that lists the profiles offered there and any single value that differs. `tools/platforms.py sync` copies them into the game, and a test fails if the copies are old.
 
@@ -68,7 +68,7 @@ The rules are in `Mac/Project/core/hardware.gd`.
 3. Computers are ranked by GPU family first. Then a low core count, little memory or an old graphics API can only lower the result.
 
 4. The number of pixels on the screen lowers the resolution scale: a 4K or 5K screen on a small GPU is drawn at the size that GPU is meant for, and enlarged.
-5. During play, adaptive resolution lowers the scale in small steps when frames run late. It goes up again only after a calm spell, and that spell doubles each time it was too soon, so the picture does not see-saw. This also covers heat, because Godot has no thermal sensor access.
+5. During play, adaptive resolution lowers the scale in small steps when frames run late. It goes up again only after a calm spell, and that spell doubles each time it was too soon, so the picture does not see-saw. It aims for the frame rate limit, or 60 without one, and stops at half the preset's scale on phones and tablets and 62% on computers. Choosing a resolution scale turns it off. This also covers heat, because Godot has no thermal sensor access.
 6. When iOS or Android warns that memory is short, the game drops to the 1K textures and small shadow maps on the spot.
 
 Memory alone never decides. A strong GPU with 4 GB of memory is held at Low, and 64 GB of memory does not lift an integrated GPU.
