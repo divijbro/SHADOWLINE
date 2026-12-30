@@ -1,0 +1,402 @@
+class_name Fighter
+extends CharacterBody3D
+## Everyone in a match except the local player. On the host, bots think here. Everywhere else, and for
+## other people, it follows the positions that arrive over the network.
+
+## Per skill level: seconds to react, aim error in degrees, turn speed, share of time spent shooting, sight.
+const SKILL: Array[Dictionary] = [
+	{"react": 0.75, "error": 5.0, "turn": 3.2, "burst": 0.45, "sight": 42.0, "strafe": 0.35},
+	{"react": 0.45, "error": 3.0, "turn": 5.0, "burst": 0.62, "sight": 55.0, "strafe": 0.7},
+	{"react": 0.28, "error": 1.8, "turn": 7.5, "burst": 0.78, "sight": 70.0, "strafe": 0.95},
+	{"react": 0.16, "error": 1.0, "turn": 11.0, "burst": 0.92, "sight": 90.0, "strafe": 1.0},
+]
+
+var arena: ArenaMatch
+var uid := 0
+var driven := false
+var skill := 1
+var dead := true
+var health := 100.0
+var yaw := 0.0
+var pitch := 0.0
+var gun := 2
+var crouched := false
+var body: FighterBody
+var _shape: CollisionShape3D
+var _capsule: CapsuleShape3D
+var _air := false
+# Following
+var _to := Vector3.ZERO
+var _to_yaw := 0.0
+var _to_pitch := 0.0
+var _fresh := true
+# Thinking
+var _agent: NavigationAgent3D
+var _foe := 0
+var _seen := 0.0
+var _unseen := 99.0
+var _last_seen := Vector3.ZERO
+var _look_wait := 0.0
+var _think := 0.0
+var _cool := 0.0
+var _ammo := 30
+var _reload := 0.0
+var _trigger := 0.0
+var _strafe := 1.0
+var _strafe_wait := 0.0
+var _error := Vector2.ZERO
+var _error_to := Vector2.ZERO
+var _error_wait := 0.0
+var _swap := 0.0
+var _stuck := 0.0
+var _step := 0.0
+var _goal := Vector3.ZERO
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	add_to_group("fighter")
+	add_to_group("actor")
+	collision_layer = 0
+	collision_mask = 1 | 2 | 4
+	floor_snap_length = 0.4
+	floor_max_angle = deg_to_rad(50)
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = 0.36
+	_capsule.height = 1.8
+	_shape = CollisionShape3D.new()
+	_shape.shape = _capsule
+	_shape.position.y = 0.9
+	add_child(_shape)
+	body = FighterBody.new(arena.color_of(uid))
+	add_child(body)
+	body.visible = false
+	_rng.randomize()
+	if driven:
+		_agent = NavigationAgent3D.new()
+		_agent.path_desired_distance = 0.6
+		_agent.target_desired_distance = 1.2
+		_agent.path_max_distance = 3.0
+		add_child(_agent)
+
+
+func grounded() -> bool:
+	return not _air
+
+
+func muzzle() -> Vector3:
+	return body.muzzle()
+
+
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * (0.75 if crouched else 1.25)
+
+
+func eye_point() -> Vector3:
+	return global_position + Vector3.UP * (1.0 if crouched else 1.6)
+
+
+func stand_by() -> void:
+	set_physics_process(false)
+	body.speed = Vector2.ZERO
+
+
+func rise(at: Vector3, face: float, with_gun: int) -> void:
+	dead = false
+	health = 100.0
+	velocity = Vector3.ZERO
+	global_position = at
+	yaw = face
+	pitch = 0.0
+	_to = at
+	_to_yaw = face
+	_fresh = true
+	_crouch(false)
+	collision_layer = 4
+	body.visible = true
+	body.fall(false)
+	body.rotation.y = yaw
+	reset_physics_interpolation()
+	if with_gun >= 0:
+		_carry(with_gun)
+	if driven:
+		_foe = 0
+		_unseen = 99.0
+		_goal = at
+		_choose_gun(randf_range(8.0, 40.0))
+
+
+func take(hp: float, _amount: float, from: Vector3) -> void:
+	health = hp
+	if driven and _foe == 0:
+		_last_seen = from
+		_unseen = 0.0
+		_goal = from
+
+
+func drop() -> void:
+	dead = true
+	health = 0.0
+	collision_layer = 0
+	velocity = Vector3.ZERO
+	body.speed = Vector2.ZERO
+	body.fall(true)
+	Audio.play_at("land", global_position, -2.0, 0.8)
+	var t := create_tween()
+	t.tween_interval(ArenaMatch.RESPAWN - 0.4)
+	t.tween_callback(func():
+		if dead:
+			body.visible = false)
+
+
+func _carry(i: int) -> void:
+	i = clampi(i, 0, Arsenal.GUNS.size() - 1)
+	if i != gun or body._gun_index != i:
+		gun = i
+		body.carry(i)
+
+
+func _crouch(on: bool) -> void:
+	if on != crouched:
+		crouched = on
+		_capsule.height = 1.1 if on else 1.8
+		_shape.position.y = _capsule.height / 2
+
+
+## Positions from the network.
+func follow(at: Vector3, face: float, look: float, flags: int, with_gun: int) -> void:
+	if driven or dead:
+		return
+	if _fresh or at.distance_to(global_position) > 6.0:
+		global_position = at
+		reset_physics_interpolation()
+		_fresh = false
+	_to = at
+	_to_yaw = face
+	_to_pitch = clampf(look, -1.5, 1.5)
+	_crouch(flags & 1 != 0)
+	_air = flags & 2 != 0
+	_carry(with_gun)
+
+
+func _physics_process(delta: float) -> void:
+	if dead:
+		return
+	var before := global_position
+	if driven:
+		_drive(delta)
+	else:
+		var k := 1.0 - exp(-16.0 * delta)
+		global_position = global_position.lerp(_to, k)
+		yaw = lerp_angle(yaw, _to_yaw, k)
+		pitch = lerpf(pitch, _to_pitch, k)
+	var v := (global_position - before) / delta
+	var local := Basis(Vector3.UP, -yaw) * Vector3(v.x, 0, v.z)
+	body.speed = body.speed.lerp(Vector2(local.x, -local.z).limit_length(9.0), 1.0 - exp(-12.0 * delta))
+	body.crouch = 1.0 if crouched else 0.0
+	body.airborne = _air
+	body.pitch = pitch
+	body.rotation.y = yaw
+	_step += Vector2(v.x, v.z).length() * delta
+	if _step > 2.3 and not _air:
+		_step = 0.0
+		var q := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.3, global_position + Vector3.DOWN * 0.5, 1)
+		var hit := get_world_3d().direct_space_state.intersect_ray(q)
+		Audio.step(str(hit.collider.get_meta("surface", "concrete")) if hit else "concrete", global_position, -9.0)
+
+
+# --- bots ----------------------------------------------------------------------------------
+
+func _drive(delta: float) -> void:
+	var s := SKILL[skill]
+	_look_wait -= delta
+	if _look_wait <= 0.0:
+		_look_wait = 0.12 + _rng.randf() * 0.05
+		_look_around(s)
+	_unseen += delta
+	var foe: Node3D = arena.units.get(_foe)
+	if foe and foe.dead:
+		_foe = 0
+		foe = null
+	var visible_now := foe != null and _unseen < 0.25
+	_seen = _seen + delta if visible_now else 0.0
+	_aim(delta, s, foe if visible_now else null)
+	_shoot(delta, s, foe if visible_now else null)
+	_walk(delta, s, foe if visible_now else null)
+
+
+## Finds the nearest enemy in front with a clear line, and keeps the current one unless another is much closer.
+func _look_around(s: Dictionary) -> void:
+	var space := get_world_3d().direct_space_state
+	var ahead := Basis(Vector3.UP, yaw) * Vector3.FORWARD
+	var best := 0
+	var best_d: float = s.sight
+	for u in arena.units:
+		var f: Node3D = arena.units[u]
+		if f.dead or not arena.enemies(uid, u):
+			continue
+		var to: Vector3 = f.aim_point() - eye_point()
+		var d := to.length() * (0.7 if u == _foe else 1.0)
+		# About 150 degrees of vision, plus hearing for anyone right behind.
+		if d > best_d or (ahead.dot(to.normalized()) < 0.25 and to.length() > 5.0 and u != _foe):
+			continue
+		var q := PhysicsRayQueryParameters3D.create(eye_point(), f.aim_point(), 1)
+		if space.intersect_ray(q).is_empty():
+			best = u
+			best_d = d
+	if best:
+		if best != _foe:
+			_seen = 0.0
+		_foe = best
+		_unseen = 0.0
+		_last_seen = arena.units[best].global_position
+
+
+func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
+	_error_wait -= delta
+	if _error_wait <= 0.0:
+		_error_wait = _rng.randf_range(0.25, 0.6)
+		_error_to = Vector2(_rng.randfn(), _rng.randfn() * 0.7) * float(s.error)
+	_error = _error.lerp(_error_to, 1.0 - exp(-6.0 * delta))
+	var want_yaw := yaw
+	var want_pitch := 0.0
+	if foe:
+		var g := Arsenal.gun(gun)
+		var at: Vector3 = foe.aim_point()
+		if g.get("projectile", false):
+			at = foe.global_position + Vector3.UP * 0.2 + foe.velocity * (eye_point().distance_to(at) / g.velocity) * 0.8
+		var to := at - eye_point()
+		# Aim settles the longer the target stays in view.
+		var e := _error * lerpf(1.6, 0.7, clampf(_seen / 1.2, 0.0, 1.0))
+		want_yaw = atan2(-to.x, -to.z) + deg_to_rad(e.x)
+		want_pitch = atan2(to.y, Vector2(to.x, to.z).length()) + deg_to_rad(e.y)
+	elif _unseen < 3.0:
+		var to := _last_seen - global_position
+		want_yaw = atan2(-to.x, -to.z)
+	elif Vector2(velocity.x, velocity.z).length() > 0.5:
+		want_yaw = atan2(-velocity.x, -velocity.z) + sin(Time.get_ticks_msec() * 0.0011 + uid) * 0.5
+	yaw = rotate_toward(yaw, want_yaw, float(s.turn) * delta)
+	pitch = lerpf(pitch, want_pitch, 1.0 - exp(-float(s.turn) * 1.5 * delta))
+
+
+func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
+	_cool -= delta
+	_swap -= delta
+	_trigger -= delta
+	var g := Arsenal.gun(gun)
+	if _reload > 0.0:
+		_reload -= delta
+		if _reload <= 0.0:
+			_ammo = g.mag
+		return
+	if _ammo <= 0 or (foe == null and _unseen > 2.0 and _ammo < g.mag * 0.5):
+		_reload = g.reload
+		Audio.play_at("gun_reload", global_position, -12.0)
+		return
+	if foe == null:
+		return
+	var to: Vector3 = foe.aim_point() - eye_point()
+	if _swap <= 0.0:
+		_choose_gun(to.length())
+		return
+	if _seen < s.react or _cool > 0.0:
+		return
+	# Shoots in bursts: `burst` is the share of the time the trigger is held.
+	if _trigger < -0.9 * (1.0 - s.burst):
+		_trigger = 0.9 * float(s.burst)
+	if g.auto and _trigger < 0.0:
+		return
+	var aim := Basis.from_euler(Vector3(pitch, yaw, 0))
+	if rad_to_deg((-aim.z).angle_to(to)) > 4.0 + 40.0 / maxf(to.length(), 1.0):
+		return
+	_cool = 1.0 / g.rate + (0.0 if g.auto else _rng.randf_range(0.05, 0.30))
+	if g.get("burst", 0) and _ammo % int(g.burst) != 1:
+		_cool = 1.0 / g.rate
+	_ammo -= 1
+	var out := ArenaPlayer.trace(self, arena, gun, eye_point(), Arsenal.scatter(aim, lerpf(g.aim_spread, g.spread, 0.35), g.get("pellets", 1), _rng))
+	arena.fired(uid, gun, eye_point(), out[0], out[1])
+
+
+## Any gun can come out, but the ones that suit the distance come out more often.
+func _choose_gun(d: float) -> void:
+	var best := gun
+	var best_score := -INF
+	for i in Arsenal.GUNS.size():
+		var score: float = -absf(log(maxf(d, 2.0) / Arsenal.GUNS[i].best)) + _rng.randf() * 1.6
+		if Arsenal.GUNS[i].get("projectile", false):
+			score -= 0.7
+		if score > best_score:
+			best_score = score
+			best = i
+	_swap = _rng.randf_range(7.0, 14.0)
+	_cool = 0.35
+	if best != gun or body._gun_index != best:
+		_carry(best)
+		_ammo = Arsenal.gun(best).mag
+
+
+func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
+	velocity.y -= 15.0 * delta
+	_think -= delta
+	_strafe_wait -= delta
+	if _strafe_wait <= 0.0:
+		_strafe_wait = _rng.randf_range(0.5, 1.5)
+		_strafe = [-1.0, 1.0, 0.0][_rng.randi() % 3] if _rng.randf() < s.strafe else 0.0
+	var speed := 5.2
+	var want := Vector3.ZERO
+	if _think <= 0.0:
+		_think = 0.4
+		if foe:
+			_goal = foe.global_position
+		elif _unseen < 6.0:
+			_goal = _last_seen
+		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < 2.0:
+			_goal = _wander()
+		_agent.target_position = _goal
+	if not _agent.is_navigation_finished():
+		want = _agent.get_next_path_position() - global_position
+		want.y = 0.0
+		want = want.normalized()
+	if foe:
+		speed = 4.0
+		var to := foe.global_position - global_position
+		to.y = 0.0
+		var d := to.length()
+		var keep: float = clampf(Arsenal.gun(gun).best * 0.7, 4.0, 28.0)
+		var side := to.normalized().cross(Vector3.UP) * _strafe
+		if d < keep * 0.6 or (health < 35.0 and d < 25.0):
+			want = -to.normalized() * 0.8 + side
+		elif d < keep * 1.3:
+			want = side
+		else:
+			want = want + side * 0.6
+		want = want.limit_length(1.0)
+		_crouch(s.strafe > 0.8 and _strafe == 0.0 and d > 14.0)
+	else:
+		_crouch(false)
+	if crouched:
+		speed = 2.0
+	velocity.x = lerpf(velocity.x, want.x * speed, 1.0 - exp(-9.0 * delta))
+	velocity.z = lerpf(velocity.z, want.z * speed, 1.0 - exp(-9.0 * delta))
+	# Hop when something low is in the way.
+	var v := Vector2(velocity.x, velocity.z).length()
+	_stuck = _stuck + delta if want.length() > 0.3 and v < 0.6 else 0.0
+	if _stuck > 0.35 and is_on_floor() and foe == null:
+		velocity.y = 5.4
+	move_and_slide()
+	_air = not is_on_floor()
+	if global_position.y < -30.0:
+		arena.strike(uid, uid, 999.0, gun, false, global_position)
+
+
+## Heads for where the fight probably is: a random enemy's area, or a random spawn point.
+func _wander() -> Vector3:
+	var foes := arena.units.keys().filter(func(u): return arena.enemies(uid, u) and not arena.units[u].dead)
+	var at: Vector3
+	if foes and _rng.randf() < 0.65:
+		at = arena.units[foes[_rng.randi() % foes.size()]].global_position + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-9, 9))
+	else:
+		at = arena._level.spawns[_rng.randi() % arena._level.spawns.size()].origin
+	var map := _agent.get_navigation_map()
+	# The map needs a frame or two after loading before it can answer.
+	return NavigationServer3D.map_get_closest_point(map, at) if NavigationServer3D.map_get_iteration_id(map) > 0 else at

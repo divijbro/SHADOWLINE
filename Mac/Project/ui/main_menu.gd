@@ -1,10 +1,12 @@
 class_name MainMenu
 extends Control
-## Main menu with New Game, Continue, mission replay, settings and credits.
+## Main menu: a match against bots, hosting, joining, the gun list, settings and credits.
 
 var _col: VBoxContainer
 var _side: Control
 var _focus: Button
+var _status: Label
+var _address: LineEdit
 
 
 func _ready() -> void:
@@ -18,7 +20,7 @@ func _ready() -> void:
 	rows.add_child(UiKit.gap(36))
 	rows.add_child(TitleMark.new())
 	rows.add_child(UiKit.gap(10))
-	rows.add_child(UiKit.text("Kessrin Pass, January. The machines are awake.", 21, UiKit.DIM))
+	rows.add_child(UiKit.text("Ten guns. Every platform. No waiting.", 21, UiKit.DIM))
 	var space := UiKit.gap(0)
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(space)
@@ -26,11 +28,18 @@ func _ready() -> void:
 	_col.custom_minimum_size.x = 420
 	_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rows.add_child(_col)
+	_status = UiKit.wrap(UiKit.text("", 18, UiKit.AMBER), 620)
+	_status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	rows.add_child(_status)
 	rows.add_child(UiKit.gap(18))
 	var foot := "Version %s   %s" % [ProjectSettings.get_setting("application/config/version"), Settings.PRESET_NAMES[Settings.active_name]]
 	if Settings.hardware.method == "gl_compatibility":
 		foot += "   Compatibility renderer"
 	rows.add_child(UiKit.text(foot, 15, UiKit.DIM))
+	Net.changed.connect(func():
+		if is_instance_valid(_address):
+			_games())
+	Net.refused.connect(_say)
 	_root()
 
 
@@ -38,6 +47,7 @@ func _fill(items: Array) -> void:
 	for c in _col.get_children():
 		c.queue_free()
 	_focus = null
+	_status.text = ""
 	for i in items:
 		var b := UiKit.button(i[0], i[1])
 		if i.size() > 2:
@@ -51,52 +61,110 @@ func _fill(items: Array) -> void:
 
 
 func _root() -> void:
-	var items := []
-	if SaveGame.has_campaign():
-		items.append(["Continue", func(): Game.continue_game()])
-	items.append(["New game", _confirm_new])
-	if int(SaveGame.state.unlocked) > 0:
-		items.append(["Missions", _missions])
-	items.append(["The Long Night", func(): Game.start_survival()])
-	items.append(["Achievements", _achievements])
+	Net.listen(false)
+	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join]]
+	items.append(["Guns", func(): _open(GunsPanel.new())])
 	items.append(["Settings", _settings])
 	items.append(["Credits", _credits])
 	if not OS.has_feature("mobile"):
 		items.append(["Quit", func(): Game.quit()])
 	_fill(items)
+	if Game.message:
+		_say(Game.message)
+		Game.message = ""
 
 
-func _confirm_new() -> void:
-	if not SaveGame.has_campaign():
-		_difficulty()
-		return
-	_fill([["Keep current campaign", _root], ["Erase it and start again", _difficulty]])
+func _say(what: String) -> void:
+	_status.text = what
 
 
-func _difficulty() -> void:
-	var pick := func(d: int):
-		Settings.put("game", "difficulty", d)
-		Game.new_game()
-	_fill([["Story: machines are slow to notice", pick.bind(0)], ["Standard", pick.bind(1)], ["Severe: short fuses, long nights", pick.bind(2)], ["Back", _root]])
+const CHOICES := {"map": ["arena_hall", "arena_yard"], "mode": ["teams", "solo"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 
 
-func _missions() -> void:
-	var items := []
-	for i in Campaign.MISSIONS.size():
-		var m: Dictionary = Campaign.MISSIONS[i]
-		var r: Dictionary = Profile.records.get(m.id, {})
-		var best := "     %s   %s" % [r.rank, clock(r.time)] if r else ""
-		items.append([m.title + best, Game.start_mission.bind(i), i > int(SaveGame.state.unlocked)])
+static func choice_text(key: String, v: Variant) -> String:
+	match key:
+		"map": return "Map:  %s" % ArenaMatch.MAPS[v].title
+		"mode": return "Mode:  %s" % ArenaMatch.MODES[v]
+		"fighters": return "Fighters:  %d" % v
+		"goal": return "First to:  %d" % v
+		"minutes": return "Time limit:  %d minutes" % v
+	return "Bots:  %s" % ArenaMatch.SKILLS[v]
+
+
+## Match settings. Pressing a line steps it to its next value, which works the same by mouse, pad and touch.
+func _setup(hosting: bool) -> void:
+	var g: Dictionary = Settings.data.game
+	var items := [["Start hosting" if hosting else "Start match", _start.bind(hosting)]]
+	for key in CHOICES:
+		items.append([choice_text(key, g[key]), func(): pass])
 	items.append(["Back", _root])
 	_fill(items)
+	var rows := _col.get_children().filter(func(c): return not c.is_queued_for_deletion())
+	for i in CHOICES.size():
+		var key: String = CHOICES.keys()[i]
+		var b: Button = rows[i + 1]
+		b.pressed.connect(func():
+			var list: Array = CHOICES[key]
+			Settings.put("game", key, list[(list.find(g[key]) + 1) % list.size()])
+			b.text = choice_text(key, Settings.data.game[key]))
+	if hosting:
+		var a := Net.address()
+		_say("Empty places are filled by bots. Friends on your network can join from any device%s." % (", or by typing " + a if a else ""))
+	else:
+		_say("You against bots. All ten guns are unlocked.")
+
+
+func _start(hosting: bool) -> void:
+	var c := ArenaMatch.checked(Settings.data.game)
+	Net.config = c
+	if hosting and Net.host() != OK:
+		_say("Could not open a game on this device. Another copy may already be hosting.")
+		return
+	Game.start_match(c)
+
+
+func _join() -> void:
+	Net.listen(true)
+	_games()
+
+
+func _games() -> void:
+	var items := []
+	for a in Net.found:
+		var f: Dictionary = Net.found[a]
+		items.append(["%s's match     %s   %d playing" % [f.name, ArenaMatch.MAPS.get(f.map, {"title": "?"}).title, f.players], _connect.bind(a)])
+	items.append(["Join the address below", func(): _connect(_address.text)])
+	items.append(["Back", _root])
+	_fill(items)
+	_address = _field("Host address, for example 192.168.1.20", str(Settings.data.game.address))
+	_say("Looking for matches on this network. You can also type the host's address.")
+
+
+func _connect(a: String) -> void:
+	a = a.strip_edges()
+	if a.is_empty():
+		_say("Type the host's address first. It is shown on the host's screen.")
+		return
+	Settings.put("game", "address", a)
+	if Net.join(a) != OK:
+		_say("That address does not look right.")
+		return
+	_say("Connecting to %s" % a)
+
+
+func _field(hint: String, value: String) -> LineEdit:
+	var e := LineEdit.new()
+	e.placeholder_text = hint
+	e.text = value
+	e.max_length = 64
+	e.custom_minimum_size = Vector2(420, 52)
+	e.add_theme_font_size_override("font_size", 22)
+	_col.add_child(e)
+	return e
 
 
 static func clock(seconds: float) -> String:
 	return "%d:%02d" % [int(seconds) / 60, int(seconds) % 60]
-
-
-func _achievements() -> void:
-	_open(AchievementsPanel.new())
 
 
 func _settings() -> void:

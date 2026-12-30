@@ -9,10 +9,13 @@
 6. Graphics presets, OpenGL fallback, virtual machine support and baked light
 7. Automated tests, benchmarks, and builds for four platforms
 
+## Done for 2.0.0, not yet released
+Ten guns, bots, two match modes, two maps, and shared matches across platforms.
+
 ## Next, in order of value
-1. **Play it.** Have people finish the campaign, then tune difficulty, pacing and hints.
-2. **Run it on real devices:** a Windows PC, an 8 GB laptop, an iPad, an Android phone and a virtual machine.
-3. Signing for macOS and Windows, so players see no warnings.
-4. Controller rebinding and translations.
-5. More patrol variety and optional areas in missions 2 and 3.
-6. Store releases, if wanted.
+1. **Build and run 2.0.0 on the Mac,** then publish it for all four platforms.
+2. **Play between real devices:** Mac to iPad, PC and phone, over Wi-Fi.
+3. **Online matchmaking.** Needs a small paid server so people can find each other without opening a router port.
+4. Tune guns and bots from real play.
+5. More maps and modes, such as capture and gun game.
+6. Signing for macOS and Windows, so players see no warnings.

@@ -51,8 +51,24 @@ void fragment() {
 		nm = mix(nm, texture(snow_normal, wpos.xz * 0.35).rgb, cover);
 	}
 	if (baked_strength > 0.0) {
-		vec3 at = (wpos + wnrm * 0.7 - baked_origin) / baked_extent;
-		EMISSION = alb * texture(baked_light, at).rgb * baked_strength * orm.r * (1.0 - metal * 0.6);
+		// The bump is folded into the lookup, so relief shows even where only bounced light reaches.
+		vec3 bump = vec3((nm.xy * 2.0 - 1.0) * depth, 1.0);
+		vec3 vn = normalize(TANGENT * bump.x + BINORMAL * bump.y + NORMAL * bump.z);
+		vec3 wn = (INV_VIEW_MATRIX * vec4(vn, 0.0)).xyz;
+		vec3 at = wpos - baked_origin;
+		vec3 base = texture(baked_light, (at + wnrm * 0.7) / baked_extent).rgb;
+		vec3 lit = texture(baked_light, (at + wnrm * 0.7 + (wn - wnrm) * 2.2) / baked_extent).rgb;
+		float relief = clamp(1.0 + dot(wn - wnrm, vec3(0.25, 0.75, 0.15)), 0.45, 1.5);
+		vec3 glow = lit * relief * alb * (1.0 - metal * 0.6);
+		// Sheen: the room's own light, read along the mirror direction. Damp floors and bare metal
+		// pick up the lamps around them on every renderer, and dark rooms stay dark.
+		float facing = clamp(dot(vn, VIEW), 0.0, 1.0);
+		vec3 f0 = mix(vec3(0.04), alb, metal);
+		vec3 fres = f0 + vec3((1.0 - rough) * (1.0 - rough)) * 0.55 * pow(1.0 - facing, 5.0);
+		vec3 bounce = (INV_VIEW_MATRIX * vec4(reflect(-VIEW, vn), 0.0)).xyz;
+		vec3 mirror = texture(baked_light, (at + wnrm * 0.5 + bounce * mix(5.0, 1.5, rough)) / baked_extent).rgb;
+		glow += mix(mirror, base, rough * 0.5) * fres * mix(1.3, 0.35, rough);
+		EMISSION = glow * baked_strength * orm.r;
 	}
 	ALBEDO = alb;
 	ROUGHNESS = rough;

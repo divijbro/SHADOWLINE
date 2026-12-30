@@ -1,0 +1,113 @@
+extends Node
+## Pictures of matches, guns and the new screens. Args: --tool=arena_shots --out=FOLDER --set=hall|yard|guns|ui
+## Matches run at normal speed with drawing off, then a few frames are drawn for each picture.
+
+var _out := ""
+
+
+func _ready() -> void:
+	add_child(Offscreen.new())
+	_out = Settings.args.get("out", "user://arena")
+	DirAccess.make_dir_recursive_absolute(_out)
+	# Needs --fixed-fps 60. Undrawn frames still advance the game clock, so loading and waiting take moments.
+	RenderingServer.render_loop_enabled = false
+	var set_name: String = Settings.args.get("set", "hall")
+	if set_name == "ui":
+		await Game.to_menu()
+		await _shot("menu")
+		(Game._screen as MainMenu)._setup(false)
+		await _shot("setup")
+		(Game._screen as MainMenu)._join()
+		await _shot("join")
+		(Game._screen as MainMenu)._open(GunsPanel.new())
+		await _shot("guns")
+	else:
+		await Game.start_match({"map": "arena_yard" if set_name == "yard" else "arena_hall", "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
+		if set_name == "guns":
+			await _guns()
+		else:
+			await _match(set_name)
+	get_tree().quit()
+
+
+func _guns() -> void:
+	var p := Game.level.player as ArenaPlayer
+	for u in Game.level.arena.units.values():
+		if u is Fighter:
+			u.stand_by()
+	p.invulnerable = true
+	p.place(Transform3D(Basis(Vector3.UP, 0.4), Vector3(13, 0.1, 25)))
+	for i in Arsenal.GUNS.size():
+		p.select(i)
+		await _idle(0.8)
+		await _shot("gun_%d" % i)
+	p.select(2)
+	Input.action_press("focus")
+	await _idle(0.8)
+	await _shot("aim_rifle")
+	p.select(7)
+	await _idle(0.8)
+	await _shot("aim_scope")
+	Input.action_release("focus")
+
+
+## Follows the local fighter's eyes while standing where the action is, then looks at a bot up close.
+func _match(name: String) -> void:
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var n := 0
+	var t := 0.0
+	var tries := 0
+	while n < 4 and t < 90.0:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		if p.dead:
+			continue
+		for uid in m.units:
+			var u: Node3D = m.units[uid]
+			if u.dead or not m.enemies(m.me, uid):
+				continue
+			var from := p.cam.global_position
+			var to: Vector3 = u.aim_point() - from
+			var q := PhysicsRayQueryParameters3D.create(from, u.aim_point(), 1)
+			if to.length() > 16.0 or not p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+				continue
+			p.yaw = atan2(-to.x, -to.z)
+			p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+			tries += 1
+			if tries % 25 == 24:
+				p.select([2, 4, 1, 9][n])
+				p._draw_time = 0.0
+				await get_tree().physics_frame
+				p.pull()
+				await _shot("%s_%d" % [name, n])
+				n += 1
+			break
+	var foe: Node3D = null
+	for uid in m.units:
+		if uid != m.me and not m.units[uid].dead and (foe == null or m.enemies(m.me, uid)):
+			foe = m.units[uid]
+	if foe:
+		var cam := Camera3D.new()
+		Game.level.add_child(cam)
+		cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+		cam.global_position = foe.global_position + Basis(Vector3.UP, foe.yaw) * Vector3(1.1, 1.5, -2.3)
+		cam.look_at(foe.global_position + Vector3.UP * 1.1)
+		cam.fov = 50.0
+		cam.make_current()
+		Game._ui.visible = false
+		await _shot(name + "_figure")
+
+
+func _idle(seconds: float) -> void:
+	await get_tree().create_timer(seconds).timeout
+
+
+func _shot(id: String) -> void:
+	RenderingServer.render_loop_enabled = true
+	for i in 2:
+		await get_tree().process_frame
+	await RenderingServer.frame_post_draw
+	get_viewport().get_texture().get_image().save_png("%s/%s.png" % [_out, id])
+	print("shot ", id)
+	RenderingServer.render_loop_enabled = false

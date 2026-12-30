@@ -15,7 +15,7 @@ const DEFAULTS := {
 	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false},
 	"audio": {"master": 0.85, "music": 0.65, "effects": 0.9, "ambience": 0.8, "interface": 0.7, "subtitles": true},
 	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "vibration": true, "touch_scale": 1.0, "head_bob": true},
-	"game": {"difficulty": 1},
+	"game": {"difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
 }
 const ACTIONS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],
@@ -23,9 +23,10 @@ const ACTIONS := {
 	"jump": [KEY_SPACE, "pad:%d" % JOY_BUTTON_A], "sprint": [KEY_SHIFT, "pad:%d" % JOY_BUTTON_LEFT_STICK],
 	"crouch": [KEY_C, "pad:%d" % JOY_BUTTON_B], "interact": [KEY_E, "pad:%d" % JOY_BUTTON_X],
 	"fire": ["mouse:1", KEY_F, "axis:%d" % JOY_AXIS_TRIGGER_RIGHT], "focus": ["mouse:2", KEY_Q, "axis:%d" % JOY_AXIS_TRIGGER_LEFT],
-	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
+	"decoy": [KEY_G, "pad:%d" % JOY_BUTTON_LEFT_SHOULDER], "reload": [KEY_R], "next_gun": ["mouse:5", KEY_X, "pad:%d" % JOY_BUTTON_RIGHT_SHOULDER], "prev_gun": ["mouse:4", KEY_Z, "pad:%d" % JOY_BUTTON_DPAD_LEFT],
+	"scores": [KEY_TAB, "pad:%d" % JOY_BUTTON_BACK], "torch": [KEY_T, "pad:%d" % JOY_BUTTON_Y], "pause": [KEY_ESCAPE, "pad:%d" % JOY_BUTTON_START],
 }
-const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Interact", "fire": "Fire pulse", "focus": "Steady aim", "decoy": "Throw decoy", "torch": "Torch", "pause": "Pause"}
+const ACTION_NAMES := {"move_forward": "Move forward", "move_back": "Move back", "move_left": "Move left", "move_right": "Move right", "look_up": "Look up", "look_down": "Look down", "look_left": "Look left", "look_right": "Look right", "jump": "Jump", "sprint": "Sprint", "crouch": "Crouch", "interact": "Reload (controller)", "fire": "Fire", "focus": "Aim", "decoy": "Throw decoy", "reload": "Reload", "next_gun": "Next gun", "prev_gun": "Previous gun", "scores": "Scoreboard", "torch": "Torch", "pause": "Pause"}
 
 var data: Dictionary = DEFAULTS.duplicate(true)
 var bindings: Dictionary = {}
@@ -331,7 +332,7 @@ func binding_text(action: String) -> String:
 		if not want_pad and e is InputEventKey:
 			return OS.get_keycode_string(e.physical_keycode)
 		if not want_pad and e is InputEventMouseButton:
-			return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse"}.get(e.button_index, "Mouse %d" % e.button_index)
+			return {1: "Left mouse", 2: "Right mouse", 3: "Middle mouse", 4: "Wheel up", 5: "Wheel down"}.get(e.button_index, "Mouse %d" % e.button_index)
 	return "?"
 
 

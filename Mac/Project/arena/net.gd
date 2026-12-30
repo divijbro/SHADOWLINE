@@ -1,0 +1,235 @@
+extends Node
+## Connects players on any mix of Mac, iPad, Windows and Android. The host's copy of the game is the
+## referee; everyone else sends where they are and what they hit. Every message is plain engine data, the
+## same on every platform, so there is nothing to convert between them.
+##
+## Works by address on one network, or across the internet if the host opens the port. There is no
+## matchmaking server.
+
+signal changed
+signal refused(why: String)
+
+const PORT := 47810
+const FIND_PORT := 47811
+const MAX_PLAYERS := 12
+const HEADER := "SHADOWLINE"
+
+var online := false
+var config: Dictionary = {}
+var waiting: Dictionary = {}  # peer -> name, for players whose level loaded before the host's did
+var found: Dictionary = {}  # address -> {name, map, players, seen}
+var _call: PacketPeerUDP
+var _ear: PacketPeerUDP
+var _wait := 0.0
+var _joining := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, player_name(), version()))
+	multiplayer.connection_failed.connect(func(): _lost("Could not reach that game."))
+	multiplayer.server_disconnected.connect(func(): _lost("The host left the game."))
+	multiplayer.peer_disconnected.connect(func(id: int):
+		waiting.erase(id)
+		if is_host() and arena():
+			arena().dismiss(id))
+
+
+static func version() -> String:
+	return ProjectSettings.get_setting("application/config/version")
+
+
+func player_name() -> String:
+	return clean_name(str(Settings.data.game.name))
+
+
+## Names come from other machines, so they are cut to printable characters and a sane length.
+static func clean_name(raw: String) -> String:
+	var out := ""
+	for c in raw.strip_edges().left(64):
+		if c.unicode_at(0) >= 32 and c.unicode_at(0) != 127:
+			out += c
+	out = out.strip_edges().left(16)
+	return out if out else "Player"
+
+
+func is_host() -> bool:
+	return not online or multiplayer.is_server()
+
+
+func arena() -> ArenaMatch:
+	return Game.level.arena if is_instance_valid(Game.level) else null
+
+
+func host() -> Error:
+	leave()
+	var p := ENetMultiplayerPeer.new()
+	var err := p.create_server(PORT, MAX_PLAYERS - 1)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = p
+	online = true
+	_call = PacketPeerUDP.new()
+	_call.set_broadcast_enabled(true)
+	_call.set_dest_address("255.255.255.255", FIND_PORT)
+	return OK
+
+
+func join(address: String) -> Error:
+	leave()
+	var p := ENetMultiplayerPeer.new()
+	var err := p.create_client(address.strip_edges(), PORT)
+	if err != OK:
+		return err
+	multiplayer.multiplayer_peer = p
+	online = true
+	_joining = 8.0
+	return OK
+
+
+func leave() -> void:
+	online = false
+	_joining = 0.0
+	waiting.clear()
+	_call = null
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+
+func _lost(why: String) -> void:
+	var was := Game.mode
+	leave()
+	refused.emit(why)
+	if was not in [Game.Mode.MENU, Game.Mode.BOOT]:
+		Game.message = why
+		Game.to_menu()
+
+
+## This device's address on the local network, to read out to friends.
+static func address() -> String:
+	var best := ""
+	for a in IP.get_local_addresses():
+		if a.begins_with("192.168.") or a.begins_with("10."):
+			return a
+		if a.begins_with("172.") and int(a.get_slice(".", 1)) in range(16, 32):
+			best = a
+	return best
+
+
+# --- finding games -------------------------------------------------------------------------
+
+func listen(on: bool) -> void:
+	found.clear()
+	_ear = null
+	if on:
+		var e := PacketPeerUDP.new()
+		if e.bind(FIND_PORT) == OK:
+			_ear = e
+
+
+func _process(delta: float) -> void:
+	if _joining > 0.0:
+		_joining -= delta
+		if _joining <= 0.0:
+			_lost("No answer from that game.")
+	if _call and arena():
+		_wait -= delta
+		if _wait <= 0.0:
+			_wait = 1.0
+			_call.put_packet(JSON.stringify([HEADER, version(), player_name(), config.map, arena().humans()]).to_utf8_buffer())
+	if _ear:
+		var before := found.size()
+		while _ear.get_available_packet_count() > 0:
+			var text := _ear.get_packet().get_string_from_utf8()
+			var d: Variant = JSON.parse_string(text) if text.length() < 400 else null
+			if d is Array and d.size() == 5 and str(d[0]) == HEADER:
+				found[_ear.get_packet_ip()] = {"version": str(d[1]).left(12), "name": clean_name(str(d[2])), "map": str(d[3]).left(24), "players": int(d[4]), "seen": Time.get_ticks_msec()}
+		for a in found.keys():
+			if Time.get_ticks_msec() - found[a].seen > 4000:
+				found.erase(a)
+		if found.size() != before:
+			changed.emit()
+
+
+# --- joining -------------------------------------------------------------------------------
+
+@rpc("any_peer", "call_remote", "reliable")
+func hello(who: String, their_version: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if their_version != version():
+		refuse.rpc_id(id, "The host has version %s of the game." % version())
+		return
+	print("player joining: ", clean_name(who))
+	begin.rpc_id(id, config)
+
+
+@rpc("authority", "call_remote", "reliable")
+func refuse(why: String) -> void:
+	_lost(why.left(120))
+
+
+@rpc("authority", "call_remote", "reliable")
+func begin(c: Dictionary) -> void:
+	_joining = 0.0
+	config = ArenaMatch.checked(c)
+	# A new round can be called while the last one is still loading.
+	while Game.busy():
+		await get_tree().process_frame
+	Game.start_match(config)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func ready_up(who: String) -> void:
+	if not multiplayer.is_server():
+		return
+	var id := multiplayer.get_remote_sender_id()
+	if arena():
+		arena().admit(id, clean_name(who))
+	else:
+		waiting[id] = clean_name(who)
+
+
+# --- during a match ------------------------------------------------------------------------
+
+@rpc("any_peer", "call_remote", "unreliable_ordered", 1)
+func state(s: PackedFloat32Array) -> void:
+	if multiplayer.is_server() and arena():
+		arena().on_state(multiplayer.get_remote_sender_id(), s)
+
+
+@rpc("authority", "call_remote", "unreliable_ordered", 1)
+func snap(s: PackedFloat32Array) -> void:
+	if arena():
+		arena().on_snap(s)
+
+
+@rpc("authority", "call_local", "reliable")
+func event(kind: String, d: Dictionary) -> void:
+	if arena():
+		arena().on_event(kind, d)
+
+
+@rpc("any_peer", "call_remote", "reliable")
+func hits(gun: int, list: Array) -> void:
+	if multiplayer.is_server() and arena():
+		arena().on_hits(multiplayer.get_remote_sender_id(), gun, list)
+
+
+## What a shot looked like. Clients tell the host, and the host tells everybody else.
+@rpc("any_peer", "call_remote", "unreliable", 2)
+func shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> void:
+	if arena() == null or ends.size() > 12 or not from.is_finite():
+		return
+	if multiplayer.is_server():
+		var id := multiplayer.get_remote_sender_id()
+		if arena().uid_of(id) != uid:
+			return
+		for p in multiplayer.get_peers():
+			if p != id:
+				shot.rpc_id(p, uid, gun, from, ends)
+	elif multiplayer.get_remote_sender_id() != 1:
+		return
+	arena().show_shot(uid, gun, from, ends)

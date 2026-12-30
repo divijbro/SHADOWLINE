@@ -3,6 +3,8 @@ extends Node3D
 ## Root of every playable scene. Owns the environment, applies graphics quality, spawns the player.
 
 @export var spawn := Transform3D.IDENTITY
+## Where fighters appear in a match.
+@export var spawns: Array[Transform3D] = []
 @export var sky := {}
 @export var ambient_color := Color(0.3, 0.36, 0.48)
 @export var ambient_energy := 0.5
@@ -23,6 +25,7 @@ extends Node3D
 var env: Environment
 var player: Player
 var director: MissionDirector
+var arena: ArenaMatch
 var _sun: DirectionalLight3D
 var _snow: GPUParticles3D
 var _lights_wait := 0.0
@@ -68,6 +71,18 @@ func start(mission: Dictionary, checkpoint: Dictionary) -> void:
 	else:
 		player.load_state(checkpoint.player)
 		director.begin(mission, checkpoint)
+
+
+## Runs a match here instead of a mission.
+func start_match(config: Dictionary) -> void:
+	player = ArenaPlayer.new()
+	player.name = "Player"
+	add_child(player)
+	player.place(spawn)
+	arena = ArenaMatch.new()
+	arena.name = "Match"
+	add_child(arena)
+	arena.begin(self, config)
 
 
 ## Machines and pickups that belong to the mission rather than the scenery. Named by position in the

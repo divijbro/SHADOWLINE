@@ -16,6 +16,10 @@ finish() {
 start profiles python3 "$GAME/tools/platforms.py" check
 start unit "${RUN[@]}" --headless --fixed-fps 60 -- --tool=unit
 for N in 1 2 3 4; do start "mission_$N" "${RUN[@]}" --headless --fixed-fps 60 -- --tool=playthrough --only=$N; done
+start match_hall "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --seconds=90
+start match_yard "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_yard --mode=solo --seconds=90
+start online_host "${RUN[@]}" --headless -- --tool=arena --host --seconds=45
+start online_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --seconds=30
 finish
 start render_forward_plus "${RUN[@]}" --disable-vsync --resolution 1600x900 -- --tool=render_check --expect=forward_plus --preset=desktop_high --windowed --fps=0
 start render_mobile "${RUN[@]}" --disable-vsync --rendering-method mobile --resolution 1194x834 -- --tool=render_check --expect=mobile --preset=mobile_high --platform=ipad --touch --windowed --fps=0

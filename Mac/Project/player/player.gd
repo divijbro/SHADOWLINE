@@ -32,6 +32,9 @@ var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var bot_move := Vector3.ZERO
 var bot := false
+var aim_rest := Vector3(0.0, -0.16, -0.42)
+var aim_zoom := 14.0
+var pace := 1.0
 var focus_item: Interactive
 var hold_progress := 0.0
 
@@ -181,7 +184,7 @@ static func edge_turn(pos: Vector2, size: Vector2) -> Vector2:
 
 func _look(by: Vector2) -> void:
 	if aiming:
-		by *= 0.6
+		by *= clampf(1.0 - aim_zoom / 90.0, 0.25, 0.85) * 0.72
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y * (-1.0 if Settings.data.controls.invert_y else 1.0), -1.45, 1.45)
 	_sway += Vector2(by.x, by.y) * 0.35
@@ -238,11 +241,11 @@ func _place_camera(delta: float) -> void:
 	if state == State.SPRINT:
 		fov += 6.0
 	if aiming:
-		fov -= 14.0
+		fov -= aim_zoom
 	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-8.0 * delta))
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * delta)).limit_length(0.11)
-	var rest := Vector3(0.0, -0.16, -0.42) if aiming else Vector3(0.215, -0.215, -0.50)
+	var rest := aim_rest if aiming else Vector3(0.215, -0.215, -0.50)
 	if state == State.SPRINT:
 		rest += Vector3(-0.02, -0.055, 0.05)
 	if not armed or state == State.USING:
@@ -299,6 +302,7 @@ func _physics_process(delta: float) -> void:
 	var speed := CROUCH if crouched else SPRINT if sprinting else WALK
 	if aiming:
 		speed *= 0.6
+	speed *= pace
 	speed *= 1.0 - clampf(deep * 0.42, 0.0, 0.5)
 	var on_floor := is_on_floor()
 	var accel := 12.0 if on_floor else 3.0

@@ -1,0 +1,106 @@
+extends Node
+## Plays a real match between bots, with the local player also run by simple rules, and checks the rules held.
+## Args: --tool=arena [--map=arena_hall] [--mode=teams] [--seconds=60] [--skill=2]
+## With --host or --join=ADDRESS it checks a connection between two running copies instead.
+
+var _fails: Array[String] = []
+
+
+func _ready() -> void:
+	var a := Settings.args
+	SaveGame.path = "user://arena_test.save"
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2))})
+	if a.has("join"):
+		Settings.data.game.name = "Guest"
+		await get_tree().create_timer(3.0).timeout
+		_check(Net.join(a.join) == OK, "client opened")
+		while not Game.in_match() or Game.mode != Game.Mode.PLAYING:
+			await get_tree().process_frame
+	else:
+		Settings.data.game.name = "Host"
+		Net.config = c
+		if a.has("host"):
+			_check(Net.host() == OK, "host opened")
+		await Game.start_match(c)
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var feed := []
+	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
+	var seconds := float(a.get("seconds", 60))
+	var t := 0.0
+	var still := {}
+	var walked := {}
+	var last := {}
+	var fired := {}
+	var worst_y := 0.0
+	var next := 0.0
+	var claims := 0
+	var most := 0
+	while t < seconds and not m.over:
+		await get_tree().physics_frame
+		var dt := 1.0 / Engine.physics_ticks_per_second
+		t += dt
+		most = maxi(most, m.humans())
+		for uid in m.units:
+			var u: Node3D = m.units[uid]
+			if not is_instance_valid(u) or u.dead:
+				last.erase(uid)
+				continue
+			worst_y = minf(worst_y, u.global_position.y)
+			if last.has(uid):
+				var d: float = Vector2(u.global_position.x - last[uid].x, u.global_position.z - last[uid].z).length()
+				walked[uid] = walked.get(uid, 0.0) + (d if d < 1.0 else 0.0)
+				still[uid] = still.get(uid, 0.0) + dt if d < 0.002 else 0.0
+			last[uid] = u.global_position
+			fired[u.gun] = true
+		# The local fighter stands its ground, turns to whoever is in view and uses every gun in turn.
+		next -= dt
+		if not p.dead and m.units.has(m.me):
+			for uid in m.units:
+				var u: Node3D = m.units[uid]
+				if not u.dead and m.enemies(m.me, uid):
+					var from := p.cam.global_position
+					var q := PhysicsRayQueryParameters3D.create(from, u.aim_point(), 1)
+					if p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+						var to: Vector3 = u.aim_point() - from
+						p.yaw = atan2(-to.x, -to.z)
+						p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+						if p._next_shot <= 0.0 and p.reloading <= 0.0 and p.ammo[p.gun] > 0:
+							p.pull()
+							claims += 1
+						break
+			if next <= 0.0:
+				next = 2.0
+				p.select(p.gun + 1)
+				_check(p._model.mesh != null, "gun %d has a model" % p.gun)
+	var kills := 0
+	var deaths := 0
+	for r in m.roster.values():
+		kills += r.kills
+		deaths += r.deaths
+	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
+	for uid in m.ranking():
+		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
+		if m.roster[uid].bot and still.has(uid) and not a.has("host"):
+			_check(walked.get(uid, 0.0) > seconds * 0.7, "%s moved around" % m.roster[uid].name)
+	_check(m.roster.size() == c.fighters or a.has("join"), "every place filled")
+	_check(kills > 0 and deaths >= kills, "people were taken down and counted")
+	_check(worst_y > -8.0, "nobody fell out of the map")
+	_check(m.units.size() == m.roster.size(), "everyone has a body")
+	if a.has("host") or a.has("join"):
+		_check(most == 2, "two people in the match")
+		_check(m.roster[m.me].name == ("Guest" if a.has("join") else "Host"), "each knows who they are")
+		_check(p.health >= 0.0 and claims > 0, "both could fight")
+		var other: Array = m.roster.keys().filter(func(u): return u != m.me and not m.roster[u].bot)
+		if other:
+			_check(m.roster[other[0]].kills + m.roster[other[0]].deaths > 0, "the other person took part")
+	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
+	for f in _fails:
+		print("  FAIL ", f)
+	Net.leave()
+	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+func _check(ok: bool, what: String) -> void:
+	if not ok and what not in _fails:
+		_fails.append(what)

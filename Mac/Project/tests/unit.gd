@@ -533,3 +533,121 @@ func test_pause_and_resume() -> void:
 	check(get_tree().paused and Game.mode == Game.Mode.PAUSED, "pausing stops the world")
 	Game.resume()
 	check(not get_tree().paused and Game.mode == Game.Mode.PLAYING, "resuming starts it")
+
+
+# --- matches -------------------------------------------------------------------------------
+
+func test_arsenal() -> void:
+	equal(Arsenal.GUNS.size(), 10, "there are ten guns")
+	var ids := {}
+	for i in Arsenal.GUNS.size():
+		var g := Arsenal.gun(i)
+		ids[g.id] = true
+		check(Audio.stream(g.sound) != null, g.name + " has a sound")
+		var made := GunModel.get_gun(i)
+		check(made.mesh.get_surface_count() > 0 and made.muzzle.z > 0.1, g.name + " has a model that points forwards")
+		check(Arsenal.damage_at(g, 0.0) >= Arsenal.damage_at(g, 150.0), g.name + " never gets stronger with distance")
+		check(Arsenal.damage_at(g, 5.0, true) >= Arsenal.damage_at(g, 5.0), g.name + " rewards a headshot")
+		var ttk := Arsenal.time_to_kill(g, minf(g.best, g.near))
+		check(ttk < 1.3, "%s wins a fight at its own range in %.2f s" % [g.name, ttk])
+	equal(ids.size(), 10, "every gun is different")
+	equal(Arsenal.gun(-1).id, "pulse", "stepping back from the first gun reaches the last")
+	equal(Arsenal.blast_at(Arsenal.GUNS[8], 5.0), 0.0, "a blast stops at its radius")
+	var rng := RandomNumberGenerator.new()
+	for d in Arsenal.scatter(Basis.IDENTITY, 4.0, 50, rng):
+		check(rad_to_deg(d.angle_to(Vector3.FORWARD)) < 4.01, "pellets stay inside the spread")
+
+
+func test_match_settings_are_checked() -> void:
+	var c := ArenaMatch.checked({"map": "../../secret", "mode": "x", "fighters": 900, "goal": -4, "minutes": 0, "skill": 99})
+	equal(c.map, "arena_hall", "unknown maps fall back")
+	equal(c.mode, "teams", "unknown modes fall back")
+	equal(c.fighters, Net.MAX_PLAYERS, "fighters are capped")
+	check(c.goal >= 5 and c.minutes >= 1 and c.skill <= 3, "numbers are kept in range")
+	equal(Net.clean_name("  "), "Player", "an empty name becomes Player")
+	equal(Net.clean_name("A" + char(7) + "B" + "x".repeat(40)).length(), 16, "names are cut and cleaned")
+	check(not Net.clean_name("A" + char(10) + "B").contains(char(10)), "names stay on one line")
+
+
+func test_match_rules() -> void:
+	await Game.start_match({"map": "arena_hall", "mode": "teams", "fighters": 4, "goal": 5, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	equal(m.roster.size(), 4, "bots fill the places")
+	equal(m.units.size(), 4, "everyone has a body")
+	check(m.roster.values().filter(func(r): return r.team == 0).size() == 2, "teams are even")
+	check(_level_spawns_ok(), "spawn points are clear of walls")
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	for i in 12:
+		p.select(i)
+		check(p.gun == i % 10 and p.ammo[p.gun] > 0, "gun %d is owned and loaded" % (i % 10))
+	var foe := 0
+	var friend := 0
+	for uid in m.roster:
+		if uid != m.me:
+			if m.enemies(m.me, uid): foe = uid
+			else: friend = uid
+	m._safe[foe] = 1.0
+	m.strike(m.me, foe, 50.0, 2, false, Vector3.ZERO)
+	equal(m.health[foe], 100.0, "fresh arrivals are protected for a moment")
+	m._safe.clear()
+	m.strike(m.me, friend, 50.0, 2, false, Vector3.ZERO)
+	equal(m.health[friend], 100.0, "team-mates cannot be hurt")
+	m.strike(m.me, foe, 60.0, 2, false, Vector3.ZERO)
+	equal(m.health[foe], 40.0, "hits take health")
+	m.strike(m.me, foe, 60.0, 2, true, Vector3.ZERO)
+	check(m.units[foe].dead and m.roster[m.me].kills == 1 and m.roster[foe].deaths == 1, "a takedown is counted for both")
+	m.strike(m.me, foe, 60.0, 2, true, Vector3.ZERO)
+	equal(m.roster[m.me].kills, 1, "nobody can be taken down twice")
+	for f in int((ArenaMatch.RESPAWN + 0.5) * 60.0):
+		await get_tree().physics_frame
+	check(not m.units[foe].dead and m.health[foe] == 100.0, "they come back at full health")
+	# Claims from another machine
+	m.roster[foe].bot = false
+	m.roster[foe].peer = 77
+	m._safe.clear()
+	m._budget[foe] = 500.0
+	m.on_hits(77, 2, [[m.me, 5000.0, false]])
+	equal(m.health[m.me], 100.0, "impossible damage is refused")
+	m.on_hits(78, 2, [[m.me, 20.0, false]])
+	equal(m.health[m.me], 100.0, "strangers are ignored")
+	m.on_hits(77, 2, [["x"], 5, null])
+	m.on_hits(77, 99, [[m.me, 20.0, false]])
+	m.on_hits(77, 2, [[m.me, NAN, false]])
+	equal(m.health[m.me], 100.0, "malformed claims are ignored")
+	m.on_hits(77, 2, [[m.me, 20.0, false]])
+	equal(m.health[m.me], 80.0, "an honest hit counts")
+	m._budget[foe] = 10.0
+	m.on_hits(77, 2, [[m.me, 20.0, false]])
+	equal(m.health[m.me], 80.0, "nobody can hit faster than guns allow")
+	var before: Vector3 = m.units[foe].global_position
+	m.on_state(77, PackedFloat32Array([NAN, 0, 0, 0, 0, 0, 0]))
+	m.on_state(77, PackedFloat32Array([1, 2]))
+	equal(m.units[foe].global_position, before, "broken positions are ignored")
+	m.roster[m.me].kills = 5
+	m._check_end()
+	check(m.over and m.did_win() and Game._screen is MatchScreen, "reaching the goal ends the match and shows the result")
+
+
+func _level_spawns_ok() -> bool:
+	var space := Game.level.get_world_3d().direct_space_state
+	for s in Game.level.spawns:
+		var q := PhysicsPointQueryParameters3D.new()
+		q.position = s.origin + Vector3.UP
+		q.collision_mask = 1
+		if not space.intersect_point(q).is_empty():
+			print("blocked spawn ", s.origin)
+			return false
+	return Game.level.spawns.size() >= Net.MAX_PLAYERS
+
+
+func test_yard_spawns() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 12})
+	check(_level_spawns_ok(), "yard spawn points are clear of walls")
+	equal(Game.level.arena.roster.size(), 12, "a full match fits")
+	Game.pause()
+	check(get_tree().paused, "a match against bots pauses")
+	Game.resume()
+	check(Game.level.player.controls_on, "and resumes")

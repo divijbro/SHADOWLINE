@@ -1,6 +1,16 @@
 # Known issues
 
+## Matches
+- **There is no matchmaking server.** People join on the same network, or over the internet if the host opens UDP port 47810. Playing with strangers would need a server, which costs money to run.
+- Two copies of the game have been connected on one Linux computer. No match has been played between two real devices, or over Wi-Fi or the internet.
+- iPad joins by typing the host's address. Finding games automatically there needs a permission that Apple grants on request.
+- The host's device is the referee, and it leaves with the host. The match ends for everyone.
+- Hits are decided on the shooter's screen and checked by the host for plausible damage and rate. The host does not re-check line of sight, so a modified game could still cheat.
+- Bots use stairs but not jumps, and do not pick routes to flank on purpose.
+- Gun balance comes from arithmetic and automated matches. People have not tuned it.
+
 ## Not tested
+- Version 2.0.0 has run only on Linux with software rendering, never on a Mac, PC, tablet or phone.
 - Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
 - **iPad simulator:** not run. Godot 4.7.2 ships its simulator library for Intel only, so an Apple silicon simulator cannot use it. An Intel simulator build compiles, but running it needed a permission click on the Mac that was not given while the owner was away.
 - No person has played the whole campaign, so difficulty and length are unproven. The bot's direct route takes about four minutes of play. A careful first run will take longer.
@@ -11,7 +21,6 @@
 - Very dark rooms can look close to black in the Compatibility renderer. Settings has a brightness control.
 - Baked light covers the two interior missions only. Outdoor scenes use the moon, sky and lamps.
 - There is no texture streaming and no thermal sensor support, because Godot 4.7 has neither.
-- Controller buttons cannot be rebound. Keyboard and mouse can.
 - English only. There is no spoken dialogue; radio lines are subtitles.
 - Godot prints warnings about leftover objects when the game quits. Nothing visible comes of it.
 - The macOS and Windows builds are not signed by a trusted certificate. See [DEPLOYMENT](DEPLOYMENT.md).

@@ -31,6 +31,23 @@ The game exists once, in [`Mac/Project`](../Mac/Project). Each platform folder h
 | `tools/` | Generators for assets, levels and baked light |
 | `tests/` | Automated tests, benchmark and screenshot tools |
 
+## Matches
+`arena/` holds everything a match needs.
+
+| File | Job |
+|---|---|
+| `arsenal.gd` | Every gun as data, and the damage arithmetic |
+| `arena_match.gd` | Who is playing, spawning, damage, score and clock |
+| `arena_player.gd` | The local player: guns on top of the shared movement |
+| `fighter.gd` | Bots on the host, and everyone else's figure everywhere |
+| `net.gd` | Hosting, joining and every network message |
+| `gun_model.gd`, `fighter_body.gd`, `shapes.gd` | Models built from parts in code |
+| `gun_fx.gd`, `rocket.gd` | Tracers, marks, smoke, blasts |
+
+A match against bots is a hosted match with nobody connected, so there is one set of rules. The host sends positions 20 times a second, about 36 bytes per fighter, and reliable messages for spawns, damage and takedowns. Players move themselves and report what they hit. The host checks who, whom, how much and how often before accepting it, and treats every incoming value as untrusted.
+
+ENet carries the messages over UDP port 47810. It behaves the same on every platform Godot exports to, which is what makes mixed matches possible. Everyone must have the same version of the game.
+
 ## Decisions worth knowing
 - **Missions are data.** An objective lists its target ids and effects. A test proves that every id exists in its level.
 - **Saves are defensive.** JSON with a SHA-256 checksum, written to a temporary file, verified, then renamed. The previous save is kept as a backup and used if the main file is damaged. Old versions are migrated.

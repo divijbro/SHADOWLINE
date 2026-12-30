@@ -1,0 +1,279 @@
+class_name ArenaPlayer
+extends Player
+## The local player in a match. Movement and look come from Player; this adds the guns.
+
+signal hit_marker(head: bool, kill: bool)
+
+var arena: ArenaMatch
+var uid := 0
+var dead := true
+var gun := 2
+var ammo: Array[int] = []
+var reloading := 0.0
+var bloom := 0.0
+var _burst := 0
+var _next_shot := 0.0
+var _draw_time := 0.0
+var _held := false
+var _tap := 0.0
+var _climb := 0.0
+var _model: MeshInstance3D
+var _gloves: MeshInstance3D
+var _rng := RandomNumberGenerator.new()
+
+
+func _ready() -> void:
+	super()
+	add_to_group("fighter")
+	armed = true
+	collision_layer = 2
+	for c in _tool.get_children():
+		c.queue_free()
+	_model = MeshInstance3D.new()
+	_gloves = MeshInstance3D.new()
+	for m in [_model, _gloves]:
+		m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_tool.add_child(m)
+	_muzzle.light_color = Color(1.0, 0.75, 0.42)
+	for g in Arsenal.GUNS:
+		ammo.append(g.mag)
+	select(int(Settings.data.game.gun))
+
+
+func max_health() -> float:
+	return 100.0
+
+
+func current() -> Dictionary:
+	return Arsenal.gun(gun)
+
+
+func select(i: int) -> void:
+	i = posmod(i, Arsenal.GUNS.size())
+	if i == gun and _model.mesh:
+		return
+	gun = i
+	reloading = 0.0
+	_burst = 0
+	_draw_time = 0.32
+	_model.mesh = GunModel.get_gun(i).mesh
+	_gloves.mesh = GunModel.hands(i)
+	var g := current()
+	aim_rest = Vector3(0, -GunModel.get_gun(i).sight * 0.82, -0.30)
+	aim_zoom = g.zoom
+	pace = g.speed
+	_tool.position.y -= 0.22
+	Audio.play("gun_swap", -8.0, randf_range(0.95, 1.05), "Effects")
+	if not Settings.args.has("tool"):
+		Settings.data.game.gun = i
+
+
+func grounded() -> bool:
+	return is_on_floor()
+
+
+func scoped() -> bool:
+	return aiming and current().get("scope", false) and cam.fov < Settings.data.graphics.fov - aim_zoom * 0.72
+
+
+func muzzle() -> Vector3:
+	return _model.global_transform * (GunModel.get_gun(gun).muzzle as Vector3)
+
+
+func aim_point() -> Vector3:
+	return global_position + Vector3.UP * (0.75 if crouched else 1.25)
+
+
+func stand_by() -> void:
+	controls_on = false
+	_held = false
+
+
+func rise(at: Vector3, face: float, _gun: int) -> void:
+	dead = false
+	state = State.IDLE
+	health = 100.0
+	_set_crouch(false)
+	place(Transform3D(Basis(Vector3.UP, face), at))
+	for i in ammo.size():
+		ammo[i] = Arsenal.gun(i).mag
+	reloading = 0.0
+	collision_layer = 2
+	controls_on = Game.mode == Game.Mode.PLAYING or Game.mode == Game.Mode.LOADING
+	set_tool_shown(true)
+
+
+func take(hp: float, amount: float, from: Vector3) -> void:
+	health = hp
+	_shake = maxf(_shake, clampf(amount / 60.0, 0.15, 0.6))
+	Audio.play("hurt", -5.0, randf_range(0.95, 1.1), "Effects")
+	Audio.buzz(0.8, 0.16)
+	Events.player_hurt.emit(amount, from)
+
+
+func drop() -> void:
+	dead = true
+	health = 0.0
+	state = State.DOWN
+	collision_layer = 0
+	set_tool_shown(false)
+
+
+func landed(head: bool, kill: bool) -> void:
+	hit_marker.emit(head, kill)
+	Audio.play("gun_kill" if kill else "gun_hit", -4.0, 1.25 if head else 1.0, "Effects")
+
+
+## Falls and leaving the map are the only harm that does not come from a gun.
+func hurt(amount: float, _from: Vector3) -> void:
+	if dead or arena == null:
+		return
+	arena.claim(uid, gun, [[uid, minf(amount, Arsenal.ceiling(current())), false]])
+
+
+func fire() -> void:
+	pass
+
+
+func throw_decoy() -> void:
+	pass
+
+
+func _interaction(_delta: float) -> void:
+	pass
+
+
+func reload() -> void:
+	if reloading <= 0.0 and ammo[gun] < current().mag and not dead:
+		reloading = current().reload
+		_burst = 0
+		Audio.play("gun_reload", -5.0, 1.9 / float(current().reload) * 0.5 + 0.5, "Effects")
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	super(event)
+	if not controls_on or dead or bot:
+		return
+	if event is InputEventKey and event.pressed and not event.echo:
+		var n: int = event.physical_keycode - KEY_1
+		if n >= 0 and n < 9:
+			select(n)
+		elif event.physical_keycode == KEY_0:
+			select(9)
+	if event.is_action_pressed("next_gun"):
+		select(gun + 1)
+	elif event.is_action_pressed("prev_gun"):
+		select(gun - 1)
+
+
+func spread() -> float:
+	var g := current()
+	var s: float = g.aim_spread if aiming else g.spread
+	s += bloom * (0.55 if aiming else 1.0)
+	if not is_on_floor():
+		s += 2.5
+	elif not aiming:
+		s += clampf(Vector2(velocity.x, velocity.z).length() / SPRINT, 0.0, 1.0) * 1.3
+	return s * (0.75 if crouched else 1.0)
+
+
+func _physics_process(delta: float) -> void:
+	super(delta)
+	_next_shot -= delta
+	_draw_time -= delta
+	bloom = move_toward(bloom, 0.0, delta * 5.5)
+	if dead or arena == null or bot:
+		return
+	var g := current()
+	if reloading > 0.0:
+		reloading -= delta
+		if reloading <= 0.0:
+			ammo[gun] = g.mag
+	var down := controls_on and Input.is_action_pressed("fire")
+	if controls_on and (Input.is_action_just_pressed("reload") or Input.is_action_just_pressed("interact")):
+		reload()
+	if down and not _held:
+		_tap = 0.18
+	_tap -= delta
+	_held = down
+	# A click during the last moments of a cooldown still counts, so fast tapping never drops shots.
+	var want: bool = down if g.auto else _tap > 0.0
+	if (want or _burst > 0) and _next_shot <= 0.0 and _draw_time <= 0.0 and reloading <= 0.0:
+		if ammo[gun] <= 0:
+			_burst = 0
+			reload()
+		else:
+			_tap = 0.0
+			pull()
+
+
+## One trigger pull: rays from the eye, so what is under the crosshair is what gets hit.
+func pull() -> void:
+	var g := current()
+	ammo[gun] -= 1
+	_next_shot = 1.0 / g.rate
+	if g.has("burst"):
+		_burst = (g.burst if _burst == 0 else _burst) - 1
+		if _burst == 0 or ammo[gun] <= 0:
+			_burst = 0
+			_next_shot = g.gap
+	var from := cam.global_position
+	var dirs := Arsenal.scatter(cam.global_basis, spread(), g.get("pellets", 1), _rng)
+	var out := trace(self, arena, gun, from, dirs)
+	bloom = minf(bloom + g.bloom, 4.0)
+	_kick = clampf(0.35 + g.rise * 0.28, 0.0, 1.5) * (0.6 if aiming else 1.0)
+	_shake = maxf(_shake, clampf(g.rise * 0.05, 0.0, 0.2))
+	var up: float = deg_to_rad(g.rise) * (0.7 if crouched else 1.0) * (0.8 if aiming else 1.0)
+	pitch = clampf(pitch + up, -1.45, 1.45)
+	yaw = wrapf(yaw + up * randf_range(-0.35, 0.35), -PI, PI)
+	_climb = minf(_climb + up * 0.55, 0.2)
+	_muzzle.light_color = Color(0.4, 0.8, 1.0) if g.get("beam", false) else Color(1.0, 0.75, 0.42)
+	_muzzle.light_energy = 1.5 if g.get("beam", false) else 3.6
+	Audio.play(g.sound, -7.0 if not g.get("beam", false) else -14.0, randf_range(0.97, 1.03), "Effects")
+	Audio.buzz(clampf(0.2 + g.rise * 0.2, 0.0, 1.0), 0.06)
+	arena.fired(uid, gun, from, out[0], out[1])
+	if ammo[gun] <= 0:
+		reload()
+
+
+## Casts a trigger pull into the world. Returns [end points, claims], one claim per fighter hit.
+static func trace(who: CollisionObject3D, m: ArenaMatch, gun_i: int, from: Vector3, dirs: PackedVector3Array) -> Array:
+	var g := Arsenal.gun(gun_i)
+	var ends := PackedVector3Array()
+	var sum := {}
+	var space := who.get_world_3d().direct_space_state
+	for d in dirs:
+		if g.get("projectile", false):
+			ends.append(from + d * 50.0)
+			continue
+		var q := PhysicsRayQueryParameters3D.create(from, from + d * Arsenal.REACH, 1 | 2 | 4)
+		q.exclude = [who.get_rid()]
+		var hit: Dictionary = space.intersect_ray(q)
+		if hit.is_empty():
+			ends.append(from + d * Arsenal.REACH)
+			continue
+		ends.append(hit.position)
+		var c: Object = hit.collider
+		if (c is Fighter or c is ArenaPlayer) and m.enemies(who.uid, c.uid):
+			var head: bool = hit.position.y > c.global_position.y + (0.86 if c.crouched else 1.50)
+			var a := Arsenal.damage_at(g, from.distance_to(hit.position), head)
+			var was: Array = sum.get(c.uid, [c.uid, 0.0, false])
+			sum[c.uid] = [c.uid, was[1] + a, was[2] or head]
+	return [ends, sum.values()]
+
+
+func _process(delta: float) -> void:
+	super(delta)
+	# Recoil settles back most of the way once the trigger is released.
+	if _climb > 0.0 and _next_shot < 0.05:
+		var back := minf(_climb, delta * (0.10 + _climb * 6.0))
+		_climb -= back
+		pitch -= back
+	if reloading > 0.0:
+		var t: float = 1.0 - reloading / current().reload
+		var dip := sin(clampf(t, 0.0, 1.0) * PI)
+		_tool.rotation.x += dip * 0.55
+		_tool.rotation.z += dip * 0.35
+		_tool.position.y -= dip * delta * 2.2
+	_model.visible = not scoped()
+	_gloves.visible = not scoped()

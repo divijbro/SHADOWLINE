@@ -23,6 +23,8 @@ var _note: Label
 var _toast: Label
 var _toasts: Array = []
 var last_grade: Dictionary = {}
+var message := ""
+var _arena_hud: ArenaHud
 var _prepared := ConfigFile.new()
 
 
@@ -77,6 +79,9 @@ func boot(host: Node) -> void:
 	_hud = Hud.new()
 	_hud.visible = false
 	_ui.add_child(_hud)
+	_arena_hud = ArenaHud.new()
+	_arena_hud.visible = false
+	_ui.add_child(_arena_hud)
 	_touch = TouchControls.new()
 	_touch.visible = false
 	_ui.add_child(_touch)
@@ -174,6 +179,8 @@ func to_menu() -> void:
 	get_tree().paused = false
 	await fade(1.0)
 	_hud.visible = false
+	_arena_hud.visible = false
+	Net.leave()
 	_touch.visible = false
 	clear_screen()
 	var first := await _announce_first_draw(MENU_SCENE)
@@ -226,6 +233,34 @@ func start_survival() -> void:
 	await _launch(Campaign.SURVIVAL, {})
 
 
+func busy() -> bool:
+	return _busy
+
+
+func in_match() -> bool:
+	return is_instance_valid(level) and level.arena != null
+
+
+## Loads a map and starts a match. With bots alone, on a host, and on every connected player's device.
+func start_match(config: Dictionary) -> void:
+	if _busy:
+		return
+	var c := ArenaMatch.checked(config)
+	var map: Dictionary = ArenaMatch.MAPS[c.map]
+	await _launch({"id": c.map, "arena": c, "title": map.title, "place": map.place, "scene": "res://levels/%s.tscn" % c.map,
+		"brief": "%s, first to %d. All ten guns are yours from the start: change whenever you like." % [ArenaMatch.MODES[c.mode], c.goal]}, {})
+
+
+func match_over() -> void:
+	if mode not in [Mode.PLAYING, Mode.PAUSED, Mode.LOADING]:
+		return
+	mode = Mode.DEBRIEF
+	get_tree().paused = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	Audio.play("checkpoint", 0.0)
+	show_screen(MatchScreen.new())
+
+
 func surviving() -> bool:
 	return mission.get("survival", false)
 
@@ -239,6 +274,7 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	get_tree().paused = false
 	await fade(1.0)
 	_hud.visible = false
+	_arena_hud.visible = false
 	_touch.visible = false
 	mission = m
 	var ls := LoadingScreen.new()
@@ -250,17 +286,24 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	ls.progress = 1.0
 	# Leave the briefing up long enough to read, unless this is a retry or a tool run.
 	if checkpoint.is_empty() and not Settings.args.has("mission") and not Settings.args.has("tool"):
-		while Time.get_ticks_msec() - shown < 5000 and not ls.skipped:
+		while Time.get_ticks_msec() - shown < (1500 if m.has("arena") else 5000) and not ls.skipped:
 			await get_tree().process_frame
 	await fade(1.0, 0.35)
 	var first := await _announce_first_draw(mission.scene)
 	await _swap(s)
-	level.start(mission, checkpoint)
+	if m.has("arena"):
+		level.start_match(m.arena)
+	else:
+		level.start(mission, checkpoint)
 	level.player.cam.make_current()
 	clear_screen()
 	_hurt = 0.0
-	_hud.bind(level)
-	_hud.visible = true
+	if in_match():
+		_arena_hud.bind(level)
+		_arena_hud.visible = true
+	else:
+		_hud.bind(level)
+		_hud.visible = true
 	_touch.bind(level.player)
 	mode = Mode.PLAYING
 	_busy = false
@@ -269,7 +312,8 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	if mode != Mode.PLAYING:
 		return
 	level.player.grab_mouse()
-	_hud.title(mission.title, mission.place)
+	if not in_match():
+		_hud.title(mission.title, mission.place)
 	await fade(0.0, 0.9)
 
 
@@ -277,7 +321,9 @@ func pause() -> void:
 	if mode != Mode.PLAYING:
 		return
 	mode = Mode.PAUSED
-	get_tree().paused = true
+	# A shared match carries on for everyone else.
+	get_tree().paused = not Net.online
+	level.player.controls_on = false
 	_touch.release_all()
 	_touch.visible = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -324,6 +370,7 @@ func resume() -> void:
 	clear_screen()
 	get_tree().paused = false
 	mode = Mode.PLAYING
+	level.player.controls_on = not (in_match() and level.player.dead)
 	level.player.grab_mouse()
 
 
@@ -461,13 +508,14 @@ func _process(delta: float) -> void:
 	if _host == null:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
+	_arena_hud.modulate.a = 1.0 if mode == Mode.PLAYING else 0.0
 	_hud.modulate.a = 0.0 if mode in [Mode.PAUSED, Mode.PHOTO] or _screen is SurvivalScreen or _screen is DownScreen else 1.0
 	if _post:
 		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and Settings.active_name != "mobile_low"
 		var hidden := 0.0
 		var hurt := 0.0
 		if is_instance_valid(level) and is_instance_valid(level.player):
-			hidden = 1.0 - level.player.visibility()
+			hidden = 0.0 if in_match() else 1.0 - level.player.visibility()
 			hurt = clampf(1.0 - level.player.health / (level.player.max_health() * 0.55), 0.0, 1.0)
 		_hurt = lerpf(_hurt, hurt, clampf(delta * 4.0, 0.0, 1.0))
 		var m: ShaderMaterial = _post.material

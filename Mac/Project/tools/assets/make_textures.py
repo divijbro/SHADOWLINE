@@ -103,10 +103,10 @@ def concrete():
     f1, _, v = worley(n, 90, 4)
     pits = (1 - step(f1, 0.06, 0.2)) * (v > 0.72)
     boards = grid_line(n, 8, 2, 0) * 0.5
-    panel = np.maximum(grid_line(n, 2, 7, 0), grid_line(n, 2, 7, 1))
+    panel = np.maximum(grid_line(n, 2, 5, 0), grid_line(n, 2, 5, 1))
     _, edge, _ = worley(n, 5, 5)
     warp = spectral(n, 2.0, 6, 4)
-    crack = (1 - step(edge + (warp - 0.5) * 0.25, 0.0, 0.012)) * step(big, 0.52, 0.62)
+    crack = (1 - step(edge + (warp - 0.5) * 0.25, 0.0, 0.007)) * step(big, 0.70, 0.80)
     y, x = np.mgrid[0:n, 0:n] / n
     holes = np.zeros((n, n))
     for hy in (0.125, 0.375, 0.625, 0.875):
@@ -115,9 +115,9 @@ def concrete():
     streak = spectral(n, 1.8, 7, 2, None, (1.0, 14.0))
     board_tone = np.repeat(np.random.default_rng(8).random(8), n // 8)[:, None] * np.ones((1, n))
     h = 0.5 + (mid - 0.5) * 0.25 + (fine - 0.5) * 0.10 - pits * 0.12 - boards * 0.05 - panel * 0.35 - crack * 0.25 - holes * 0.5
-    tone = 0.40 + (big - 0.5) * 0.28 + (mid - 0.5) * 0.16 + (fine - 0.5) * 0.08 + (board_tone - 0.5) * 0.035
+    tone = 0.37 + (big - 0.5) * 0.20 + (mid - 0.5) * 0.11 + (fine - 0.5) * 0.07 + (board_tone - 0.5) * 0.05
     rgb = tone[..., None] * np.array([1.0, 0.985, 0.95])
-    rgb = mix(rgb, rgb * np.array([0.58, 0.54, 0.48]), step(streak, 0.53, 0.75) * 0.75)
+    rgb = mix(rgb, rgb * np.array([0.58, 0.54, 0.48]), step(streak, 0.56, 0.80) * 0.55)
     dark = np.clip(pits * 0.45 + panel * 0.55 + crack * 0.7 + holes * 0.8 + boards * 0.15, 0, 0.85)
     rgb = rgb * (1 - dark[..., None])
     save("concrete", rgb, h, 0.86 + (mid - 0.5) * 0.25 - step(streak, 0.55, 0.8) * 0.18, 0, 9)
@@ -152,12 +152,12 @@ def floor():
 def metal_painted():
     n = 1024
     big, mid, fine = spectral(n, 2.2, 21), spectral(n, 1.5, 22, 10), spectral(n, 0.4, 23, 80)
-    chips = step(big * 0.45 + mid * 0.55, 0.635, 0.66)
-    rim = np.clip(step(big * 0.45 + mid * 0.55, 0.605, 0.64) - chips, 0, 1)
+    chips = step(big * 0.45 + mid * 0.55, 0.675, 0.69)
+    rim = np.clip(step(big * 0.45 + mid * 0.55, 0.655, 0.68) - chips, 0, 1)
     streak = spectral(n, 1.6, 24, 3, None, (1.0, 16.0))
-    paint = 0.74 + (big - 0.5) * 0.24 + (fine - 0.5) * 0.05
+    paint = 0.78 + (big - 0.5) * 0.16 + (fine - 0.5) * 0.04
     rgb = paint[..., None] * np.ones(3)
-    rgb = mix(rgb, np.array([0.40, 0.24, 0.14]) * np.ones((n, n, 1)), np.clip(rim * 0.8 + step(streak, 0.60, 0.8) * 0.45, 0, 1))
+    rgb = mix(rgb, np.array([0.40, 0.24, 0.14]) * np.ones((n, n, 1)), np.clip(rim * 0.8 + step(streak, 0.64, 0.85) * 0.35, 0, 1))
     rgb = mix(rgb, np.array([0.30, 0.27, 0.25]) * (0.7 + mid * 0.6)[..., None], chips)
     h = 0.5 - chips * 0.22 + (fine - 0.5) * 0.08 + (mid - 0.5) * 0.06
     save("metal_painted", rgb, h, mix(0.44 + (big - 0.5) * 0.35, 0.58 + (fine - 0.5) * 0.3, chips) + rim * 0.2, chips * 0.85, 6)

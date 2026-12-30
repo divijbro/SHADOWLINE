@@ -198,7 +198,15 @@ func _reset_row() -> void:
 
 
 func _build_game() -> void:
-	_cycle("Difficulty", "game", "difficulty", [[0, "Story"], [1, "Standard"], [2, "Severe"]], "Changes how fast machines notice you and how hard they hit.")
+	var e := LineEdit.new()
+	e.text = Net.player_name()
+	e.max_length = 16
+	e.add_theme_font_size_override("font_size", 21)
+	e.text_changed.connect(func(t: String):
+		Settings.data.game.name = Net.clean_name(t)
+		Settings.save_file())
+	_row("Your name", e, "Shown to other people in a match.")
+	_cycle("Bots", "game", "skill", [[0, ArenaMatch.SKILLS[0]], [1, ArenaMatch.SKILLS[1]], [2, ArenaMatch.SKILLS[2]], [3, ArenaMatch.SKILLS[3]]], "How fast and how well bots shoot. Applies from the next match.")
 
 
 func _input(event: InputEvent) -> void:

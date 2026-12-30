@@ -3,8 +3,8 @@ config_version=5
 [application]
 
 config/name="SHADOWLINE"
-config/description="A first-person stealth-action campaign set on a failing mountain power line."
-config/version="1.0.1"
+config/description="A fast first-person arena shooter for Mac, iPad, Windows and Android, with bots and cross-platform matches."
+config/version="2.0.0"
 run/main_scene="res://core/boot.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://assets/icon.png"
@@ -28,6 +28,7 @@ SaveGame="*res://core/save_game.gd"
 Profile="*res://core/profile.gd"
 Audio="*res://core/audio_director.gd"
 Game="*res://core/game.gd"
+Net="*res://arena/net.gd"
 
 [debug]
 

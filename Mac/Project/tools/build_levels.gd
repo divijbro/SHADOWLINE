@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
-	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline"]:
+	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard"]:
 		if only.is_empty() or l in only:
 			call("_" + l)
 	get_tree().quit()
@@ -698,3 +698,195 @@ func _shadowline() -> void:
 	_trees(b, Rect2(-60, 20, 120, 74), 260, h, clear)
 	_rocks(b, Rect2(-50, -70, 100, 160), 420, h, func(x: float, z: float) -> bool: return absf(x - trail.call(z)) > (25.5 if z < 20.0 else 5.0) and not (z < -34.0 and absf(x) < 17.0))
 	b.finish(get_tree(), AABB(Vector3(-26, -16, -68), Vector3(52, 24, 152)))
+
+
+# ---------------------------------------------------------------------------- arena: Turbine Hall
+
+## A two-storey hall ringed by rooms and corridors. Every opening exists four times, mirrored both
+## ways, so neither team gets the better half.
+func _arena_hall() -> void:
+	var b := LevelBuilder.new("arena_hall")
+	var r := b.root
+	_interior(r)
+	r.beds = ["amb_interior", "amb_hum"]
+	r.track = "tension"
+	r.wetness = 0.45
+	r.ambient_energy = 0.75
+	r.fog_density = 0.007
+	r.fog_volumetric = 0.014
+	r.exposure = 1.6
+	var rows := [
+		"LLLCCCCCCRRR",
+		"LLLCCCCCCRRR",
+		"LLLHHHHHHRRR",
+		"SSHHHHHHHHTT",
+		"SSHHHHHHHHTT",
+		"SSHHHHHHHHTT",
+		"MMMHHHHHHNNN",
+		"MMMDDDDDDNNN",
+		"MMMDDDDDDNNN"]
+	var plain := {"walls": ["wall", "wall_plain", "wall_plain", "wall_panel"]}
+	var zones := {"H": {"tiers": 2, "floor": "floor_tile", "walls": ["wall", "wall_plain", "wall_plain"]}}
+	for z in "LRMNSTCD":
+		zones[z] = plain.duplicate()
+	var links := {}
+	for l in [[2, 0, "E", "open"], [2, 1, "E", "door"], [0, 2, "S", "door"], [1, 2, "S", "open"], [2, 2, "E", "door"], [4, 1, "S", "open"], [3, 1, "S", "window"], [1, 3, "E", "door"], [2, 2, "S", "window"]]:
+		for mx in [false, true]:
+			for mz in [false, true]:
+				var side: String = l[2]
+				if mx: side = {"E": "W", "W": "E"}.get(side, side)
+				if mz: side = {"N": "S", "S": "N"}.get(side, side)
+				links["%d,%d,%s" % [11 - l[0] if mx else l[0], 8 - l[1] if mz else l[1], side]] = l[3]
+	links["1,4,E"] = "open"
+	links["10,4,W"] = "open"
+	b.grid(Vector3.ZERO, rows, zones, links)
+	# The upper deck, a stair at each end, and cover on top of it.
+	for x in [18.0, 22.0, 26.0, 30.0]:
+		b.piece("floor_concrete", LevelBuilder.at(Vector3(x, 4.0, 18.0)), "box", false, "metal")
+		for z in [16.0, 20.0]:
+			b.piece("railing", LevelBuilder.at(Vector3(x, 4.0, z)), "box", false, "metal")
+	for x in [16.4, 24.0, 31.6]:
+		for z in [16.45, 19.55]:
+			b.piece("column", LevelBuilder.at(Vector3(x, -0.28, z)))
+	for s in [-1.0, 1.0]:
+		var yaw := -90.0 if s < 0 else 90.0
+		b.piece("stairs", LevelBuilder.at(Vector3(24 + s * 10.0, 2.0, 18), yaw), "ramp", false, "metal")
+		b.piece("stairs", LevelBuilder.at(Vector3(24 + s * 14.0, 0.0, 18), yaw), "ramp", false, "metal")
+		b.solid(LevelBuilder.at(Vector3(24 + s * 10.0, 1.0, 18)), Vector3(4, 2, 3.9), "metal")
+		for z in [16.4, 19.6]:
+			b.piece("wall_plain", LevelBuilder.at(Vector3(24 + s * 10.0, -2.02, 18 + signf(z - 18) * 2.0), 0.0 if z > 18 else 180.0), "", false)
+		b.piece("crate", LevelBuilder.at(Vector3(24 + s * 3.0, 4.0, 18.0 + s * 1.0), 8.0 * s))
+	# Two turbines fill the middle of the floor and break up the long views.
+	for s in [-1.0, 1.0]:
+		b.piece("turbine", LevelBuilder.at(Vector3(24, 0, 18 + s * 6.4), 90.0 * s), "", false, "metal")
+		var c := CollisionShape3D.new()
+		var cy := CylinderShape3D.new()
+		cy.radius = 3.1
+		cy.height = 5.0
+		c.shape = cy
+		c.position = Vector3(24, 2.5, 18 + s * 6.4)
+		b.body("metal").add_child(c)
+	for q in [[14.0, 10.2, 0.0], [15.4, 10.6, 20.0], [14.6, 14.2, -12.0], [9.4, 14.0, 5.0], [18.2, 14.6, 30.0], [5.0, 4.4, 15.0], [2.2, 9.4, 0.0], [17.0, 4.2, 8.0], [18.4, 4.0, -6.0], [2.4, 14.4, 10.0]]:
+		for m in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
+			b.piece("crate", LevelBuilder.at(Vector3(24 + (q[0] - 24) * m[0], 0, 18 + (q[1] - 18) * m[1]), q[2] * m[0] * m[1]))
+	for q in [[14.7, 10.4, 6.0]]:
+		for m in [[1, 1], [-1, -1]]:
+			b.piece("crate", LevelBuilder.at(Vector3(24 + (q[0] - 24) * m[0], 1.2, 18 + (q[1] - 18) * m[1]), q[2]))
+	for q in [["barrel", 11.0, 9.2, 0.0], ["barrel", 20.6, 1.0, 40.0], ["barrel", 1.0, 1.2, 10.0]]:
+		for m in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
+			b.piece(q[0], LevelBuilder.at(Vector3(24 + (q[1] - 24) * m[0], 0, 18 + (q[2] - 18) * m[1]), q[3]))
+	for s in [1.0, -1.0]:
+		var turn := func(x: float, z: float) -> Vector3: return Vector3(24 + (x - 24) * s, 0, 18 + (z - 18) * s)
+		var y := 0.0 if s > 0 else 180.0
+		b.piece("server_rack", LevelBuilder.at(turn.call(3.0, 0.75), y), "box", false, "metal")
+		b.piece("server_rack", LevelBuilder.at(turn.call(4.0, 0.75), y), "box", false, "metal")
+		b.piece("server_rack", LevelBuilder.at(turn.call(5.0, 0.75), y), "box", false, "metal")
+		b.piece("transformer", LevelBuilder.at(turn.call(24.0, 1.8), y), "box", false, "metal")
+		b.piece("console", LevelBuilder.at(turn.call(0.9, 18.0), y + 90.0), "box", false, "metal")
+		b.piece("locker", LevelBuilder.at(turn.call(0.7, 6.0), y + 90.0), "box", false, "metal")
+		b.piece("locker", LevelBuilder.at(turn.call(0.7, 7.5), y + 90.0), "box", false, "metal")
+	# Cold light on one side and warm on the other, so nobody loses their bearings.
+	var cold := Color(0.62, 0.84, 1.0)
+	var warm := Color(1.0, 0.68, 0.38)
+	for s in [-1.0, 1.0]:
+		var col := cold if s < 0 else warm
+		for z in [6.0, 30.0]:
+			b.tube(Vector3(24 + s * 18.0, 3.45, z), 0.0, {"color": col, "energy": 3.8})
+			b.tube(Vector3(24 + s * 7.0, 3.45, 4.0 if z < 18 else 32.0), 90.0, {"color": col.lerp(Color.WHITE, 0.35), "energy": 3.0})
+		b.tube(Vector3(24 + s * 20.0, 3.45, 18.0), 0.0, {"color": col, "energy": 3.4})
+		for z in [11.0, 25.0]:
+			b.tube(Vector3(24 + s * 8.0, 7.6, z), 90.0, {"color": col.lerp(Color.WHITE, 0.2), "energy": 6.5, "reach": 15.0})
+		b.tube(Vector3(24 + s * 4.0, 3.55, 18.0), 90.0, {"color": Color(1.0, 0.85, 0.6), "energy": 1.8, "reach": 8.0})
+	b.tube(Vector3(24, 7.6, 18.0), 90.0, {"energy": 5.0, "reach": 14.0})
+	for p in [[4, 3], [8, 9.5], [4, 18], [16, 2.4], [12.6, 18.0 - 6.5], [22, 5.6]]:
+		for m in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
+			var at := Vector3(24 + (p[0] - 24) * m[0], 0.05, 18 + (p[1] - 18) * m[1] + (0.0 if p[1] != 18 else m[1] * 1.6))
+			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x - 24, at.z - 18)), at))
+	r.spawn = r.spawns[0]
+	b.sign("gallery", Vector3(24, 6.2, 8.2), 0.0, 3.0)
+	b.sign("voltage", Vector3(24, 6.2, 27.8), 180.0, 3.0)
+	b.finish(get_tree(), AABB(Vector3(-1, -0.6, -1), Vector3(50, 9, 38)))
+
+
+# ------------------------------------------------------------------------------ arena: Switchyard
+
+func _arena_yard() -> void:
+	var b := LevelBuilder.new("arena_yard")
+	var r := b.root
+	r.sky = {"zenith": Color(0.05, 0.085, 0.17), "horizon": Color(0.34, 0.34, 0.40), "glow_color": Color(1.0, 0.52, 0.28), "glow_strength": 0.7, "cloud_lit": Color(0.44, 0.38, 0.41), "cloud_dark": Color(0.08, 0.095, 0.14), "cloud_cover": 0.5, "stars": 0.3}
+	_dusk(r)
+	r.sun_angles = Vector3(-14, 118, 0)
+	r.sun_energy = 1.7
+	r.ambient_energy = 0.95
+	r.beds = ["amb_wind"]
+	r.track = "tension"
+	r.snowfall = 0.6
+	var h := func(x: float, z: float) -> float:
+		var d := maxf(absf(x) - 33.0, absf(z) - 27.0)
+		var out := clampf((Vector2(x, z).length() - 60.0) / 120.0, 0.0, 1.0)
+		return _noise.get_noise_2d(x, z) * 0.35 + valley_end(d, 0.42) + _far(x, z) * out * out
+	var path := func(x: float, z: float) -> float:
+		var lane := minf(absf(x), minf(absf(z - 14.0), absf(z + 14.0)))
+		return clampf(1.0 - lane / 5.0, 0.0, 1.0) * pad(x, z, Rect2(-30, -24, 60, 48), 8.0)
+	b.terrain(Rect2(-64, -64, 128, 128), 2.0, h, path, true)
+	b.terrain(Rect2(-480, -480, 960, 960), 10.0, h, path, false, Rect2(-60, -60, 120, 120), 0.6)
+	var y := func(x: float, z: float) -> Vector3: return Vector3(x, h.call(x, z), z)
+	# Fence on the edge, with a taller unseen wall behind it.
+	for i in 17:
+		for s in [-1.0, 1.0]:
+			b.piece("fence", LevelBuilder.at(y.call(-32.0 + i * 4.0, s * 28.0) - Vector3.UP * 0.1), "", true)
+	for i in 14:
+		for s in [-1.0, 1.0]:
+			b.piece("fence", LevelBuilder.at(y.call(s * 34.0, -26.0 + i * 4.0) - Vector3.UP * 0.1, 90.0), "", true)
+	for s in [-1.0, 1.0]:
+		b.solid(LevelBuilder.at(Vector3(0, 8, s * 28.2)), Vector3(72, 24, 0.5), "metal")
+		b.solid(LevelBuilder.at(Vector3(s * 34.2, 8, 0)), Vector3(0.5, 24, 60), "metal")
+	for s in [1.0, -1.0]:
+		var yaw := 0.0 if s > 0 else 180.0
+		var put := func(model: String, x: float, z: float, turn := 0.0, lift := 0.0) -> void:
+			b.piece(model, LevelBuilder.at(y.call(x * s, z * s) + Vector3.UP * (lift - 0.08), turn + yaw), "box", true, "metal")
+		# A control building at each end: two rooms, with ways in on every side.
+		var o := Vector3(-28, 0.12, -10) if s > 0 else Vector3(16, 0.12, -10)
+		var links := {"0,2,S": "door", "1,2,S": "window", "2,1,E": "open", "1,0,N": "door", "0,0,N": "window", "2,0,E": "window", "1,1,W": "door", "1,2,W": "open", "0,4,S": "door", "1,4,S": "window"} if s > 0 else {}
+		var plan := ["AAA", "ABB", "ABB", "ABB", "AAA"]
+		links = {"2,0,E": "window", "2,2,E": "open", "2,3,E": "window", "2,4,E": "window", "0,0,N": "door", "1,0,N": "window", "0,4,S": "door", "1,4,S": "window", "1,1,W": "door", "1,3,W": "open", "0,2,W": "window"}
+		if s < 0:
+			var flip := {}
+			for k in links:
+				var a: PackedStringArray = k.split(",")
+				flip["%d,%d,%s" % [2 - int(a[0]), 4 - int(a[1]), {"N": "S", "S": "N", "E": "W", "W": "E"}[a[2]]]] = links[k]
+			links = flip
+			plan = ["AAA", "BBA", "BBA", "BBA", "AAA"]
+		b.grid(o, plan, {"A": {"roof_snow": true, "walls": ["wall", "wall_plain"]}, "B": {"roof_snow": true, "walls": ["wall_plain", "wall_panel"]}}, links)
+		for t in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
+			b.tube(Vector3(t[0] * s, 3.55, t[1] * s), 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
+		# Yard cover: transformers down the middle, crates in the lanes.
+		put.call("transformer", -6.0, -5.0, 90.0)
+		put.call("transformer", -6.0, 5.5, 90.0)
+		put.call("transformer", -3.0, 21.0, 0.0)
+		put.call("snowcat", 7.5, -16.5, 62.0)
+		for c in [[-10.5, -14.0, 8.0], [-9.1, -14.3, -14.0], [-2.0, -11.5, 20.0], [3.4, -21.5, 0.0], [-13.0, 21.0, 30.0], [-22.0, 18.5, 5.0], [-20.6, 18.9, -9.0], [-24.0, -19.0, 12.0], [12.0, -23.0, 40.0], [0.6, 1.6, 45.0], [14.0, -12.5, 5.0]]:
+			put.call("crate", c[0], c[1], c[2])
+		put.call("crate", -9.8, -14.1, 3.0, 1.2)
+		put.call("crate", -21.3, 18.7, 0.0, 1.2)
+		for c in [[-11.8, -13.2], [4.6, -20.6], [-25.2, -18.2], [-12.0, 13.4]]:
+			put.call("barrel", c[0], c[1])
+		put.call("insulator", -12.0, -3.0, 90.0)
+		put.call("insulator", -12.0, 3.0, 90.0)
+		b.flood(y.call(-30.0 * s, -23.0 * s), 45.0 if s > 0 else -135.0, {"energy": 22.0, "reach": 36.0})
+		b.flood(y.call(-13.0 * s, 25.5 * s), 170.0 if s > 0 else -10.0, {"energy": 20.0, "reach": 34.0, "color": Color(0.78, 0.88, 1.0)})
+		for p in [[-30, -20], [-26, -14], [-30, 14], [-26, 22], [-14, 24], [-26, 0], [-12, -22], [-20, -22], [-4, 24.6], [-30.5, 4]]:
+			var at: Vector3 = y.call(p[0] * s, p[1] * s) + Vector3.UP * 0.25
+			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z)), at))
+	r.spawn = r.spawns[0]
+	b.piece("pylon", LevelBuilder.at(y.call(0.0, -46.0) - Vector3.UP * 0.6, 4.0), "", true)
+	b.piece("pylon", LevelBuilder.at(y.call(2.0, 47.0) - Vector3.UP * 0.6, -4.0), "", true)
+	for row in [[15.2, 5.4], [18.6, 4.4], [22.0, 3.5]]:
+		for s in [-1, 1]:
+			var n := LevelBuilder.at(y.call(0.0, -46.0) - Vector3.UP * 0.6, 4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
+			var m := LevelBuilder.at(y.call(2.0, 47.0) - Vector3.UP * 0.6, -4.0) * Vector3(s * row[1], row[0] - 1.4, 0)
+			b.cable(n, m, 2.5)
+	var clear := func(x: float, z: float) -> bool: return absf(x) > 38.0 or absf(z) > 32.0
+	_trees(b, Rect2(-62, -62, 124, 124), 640, h, clear, false)
+	_rocks(b, Rect2(-54, -50, 108, 100), 180, h, func(x: float, z: float) -> bool: return absf(x) > 35.5 or absf(z) > 29.5)
+	b.finish(get_tree(), AABB(Vector3(-34, -3, -28), Vector3(68, 9, 56)))

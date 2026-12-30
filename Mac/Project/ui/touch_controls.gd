@@ -28,6 +28,14 @@ func _ready() -> void:
 func bind(p: Player) -> void:
 	release_all()
 	player = p
+	if p is ArenaPlayer:
+		# The same thumb positions, with jobs that make sense in a match.
+		_layout = _layout.duplicate(true)
+		for b in _layout.buttons:
+			var to: Array = {"interact": ["reload", "reload"], "decoy": ["next_gun", "next"], "torch": ["prev_gun", "prev"]}.get(b.action, [])
+			if to:
+				b.action = to[0]
+				b.icon = to[1]
 
 
 func release_all() -> void:
@@ -148,6 +156,14 @@ func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
 			for r in [0.6, 0.95]:
 				draw_arc(p, k * r, -PI / 3, PI / 3, 14, c, 2.0, true)
 				draw_arc(p, k * r, PI * 2 / 3, PI * 4 / 3, 14, c, 2.0, true)
+		"next", "prev":
+			var s := 1.0 if kind == "next" else -1.0
+			for o in [-0.45, 0.25]:
+				draw_polyline(PackedVector2Array([p + Vector2(o * s - 0.25 * s, -0.65) * k, p + Vector2(o * s + 0.35 * s, 0) * k, p + Vector2(o * s - 0.25 * s, 0.65) * k]), c, 3.0, true)
+		"reload":
+			draw_arc(p, k * 0.75, -PI * 0.35, PI * 1.35, 28, c, 3.0, true)
+			var tip := p + Vector2.from_angle(-PI * 0.35) * k * 0.75
+			draw_polyline(PackedVector2Array([tip + Vector2(-0.5, -0.15) * k, tip, tip + Vector2(-0.1, 0.5) * k]), c, 3.0, true)
 		"torch":
 			draw_circle(p, k * 0.34, c)
 			for i in 8:

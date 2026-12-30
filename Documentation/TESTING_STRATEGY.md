@@ -9,8 +9,10 @@ APP="$PWD/Mac/Build/output/app/SHADOWLINE.app/Contents/MacOS/SHADOWLINE" Mac/Tes
 ## What runs
 | Test | What it proves |
 |---|---|
-| `unit` | 246 checks: saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
+| `unit` | 512 checks: gun data and models, match rules, spawn points, refusal of impossible or malformed network messages, saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
 | `playthrough` (one per mission) | A bot walks each mission from start to end with the real controller, navigation and interaction ray, reloads from a checkpoint half way, and must finish. Mission 4 must reach the ending. |
+| `arena` (one per map) | A 90-second match between bots and an automated player. Bots must keep moving, takedowns must be counted, and nobody may leave the map |
+| `arena --host` and `--join` | Two copies of the game connect over the network and fight in one match |
 | `render_check` | Draws two views of every level and fails if one is blank, too dark or blown out. Runs on Forward+, Mobile, Compatibility with no sound device, and Compatibility through ANGLE, at different window shapes. |
 | `platforms.py check` | The game's copies of the platform profiles match the platform folders |
 | `Windows/Tests/check_build.sh` | Contents and architecture of both zips |
@@ -18,6 +20,9 @@ APP="$PWD/Mac/Build/output/app/SHADOWLINE.app/Contents/MacOS/SHADOWLINE" Mac/Tes
 | `iPad/Tests/check_project.sh` | The Xcode project compiles for iPad hardware, unsigned |
 
 The tests live inside the game, so they run in the shipped builds too. `Windows/Tests/run_on_windows.ps1` does that on Windows, and has not been run yet.
+
+## Results for 2.0.0
+Run on Linux in a cloud container with no graphics card, from the project and not from packaged builds, on 30 December 2026: all 512 unit checks, a bot match on each map, and one match between two connected copies on the same machine passed. **Nothing in 2.0.0 has been built or run for macOS, Windows, Android or iPad yet.**
 
 ## Results for 1.0.1
 | Platform | Built | Checked without running | Run |
