@@ -642,6 +642,30 @@ func test_team_calls() -> void:
 	equal(side[1]._unseen, 99.0, "a call does not carry across the map")
 
 
+func test_announcer() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 4, "goal": 20, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var a := Announcer.new()
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	equal(a.run(0.1, m), [], "nothing to say at the start")
+	m.roster[m.me].kills = 2
+	equal(a.run(0.1, m), [], "two points are not a lead yet")
+	m.roster[m.me].kills = 3
+	equal(a.run(0.1, m), ["Your team took the lead", true], "the first lead")
+	m.roster[foe].kills = 5
+	equal(a.run(0.1, m), [], "not again straight away")
+	equal(a.run(Announcer.REST, m), ["They took the lead", false], "losing it")
+	m.roster[foe].kills = 18
+	equal(a.run(0.1, m), ["They need 2 more to win", false], "close to the end")
+	equal(a.run(0.1, m), [], "said once")
+	m.time_left = 59.0
+	equal(a.run(0.1, m)[0], "One minute left", "the clock")
+	m.time_left = 9.0
+	equal(a.run(0.1, m)[0], "Ten seconds left", "the last seconds")
+	m.config.mode = "practice"
+	equal(Announcer.new().run(0.1, m), [], "practice stays quiet")
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):

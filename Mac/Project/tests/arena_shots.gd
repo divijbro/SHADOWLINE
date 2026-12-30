@@ -33,6 +33,9 @@ func _ready() -> void:
 		Net.chatted.emit("Ember", "two on the roof, pushing left", FighterBody.BLUE)
 		Net.say("on my way")
 		await _shot("touch")
+		Game.level.arena.roster[Game.level.arena.me].kills = 4
+		await _idle(0.6)
+		await _shot("news")
 		Input.action_press("scores")
 		await _shot("scores")
 		Input.action_release("scores")

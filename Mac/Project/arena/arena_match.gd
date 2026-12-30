@@ -250,6 +250,19 @@ func team_score(t: int) -> int:
 
 
 ## Fighters from best to worst.
+## This device's side first, then the best of the others.
+func scores() -> Array[int]:
+	if not roster.has(me):
+		return [0, 0]
+	if teams():
+		return [team_score(roster[me].team), team_score(1 - roster[me].team)]
+	var best := 0
+	for u in roster:
+		if u != me:
+			best = maxi(best, standing(u))
+	return [standing(me), best]
+
+
 func ranking() -> Array:
 	var ids := roster.keys()
 	ids.sort_custom(func(a, b):

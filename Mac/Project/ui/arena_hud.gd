@@ -25,6 +25,9 @@ var _dealt_to := 0
 var _coach := Coach.new()
 var _goal := ""
 var _goal_left := 0.0
+var _announcer := Announcer.new()
+var _news := []
+var _news_left := 0.0
 var _streak := ""
 var _streak_left := 0.0
 var _struck := {}  # uid -> seconds their health stays visible
@@ -63,6 +66,8 @@ func bind(l: Level) -> void:
 	_radar.bind(l)
 	_coach.reset()
 	_streak_left = 0.0
+	_announcer = Announcer.new()
+	_news_left = 0.0
 	_goal_left = 0.0
 	_feed.clear()
 	_hits.clear()
@@ -115,6 +120,15 @@ func _process(delta: float) -> void:
 		_last_gun = p.gun
 		_guns_left = 2.2
 	_guns_left -= delta
+	_news_left -= delta
+	# One at a time: what happens meanwhile is said when this one has gone.
+	var news := _announcer.run(delta, level.arena) if _news_left <= 0.0 else []
+	if news:
+		_news = news
+		_news_left = 3.0
+		Audio.play("notice", -9.0, 1.0 if news[1] else 0.8)
+		if "win" in news[0] or "last gun" in news[0] or "minute" in news[0]:
+			Audio.music("finale")
 	_down_for = _down_for + delta if p.dead else 0.0
 	_coach.run(delta, p, level.arena)
 	# The gap matches the real spread, so the crosshair tells the truth.
@@ -184,6 +198,8 @@ func _draw() -> void:
 	if _goal_left > 0.0:
 		var show_ := clampf(minf(_goal_left * 2.0, (3.5 - _goal_left) * 5.0), 0.0, 1.0)
 		_banner(c.x, "Goal reached", _goal, UiKit.AMBER, show_)
+	elif _news_left > 0.0:
+		_banner(c.x, "Match", _news[0], UiKit.AMBER if _news[1] else UiKit.DANGER, clampf(minf(_news_left * 2.0, (3.0 - _news_left) * 5.0), 0.0, 1.0))
 	elif _coach.alpha > 0.0:
 		_banner(c.x, "Tip", _coach.text, UiKit.INK, _coach.alpha)
 	if _streak_left > 0.0:
@@ -357,17 +373,8 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 	put(self, Vector2(x, y + 24), "%d:%02d" % [t / 60, t % 60], 26, UiKit.INK if t > 30 else UiKit.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if not a.roster.has(a.me):
 		return
-	var mine: int
-	var theirs: int
-	if a.teams():
-		mine = a.team_score(a.roster[a.me].team)
-		theirs = a.team_score(1 - a.roster[a.me].team)
-	else:
-		mine = a.standing(a.me)
-		for u in a.roster:
-			if u != a.me:
-				theirs = maxi(theirs, a.standing(u))
-	for s in [[-1.0, mine, FighterBody.BLUE], [1.0, theirs, FighterBody.RED]]:
+	var both := a.scores()
+	for s in [[-1.0, both[0], FighterBody.BLUE], [1.0, both[1], FighterBody.RED]]:
 		var w := 150.0
 		var left := x + 60.0 if s[0] > 0 else x - 60.0 - w
 		put(self, Vector2(x + s[0] * 92.0, y + 28), str(s[1]), 34, s[2], HORIZONTAL_ALIGNMENT_CENTER, 90, 0.4)

@@ -40,6 +40,7 @@ The game exists once, in [`Mac/Project`](../Mac/Project). Each platform folder h
 | `arena_match.gd` | Who is playing, spawning, damage, score and clock |
 | `arena_player.gd` | The local player: guns on top of the shared movement |
 | `fighter.gd` | Bots on the host, and everyone else's figure everywhere |
+| `announcer.gd` | Calls out lead changes, match point and the last minute, from each player's side |
 | `net.gd` | Hosting, joining and every network message |
 | `gun_model.gd`, `shapes.gd` | Guns built from parts in code |
 | `wardrobe.gd` | Uniforms, gun finishes, their prices in coins, and what earns coins |
