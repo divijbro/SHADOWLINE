@@ -9,7 +9,7 @@ var _fails: Array[String] = []
 func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
-	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
 		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}
@@ -93,7 +93,7 @@ func _ready() -> void:
 	print("SKY %d %.3f %.3f %.3f %.3f" % [sky.plan.seed, m.elapsed(), sky.clock, Climate.at(sky.plan, m.elapsed()).hour, sky.state.cover])
 	_check(sky.plan.seed == 4242 and sky.plan.time == "sunset", "the host's sky plan is in use")
 	_check(absf(sky.clock - m.elapsed()) < 0.35, "the sky keeps the match clock (%.2f s apart)" % (sky.clock - m.elapsed()))
-	_check(m.earned >= m.roster[m.me].kills * Wardrobe.PAY.kill, "every takedown paid coins")
+	_check(m.earned >= m.roster[m.me].kills * (4 if m.hold else Wardrobe.PAY.kill), "every takedown paid coins")
 	var kills := 0
 	var deaths := 0
 	for r in m.roster.values():
@@ -104,7 +104,7 @@ func _ready() -> void:
 	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
-		if m.roster[uid].bot and still.has(uid) and not a.has("host"):
+		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):
 			_check(walked.get(uid, 0.0) > seconds * 0.7, "%s moved around" % m.roster[uid].name)
 	# Someone who leaves, or a bot whose place is taken, takes their deaths with them. So totals match only when nobody joins.
 	_check(m.roster.size() == c.fighters or a.has("join"), "every place filled")
@@ -124,6 +124,9 @@ func _ready() -> void:
 	if c.mode == "zones" and not a.has("join"):
 		print("ZONES owners %s, points %s" % [m.owners, m.points])
 		_check(m.points[0] + m.points[1] > 0, "bots took zones and scored")
+	if m.hold:
+		print("HOLD wave %d, held %d, left %d" % [m.hold.number, m.hold.held, m.hold.left])
+		_check(m.hold.number > 0, "waves came")
 	if c.mode == "guns" and not a.has("join"):
 		_check(m.standing(m.ranking()[0]) > 1, "fighters moved through the guns")
 	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))

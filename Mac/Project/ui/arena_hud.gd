@@ -159,7 +159,7 @@ static func draw_scores(on: CanvasItem, a: ArenaMatch, at: Vector2, width: float
 	put(on, at + Vector2(width - 110, 20), "Kills", 16, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	put(on, at + Vector2(width - 14, 20), "Deaths", 16, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	var y := at.y + 30.0
-	for uid in a.ranking():
+	for uid in a.listed():
 		var r: Dictionary = a.roster[uid]
 		var tone := a.color_of(uid)
 		on.draw_rect(Rect2(at.x, y, width, 31), Color(tone, 0.24 if uid == a.me else 0.10))
@@ -248,10 +248,12 @@ func _draw() -> void:
 			how = "%s, %s%s%s.  They had %d health left" % [a.roster[a.fallen.by].name, Arsenal.gun(a.fallen.gun).name, ", headshot" if a.fallen.head else "", ", %d m" % roundi(a.fallen.far) if a.fallen.far >= 0.0 else "", ceili(a.fallen.left)]
 			if a.fallen.left <= 0.0:
 				how = how.get_slice(".  ", 0)
+		if a.hold:
+			how += ".  Back in %d" % maxi(ceili(Waves.BACK - _down_for), 1)
 		put(self, Vector2(c.x, size.y * 0.30 + 36), how, 20, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 900)
 	# The table waits a moment, so it does not cover the view of whoever got you.
 	if _down_for > 1.5 or Input.is_action_pressed("scores"):
-		var h := 34.0 * (a.roster.size() + 1)
+		var h := 34.0 * (a.listed().size() + 1)
 		var at := Vector2(c.x - 310, size.y * 0.37)
 		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 44 + 28 * a.goals.size())), Color(0.012, 0.016, 0.022, 0.72))
 		draw_scores(self, a, at, 620.0)
@@ -280,6 +282,7 @@ static func goal_line(c: Dictionary) -> String:
 	match c.mode:
 		"practice": return "Practice range. Nobody shoots back"
 		"guns": return "Gun game. First through all ten guns wins"
+		"waves": return "Hold out together for %d waves" % c.goal
 		"zones": return "Zones. Hold them, first to %d points" % c.goal
 	return "%s. First to %d takedowns" % [ArenaMatch.MODES[c.mode], c.goal]
 
@@ -397,6 +400,12 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 		put(self, Vector2(x, y + 24), "Practice range", 24, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
 		put(self, Vector2(x, y + 48), "%d down     %d%% on target" % [a.mine.kills, roundi(100.0 * a.mine.hits / maxi(a.mine.shots, 1))], 18, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 400)
 		return
+	if a.hold:
+		var w := a.hold
+		draw_rect(Rect2(x - 95, y, 190, 60), Color(0.012, 0.016, 0.022, 0.5))
+		put(self, Vector2(x, y + 24), "Wave %d of %d" % [maxi(w.number, 1), a.config.goal], 24, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
+		put(self, Vector2(x, y + 50), ("Next wave in %d" if w.number else "First wave in %d") % ceili(w.rest) if w.rest > 0.0 else "%d left" % w.left, 20, UiKit.AMBER if w.rest > 0.0 else FighterBody.RED.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER, 300, 0.3)
+		return
 	var t := maxi(ceili(a.time_left), 0)
 	put(self, Vector2(x, y + 24), "%d:%02d" % [t / 60, t % 60], 26, UiKit.INK if t > 30 else UiKit.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if not a.roster.has(a.me):
@@ -485,4 +494,4 @@ func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 		if _struck.has(uid):
 			var seen := clampf(_struck[uid] * 2.0, 0.0, 1.0)
 			draw_rect(Rect2(q + Vector2(-33, 7), Vector2(66, 7)), Color(0, 0, 0, 0.65 * seen))
-			draw_rect(Rect2(q + Vector2(-32, 8), Vector2(64.0 * clampf(u.health / Arsenal.HEALTH, 0.0, 1.0), 5)), Color(a.color_of(uid), seen))
+			draw_rect(Rect2(q + Vector2(-32, 8), Vector2(64.0 * clampf(u.health / a.full_health(uid), 0.0, 1.0), 5)), Color(a.color_of(uid), seen))

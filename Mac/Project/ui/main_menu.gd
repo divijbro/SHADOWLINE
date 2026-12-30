@@ -86,7 +86,7 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones", "waves"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "waves": [4, 8, 12, 16], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 
@@ -96,6 +96,7 @@ static func choice_text(key: String, v: Variant) -> String:
 		"mode": return "Mode:  %s" % ArenaMatch.MODES[v]
 		"arms": return "Guns:  %s" % ArenaMatch.ARMS[v][0]
 		"fighters": return "Fighters:  %d" % v
+		"waves": return "Waves:  %d" % v
 		"goal": return "First to:  %d" % v
 		"time": return "Starts at:  %s" % Climate.TIME_NAMES[v]
 		"day": return "Passing of time:  %s" % Climate.DAYS[v]
@@ -104,25 +105,34 @@ static func choice_text(key: String, v: Variant) -> String:
 	return "Bots:  %s" % ArenaMatch.SKILLS[v]
 
 
+## The choices that mean something in a mode.
+static func choices_for(mode: String) -> Dictionary:
+	var out := CHOICES.duplicate()
+	for key in ["fighters", "goal", "minutes"] if mode == "waves" else ["waves"]:
+		out.erase(key)
+	return out
+
+
 ## Match settings. Pressing a line steps it to its next value, which works the same by mouse, pad and touch.
 func _setup(hosting: bool) -> void:
 	_badge.hide()
 	var g: Dictionary = Settings.data.game
 	var items := [["Start hosting" if hosting else "Start match", _start.bind(hosting)]]
-	for key in CHOICES:
+	var choices := choices_for(g.mode)
+	for key in choices:
 		items.append([choice_text(key, g[key]), func(): pass])
 	items.append(["Sky:  %s, %s" % [Climate.TIME_NAMES[g.time].to_lower(), Climate.WEATHER_NAMES[g.weather].to_lower()], _sky.bind(hosting)])
 	items.append(["Back", _root])
 	_fill(items)
-	_steps(CHOICES, 1)
+	_steps(choices, 1, hosting)
 	if hosting:
 		var a := Net.address()
 		_say("Empty places are filled by bots. Friends on your network can join from any device%s." % (", or by typing " + a if a else ""))
 	else:
-		_say("You against bots. All ten guns are unlocked.")
+		_say(ArenaMatch.HINTS.waves if g.mode == "waves" else "You against bots. All ten guns are unlocked.")
 
 
-func _steps(choices: Dictionary, first: int) -> void:
+func _steps(choices: Dictionary, first: int, hosting := false) -> void:
 	var rows := _col.get_children().filter(func(c): return not c.is_queued_for_deletion())
 	for i in choices.size():
 		var key: String = choices.keys()[i]
@@ -132,6 +142,10 @@ func _steps(choices: Dictionary, first: int) -> void:
 			Settings.put("game", key, list[(list.find(Settings.data.game[key]) + 1) % list.size()])
 			b.text = choice_text(key, Settings.data.game[key])
 			if key == "mode":
+				var now := choices_for(Settings.data.game.mode)
+				if now.keys() != choices.keys():
+					_setup(hosting)
+					_col.get_children().filter(func(c): return not c.is_queued_for_deletion())[now.keys().find("mode") + first].grab_focus.call_deferred()
 				_say(ArenaMatch.HINTS[Settings.data.game.mode]))
 
 

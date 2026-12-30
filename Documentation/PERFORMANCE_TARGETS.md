@@ -49,6 +49,8 @@ From 80dbc0d on, it waits longer before trying a size that was too much. The sam
 
 The furnished rooms in the same version cost no measurable speed. Averages on Medium and High: Switchyard 113 and 71, Stillwater 114 and 65, Old Town 151 and 93, Turbine Hall 159 and 87. The Medium figure for Turbine Hall is too high, because one view was probably not showing the same picture.
 
+Matches used to start below full resolution, at 0.92, because the slow frames of loading counted. From 1eeeb74 on they do not. Measured on 902d5c1 on Stillwater, High, held at 60: 1.00 in each of the first 60 seconds, 60.0 on average, slowest second 59. Frames arrived unevenly, 95% within 22.4 ms, with the engine's own limit and no vertical sync. With a window and vertical sync this has not been measured.
+
 The wooden crates cost nothing measurable either. Averages from 80dbc0d to 6f5e773 on Medium and High: Old Town 151 to 147 and 93 to 93, Switchyard 113 to 112 and 71 to 70, Stillwater 114 to 116 and 65 to 65, Turbine Hall 159 to 158 and 87 to 87. No change is larger than 3%. Turbine Hall got its own wooden crates later, and those have not been measured. High used about 1 GB of graphics memory on the outdoor maps, Medium about 600 MB.
 
 **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**

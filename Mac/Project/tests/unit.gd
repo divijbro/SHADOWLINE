@@ -1455,6 +1455,74 @@ func test_strike_claims() -> void:
 	equal(m.health[foe], Arsenal.HEALTH - 130.0, "accepts an honest one, and not two in a row")
 
 
+func test_hold_out() -> void:
+	var c := ArenaMatch.checked({"mode": "waves", "waves": 2, "goal": 60})
+	equal([c.goal, c.fighters], [2, Net.MAX_PLAYERS], "Hold out counts waves")
+	equal(ArenaMatch.checked(c), c, "settings stay the same on a guest")
+	check(Waves.health(1) < 130.0 and Waves.health(20) <= Arsenal.HEALTH, "attackers start weak and never pass people")
+	check(Waves.size(5) > Waves.size(1) and Waves.size(1, 4) > Waves.size(1), "waves grow, and with more people")
+	check(not MainMenu.choices_for("waves").has("goal") and not MainMenu.choices_for("teams").has("waves"), "the menu asks what matters")
+	await Game.start_match({"map": "arena_yard", "mode": "waves", "waves": 2, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	for u in m.units.values():
+		u.stand_by()
+	var squad := m.roster.keys().filter(func(u): return m.roster[u].team == 0)
+	equal(squad.size(), Waves.SQUAD, "bots fill the squad")
+	check(m.roster[m.me].team == 0 and m.hold.up(1) == 0, "nobody attacks at first")
+	equal(m.listed().size(), Waves.SQUAD, "tables list the squad alone")
+	var run := func(s: float):
+		var now := Game.level.arena
+		for i in int(s * 10.0):
+			if not now.over:
+				now.hold.run(0.1)
+				for u in now.units.values():
+					u.stand_by()
+				for u in now._safe:
+					now._safe[u] = 0.0
+	run.call(Waves.REST + 4.0)
+	equal(m.hold.number, 1, "the first wave comes")
+	equal(m.hold.up(1), Waves.at_once(1), "a few at a time")
+	var foe: int = m.hold.attackers().filter(func(u): return m.health.has(u))[0]
+	equal(m.health[foe], Waves.health(1), "with less health")
+	equal(m.units[foe].health, m.health[foe], "and their bar agrees")
+	var friend: int = squad.filter(func(u): return u != m.me)[0]
+	m.strike(foe, friend, 999.0, 2, false, Vector3.ZERO)
+	check(m._due.get(friend, 0.0) == Waves.BACK, "the squad comes back later than usual")
+	var before := m.earned
+	for i in 40:
+		for u in m.hold.attackers():
+			if m.health.has(u):
+				m.strike(m.me, u, 999.0, 2, false, Vector3.ZERO)
+		run.call(0.7)
+		if m.hold.held:
+			break
+	equal(m.hold.held, 1, "the wave is held once all are down")
+	equal(m.roster[m.me].kills, Waves.size(1), "exactly that many came")
+	check(m.earned >= before + Waves.PAY, "it pays")
+	check(m.health.has(friend) and not m.units[friend].dead, "everyone stands again")
+	run.call(Waves.REST + 1.0)
+	equal(m.hold.number, 2, "then the next one")
+	m.hold._coming = 0
+	for u in m.hold.attackers():
+		if m.health.has(u):
+			m.strike(m.me, u, 999.0, 2, false, Vector3.ZERO)
+	run.call(0.2)
+	check(m.over and m.did_win(), "holding every wave wins")
+	await Game.start_match({"map": "arena_yard", "mode": "waves", "waves": 2, "skill": 0})
+	m = Game.level.arena
+	m.set_physics_process(false)
+	squad = m.roster.keys().filter(func(u): return m.roster[u].team == 0)
+	run.call(Waves.REST + 1.0)
+	foe = m.hold.attackers().filter(func(u): return m.health.has(u))[0]
+	for u in squad:
+		m.strike(foe, u, 999.0, 2, false, Vector3.ZERO)
+	run.call(0.2)
+	check(m.over and not m.did_win(), "it is lost when the whole squad is down at once")
+	Game.to_menu()
+	await Game.get_tree().process_frame
+
+
 func test_zones() -> void:
 	for map in ArenaMatch.MAPS:
 		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()

@@ -5,12 +5,13 @@ extends Node
 
 signal feed(killer: String, victim: String, gun: int, head: bool, colors: Array)
 
-const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "practice": "Practice range"}
+const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "waves": "Hold out", "practice": "Practice range"}
 const HINTS := {
 	"teams": "Two teams. Every takedown is a point.",
 	"solo": "Everyone for themselves. Every takedown is a point.",
 	"guns": "Everyone starts with the same gun. Each takedown hands you the next, and finishing all ten wins.",
 	"zones": "Two teams, three zones. Stand in one to take it. Every zone you hold scores a point each five seconds.",
+	"waves": "You, your friends and bots on one side, against waves of attackers that grow. If the whole squad is down at once, it is over.",
 	"practice": "Bots walk about or stand still and never shoot back. Each hit shows its damage and distance. No coins are earned.",
 }
 ## The order guns come in during a gun game: forgiving ones first, demanding ones last.
@@ -31,7 +32,7 @@ const MAPS := {
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
-const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
+const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "waves": 8, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
 const RESPAWN := 3.0
 const SEND := 0.05
 const FIELDS := 8
@@ -59,6 +60,7 @@ var grip: Array = []  # per zone: -1 is fully team 0, 1 is fully team 1
 var points: Array = [0, 0]
 var _held_for: Array = [0.0, 0.0]
 var _tell := 0.0
+var hold: Waves  # only in Hold out
 var _rings: Array[ZoneRing] = []
 var supplies: Array[Supply] = []
 var _supply_due: Array[float] = []  # host only: seconds until each comes back
@@ -95,6 +97,11 @@ static func checked(c: Dictionary) -> Dictionary:
 	if out.mode == "guns":
 		out.goal = LADDER.size()
 		out.arms = "all"
+	out.waves = clampi(int(c.get("waves", 8)), 1, 20)
+	if out.mode == "waves":
+		out.goal = out.waves
+		out.fighters = Net.MAX_PLAYERS
+		out.minutes = 30
 	if out.mode == "practice":
 		out.minutes = 30
 	out.merge(Climate.plan(c), true)
@@ -103,7 +110,7 @@ static func checked(c: Dictionary) -> Dictionary:
 
 ## What the loading screen says about a match.
 static func brief(c: Dictionary) -> String:
-	if c.mode in ["guns", "practice"]:
+	if c.mode in ["guns", "practice", "waves"]:
 		return HINTS[c.mode]
 	if c.arms != "all":
 		return "%s, first to %d. %s." % [MODES[c.mode], c.goal, ARMS[c.arms][0]]
@@ -123,6 +130,8 @@ func begin(level: Level, c: Dictionary) -> void:
 	fx.felt.connect(func(k: float):
 		if is_instance_valid(level.player):
 			level.player.shake(k))
+	if config.mode == "waves":
+		hold = Waves.new(self)
 	if config.mode == "zones":
 		zones = zone_places(level.spawns)
 		for i in zones.size():
@@ -154,7 +163,8 @@ func begin(level: Level, c: Dictionary) -> void:
 		Net.waiting.clear()
 		_sync_units()
 		for uid in roster:
-			_spawn(uid)
+			if not attacker(uid):
+				_spawn(uid)
 	else:
 		level.player.stand_by()
 		Net.ready_up.rpc_id(1, Net.player_name(), Profile.look())
@@ -166,12 +176,26 @@ func elapsed() -> float:
 
 
 func teams() -> bool:
-	return config.mode in ["teams", "zones", "practice"]
+	return config.mode in ["teams", "zones", "practice", "waves"]
 
 
 ## A place to try the guns: people on one side, bots that never shoot on the other, nothing to win.
 func practice() -> bool:
 	return config.mode == "practice"
+
+
+## In Hold out, the bots that come in waves.
+func attacker(uid: int) -> bool:
+	return hold != null and roster.has(uid) and roster[uid].team == 1
+
+
+func full_health(uid: int) -> float:
+	return Waves.health(hold.number) if attacker(uid) else Arsenal.HEALTH
+
+
+## The fighters a table should list, best first.
+func listed() -> Array:
+	return ranking().filter(func(u): return not attacker(u))
 
 
 func humans() -> int:
@@ -245,6 +269,8 @@ func color_of_team(t: int) -> Color:
 func team_score(t: int) -> int:
 	if config.mode == "zones":
 		return points[t]
+	if hold:
+		return hold.held if t == 0 else hold.left
 	var n := 0
 	for r in roster.values():
 		if r.team == t:
@@ -285,7 +311,7 @@ func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	var count := [0, 0]
 	for r in roster.values():
 		count[r.team] += 1
-	roster[uid] = {"name": who, "team": int(bot) if practice() else 0 if count[0] <= count[1] else 1, "kills": 0, "step": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
+	roster[uid] = {"name": who, "team": int(bot and count[0] >= Waves.SQUAD) if hold else int(bot) if practice() else 0 if count[0] <= count[1] else 1, "kills": 0, "step": 0, "deaths": 0, "streak": 0, "bot": bot, "peer": peer, "look": Wardrobe.checked(look)}
 	return uid
 
 
@@ -307,12 +333,16 @@ func admit(peer: int, who: String, look := [0, 0]) -> void:
 		var count := [0, 0]
 		for r in roster.values():
 			count[r.team] += 0 if r.bot else 1
-		var thin := 0 if count[0] < count[1] else 1
+		var thin := 0 if hold or count[0] < count[1] else 1
 		bots.sort_custom(func(a, b): return int(roster[a].team == thin) > int(roster[b].team == thin))
-		_drop(bots[0])
+		# In Hold out some places always stay with the attackers, so the match grows instead.
+		if not hold or not attacker(bots[0]) or hold.attackers().size() > Waves.LEAST:
+			_drop(bots[0])
 	var uid := _enlist(who, peer, false, look)
 	_share()
 	Net.event.rpc_id(peer, "welcome", {"uid": uid, "config": config, "time": time_left})
+	if hold:
+		Net.event.rpc_id(peer, "wave", hold.state())
 	for u in units:
 		if u != uid and not units[u].dead:
 			Net.event.rpc_id(peer, "spawn", {"uid": u, "at": units[u].global_position, "yaw": units[u].yaw, "gun": units[u].gun})
@@ -328,7 +358,7 @@ func dismiss(peer: int) -> void:
 		_add_bot()
 	_share()
 	for u in roster:
-		if not health.has(u) and not _due.has(u):
+		if not health.has(u) and not _due.has(u) and not attacker(u):
 			_spawn(u)
 
 
@@ -370,7 +400,9 @@ func _sync_units() -> void:
 
 func _spawn(uid: int) -> void:
 	var at: Transform3D = _pick_spawn(uid)
-	health[uid] = Arsenal.HEALTH
+	health[uid] = full_health(uid)
+	if attacker(uid):
+		units[uid].skill = Waves.skill(config.skill, hold.number)
 	_hurt_by.erase(uid)
 	_calm[uid] = 0.0
 	_safe[uid] = 1.5
@@ -421,6 +453,9 @@ func _pick_spawn(uid: int) -> Transform3D:
 			else:
 				friends = minf(friends, d)
 		var score := near - friends * 0.25 + randf() * 5.0
+		if hold:
+			# The squad stays together. Attackers come from several sides.
+			score = minf(near, 30.0) + randf() * 30.0 if attacker(uid) else near - friends
 		# Nobody starts inside a zone, which would hand it over for free.
 		if zones.any(func(z): return z.distance_to(p) < ZONE_REACH + 1.0):
 			score -= 200.0
@@ -446,7 +481,8 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 	if health[to_uid] > 0.0:
 		return
 	health.erase(to_uid)
-	_due[to_uid] = RESPAWN
+	if not attacker(to_uid):
+		_due[to_uid] = Waves.BACK if hold else RESPAWN
 	roster[to_uid].deaths += 1
 	roster[to_uid].streak = 0
 	if from_uid != to_uid and roster.has(from_uid):
@@ -475,6 +511,10 @@ func _count(uid: int) -> Dictionary:
 
 
 func _check_end() -> void:
+	if hold:
+		if hold.held >= config.goal or hold.up(0) == 0 or time_left <= 0.0:
+			Net.event.rpc("over", {"roster": roster, "winner": "team0" if hold.held >= config.goal else "team1", "awards": Awards.give(_tally, listed())})
+		return
 	var top := maxi(team_score(0), team_score(1)) if teams() else 0
 	if not teams():
 		for uid in roster:
@@ -600,6 +640,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 							_earn(got[2])
 							Events.goal.emit("%s with the %s" % [got[1], Arsenal.GUNS[d.gun].name], got[2])
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
+				if hold:
+					pay = ceili(pay * 0.4)  # there are many of them, and they are weaker
 				_earn(pay)
 				_goals()
 				Events.notice.emit("%s %s" % ["Headshot on" if d.head else "You took down", roster[d.uid].name] + ("" if practice() else "     +%d coins" % pay))
@@ -612,6 +654,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 				fallen = {"by": d.by, "gun": d.gun, "head": d.head, "left": float(d.get("left", 0.0)), "far": by.global_position.distance_to(units[me].global_position) if by and units.has(me) else -1.0}
 		"zones":
 			_follow_zones(d)
+		"wave":
+			if hold:
+				hold.follow(d)
 		"fuel":
 			if d.i >= 0 and d.i < fuel.size():
 				fuel[d.i].stand(d.up)
@@ -706,8 +751,8 @@ func _run_supplies(delta: float) -> void:
 				Net.event.rpc("supply", {"i": i, "uid": 0})
 			continue
 		for uid in health:
-			if units.has(uid) and health[uid] < Arsenal.HEALTH * 0.96 and supplies[i].near(units[uid]):
-				health[uid] = minf(health[uid] + Supply.HEAL, Arsenal.HEALTH)
+			if units.has(uid) and health[uid] < full_health(uid) * 0.96 and supplies[i].near(units[uid]):
+				health[uid] = minf(health[uid] + Supply.HEAL, full_health(uid))
 				units[uid].health = health[uid]
 				_supply_due[i] = Supply.AGAIN
 				Net.event.rpc("supply", {"i": i, "uid": uid})
@@ -906,6 +951,10 @@ func _physics_process(delta: float) -> void:
 		if time_left <= 0.0:
 			_check_end()
 			return
+		if hold:
+			hold.run(delta)
+			if over:
+				return
 		_run_supplies(delta)
 		_run_fuel(delta)
 		if zones:
@@ -919,11 +968,13 @@ func _physics_process(delta: float) -> void:
 		for uid in health:
 			_safe[uid] = maxf(_safe.get(uid, 0.0) - delta, 0.0)
 			_calm[uid] = _calm.get(uid, 0.0) + delta
-			if _calm[uid] > 5.0 and health[uid] < Arsenal.HEALTH:
-				health[uid] = minf(health[uid] + 45.0 * delta, Arsenal.HEALTH)
+			if _calm[uid] > 5.0 and health[uid] < full_health(uid):
+				health[uid] = minf(health[uid] + 45.0 * delta, full_health(uid))
 				units[uid].health = health[uid]
 			# Enough for any gun's honest output plus a burst of delayed packets, and no more.
 			_budget[uid] = minf(_budget.get(uid, 500.0) + 330.0 * delta, 500.0)
+	elif hold and hold.rest > 0.0:
+		hold.rest = maxf(hold.rest - delta, 0.01)  # until the host says that the wave has begun
 	if not Net.online:
 		return
 	_send -= delta

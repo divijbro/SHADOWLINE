@@ -24,12 +24,14 @@ func _ready() -> void:
 	both.add_child(own)
 	var a := Game.level.arena
 	v.add_child(UiKit.text("Practice over" if a.practice() else "Draw" if a.winner == "draw" else "Victory" if a.did_win() else "Defeat", 72, UiKit.INK, 0.45, 2))
-	if a.teams() and not a.practice():
+	if a.hold:
+		v.add_child(UiKit.text("You held %d of %d waves" % [a.hold.held, a.config.goal], 24, UiKit.AMBER))
+	elif a.teams() and not a.practice():
 		var mine: int = a.roster[a.me].team if a.roster.has(a.me) else 0
 		v.add_child(UiKit.text("Your team %d     Their team %d" % [a.team_score(mine), a.team_score(1 - mine)], 24, UiKit.AMBER))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
 	var table := Control.new()
-	table.custom_minimum_size = Vector2(640, 34.0 * (a.roster.size() + 1))
+	table.custom_minimum_size = Vector2(640, 34.0 * (a.listed().size() + 1))
 	table.draw.connect(func(): ArenaHud.draw_scores(table, a, Vector2.ZERO, 640.0))
 	v.add_child(table)
 	var did := a.mine

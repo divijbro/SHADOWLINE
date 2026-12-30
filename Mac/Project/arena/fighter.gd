@@ -29,6 +29,7 @@ var driven := false
 var skill := 1
 var dead := true
 var health := Arsenal.HEALTH
+var full := Arsenal.HEALTH
 var _nades := 2
 var _mark: Fuel  # a barrel worth shooting instead of the enemy beside it
 var _mark_wait := 0.0
@@ -141,7 +142,8 @@ func stand_by() -> void:
 
 func rise(at: Vector3, face: float, with_gun: int) -> void:
 	dead = false
-	health = Arsenal.HEALTH
+	full = arena.full_health(uid)
+	health = full
 	velocity = Vector3.ZERO
 	global_position = at
 	yaw = face
@@ -351,7 +353,7 @@ func _call_out(at: Vector3) -> void:
 
 ## A team mate saw someone. It is hearsay, so the place is only roughly right.
 func called(at: Vector3) -> void:
-	if _unseen < 4.0 or _hold > 0.0 or _ear > 0.0 or health < Arsenal.HEALTH * 0.45:
+	if _unseen < 4.0 or _hold > 0.0 or _ear > 0.0 or health < full * 0.45:
 		return
 	_ear = 3.0
 	if _rng.randf() < [0.15, 0.4, 0.6, 0.75][skill]:
@@ -518,12 +520,12 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_cover = Vector3.INF
 	if _think <= 0.0:
 		_think = 0.4
-		if foe and _hide_wait <= 0.0 and _cover == Vector3.INF and (_reload > 0.8 or health < Arsenal.HEALTH * 0.4):
+		if foe and _hide_wait <= 0.0 and _cover == Vector3.INF and (_reload > 0.8 or health < full * 0.4):
 			_hide_wait = 4.0
 			if _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill] * float(_kind.hide):
 				_cover = _find_cover(foe.eye_point() if foe is Fighter else foe.cam.global_position)
 				if _cover != Vector3.INF:
-					_hold = 3.0 if health < Arsenal.HEALTH * 0.4 else _reload + 0.6
+					_hold = 3.0 if health < full * 0.4 else _reload + 0.6
 		_via_left -= 0.4
 		_flank_wait -= 0.4
 		if _via != Vector3.INF and (_via_left <= 0.0 or _cover != Vector3.INF or _stuck > 1.0 or _via.distance_to(global_position) < 2.0 or (foe and foe.global_position.distance_to(global_position) < 8.0)):
@@ -543,7 +545,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			_goal = _last_seen
 		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < 2.0:
 			_goal = _wander()
-		if _cover == Vector3.INF and health < Arsenal.HEALTH * 0.45 and (foe == null or health < Arsenal.HEALTH * 0.2):
+		if _cover == Vector3.INF and health < full * 0.45 and (foe == null or health < full * 0.2):
 			var kit := arena.near_supply(global_position, 30.0)
 			if kit != Vector3.INF:
 				_goal = kit
@@ -566,7 +568,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		var d := to.length()
 		var keep: float = clampf(Arsenal.gun(gun).best * 0.7 * float(_kind.keep), 3.5, 34.0)
 		var side := to.normalized().cross(Vector3.UP) * _strafe
-		if d < keep * 0.6 or (health < Arsenal.HEALTH * 0.3 and d < 25.0):
+		if d < keep * 0.6 or (health < full * 0.3 and d < 25.0):
 			want = -to.normalized() * 0.8 + side
 		elif d < keep * 1.3:
 			want = side
@@ -670,13 +672,13 @@ func _wander() -> Vector3:
 	if arena.zones and _rng.randf() < 0.85:
 		return _nearest(_zone_to_take() + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3)))
 	# In a team, someone usually keeps a person company instead of roaming alone.
-	if arena.teams() and not arena.practice() and _rng.randf() < 0.3:
+	if arena.teams() and not arena.practice() and not arena.attacker(uid) and _rng.randf() < (0.6 if arena.hold else 0.3):
 		for u in arena.units:
 			if u != uid and not arena.roster[u].bot and not arena.enemies(uid, u) and not arena.units[u].dead:
 				return _nearest(arena.units[u].global_position + Vector3(_rng.randf_range(-6, 6), 0, _rng.randf_range(-6, 6)))
 	var foes := arena.units.keys().filter(func(u): return arena.enemies(uid, u) and not arena.units[u].dead)
 	var at: Vector3
-	if foes and _rng.randf() < 0.65:
+	if foes and _rng.randf() < (1.0 if arena.attacker(uid) else 0.65):
 		at = arena.units[foes[_rng.randi() % foes.size()]].global_position + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-9, 9))
 	else:
 		at = arena._level.spawns[_rng.randi() % arena._level.spawns.size()].origin

@@ -47,6 +47,22 @@ func _ready() -> void:
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")
+	elif set_name == "hold":
+		await Game.start_match({"map": "arena_town", "mode": "waves", "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		await _idle(1.3)
+		await _shot("hold_intro")
+		await _idle(9.0)
+		await _shot("hold_wave")
+		Game.level.arena.hold.held = 5
+		Net.event.rpc("over", {"roster": Game.level.arena.roster, "winner": "team1", "awards": {}})
+		await _idle(1.0)
+		await _shot("hold_end")
+		await Game.to_menu()
+		Settings.data.game.mode = "waves"
+		for q in Game._ui.find_children("*", "MainMenu", true, false) + ([Game._screen] if Game._screen is MainMenu else []):
+			q._setup(false)
+			break
+		await _shot("hold_menu")
 	elif set_name == "intro":
 		for c: Array in [["arena_town", "teams"], ["arena_lake", "zones"]]:
 			await Game.start_match({"map": c[0], "mode": c[1], "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})

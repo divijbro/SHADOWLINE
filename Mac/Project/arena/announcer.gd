@@ -16,6 +16,12 @@ func run(delta: float, m: ArenaMatch) -> Array:
 	_rest -= delta
 	if m.over or m.practice() or not m.roster.has(m.me):
 		return []
+	if m.hold:
+		var up := m.roster.keys().filter(func(u): return not m.attacker(u) and m.units.has(u) and not m.units[u].dead)
+		if up == [m.me] and m.hold.rest <= 0.0 and not _said.has(m.hold.number):
+			_said[m.hold.number] = true
+			return ["You are the last one standing", false]
+		return []
 	var s := m.scores()
 	var goal: int = m.config.goal
 	var close := maxi(roundi(goal * 0.1), 1)
