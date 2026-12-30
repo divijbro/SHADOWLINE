@@ -6,7 +6,11 @@ const MANIFEST := "res://assets/meshes/manifest.json"
 const MAT_DIR := "res://assets/materials/"
 const TEX_DIR := "res://assets/textures/"
 const HD_DIR := "res://assets/textures_hd/"
-static var _hd := false
+const SHARP_DIR := "res://assets/textures_2k/"
+## Sets whose largest size is already 2K, so the middle level can use them from the high-resolution folder.
+const SHARP_FROM_HD := ["fabric_", "metal_bare_", "metal_painted_", "snow_", "plaster_", "stone_rough_", "stone_dressed_", "cobble_", "roof_", "wood_", "brick_", "floor_check_", "timber_dark_", "planks_raw_", "tiles_clay_"]
+## 0: 1K. 1: 2K on the surfaces that fill the view. 2: up to 4K.
+static var _level := 0
 static var _manifest: Dictionary = {}
 static var _mats: Dictionary = {}
 static var _glow: Dictionary = {}
@@ -26,11 +30,15 @@ static func material(id: String, outdoor := false) -> Material:
 	return _mats[key]
 
 
-## Swaps every surface between the 1K textures and the high-resolution set. Only the set in use is in memory.
-static func use_hd(on: bool) -> void:
-	if on == _hd:
+static func level_for(q: Dictionary) -> int:
+	return 2 if q.hd_textures else 1 if q.sharp_textures else 0
+
+
+## Swaps every surface between the texture sizes. Only the set in use is in memory.
+static func use_textures(level: int) -> void:
+	if level == _level:
 		return
-	_hd = on
+	_level = level
 	for f in ResourceLoader.list_directory(MAT_DIR):
 		if f.ends_with(".tres"):
 			var id := f.get_basename()
@@ -42,8 +50,19 @@ static func use_hd(on: bool) -> void:
 
 ## A texture from whichever set is in use.
 static func texture(file: String) -> Texture2D:
-	var fine := HD_DIR + file
-	return load(fine if _hd and ResourceLoader.exists(fine) else TEX_DIR + file)
+	return load(texture_path(file, _level))
+
+
+## Where the best copy of a texture for this level is.
+static func texture_path(file: String, level: int) -> String:
+	if level >= 2 and ResourceLoader.exists(HD_DIR + file):
+		return HD_DIR + file
+	if level == 1:
+		if ResourceLoader.exists(SHARP_DIR + file):
+			return SHARP_DIR + file
+		if SHARP_FROM_HD.any(func(s: String): return file.begins_with(s)) and ResourceLoader.exists(HD_DIR + file):
+			return HD_DIR + file
+	return TEX_DIR + file
 
 
 static func _dress(m: Material) -> void:
@@ -53,7 +72,7 @@ static func _dress(m: Material) -> void:
 		var t: Variant = m.get_shader_parameter(u.name)
 		if t is Texture2D and t.resource_path.contains("/textures"):
 			var file: String = t.resource_path.get_file()
-			var path := (HD_DIR if _hd else TEX_DIR) + file
+			var path := texture_path(file, _level)
 			if ResourceLoader.exists(path) and path != t.resource_path:
 				m.set_shader_parameter(u.name, load(path))
 

@@ -19,9 +19,20 @@ global uniform vec4 wind;
 #include "res://assets/shaders/weather.gdshaderinc"
 varying vec3 wpos;
 varying float tall;
+// This plant's own colour (rgb), and how deep inside the crown a point is (a).
+varying vec4 own;
 
 void vertex() {
 	tall = VERTEX.y * 3.2;
+	own = vec4(1.0);
+	if (backlight > 0.0 && reach == 0.0) {
+		// Every plant is a little yellower, bluer, lighter or darker than its neighbour.
+		vec2 root_at = MODEL_MATRIX[3].xz;
+		float a = fract(sin(dot(root_at, vec2(12.99, 78.23))) * 437.58);
+		float b = fract(sin(dot(root_at, vec2(39.35, 11.14))) * 951.13);
+		own.rgb = mix(vec3(1.16, 1.02, 0.78), vec3(0.82, 0.98, 1.02), a) * mix(0.80, 1.14, b);
+		own.a = clamp(length(VERTEX.xz) * 0.42 + 0.30, 0.0, 1.0);
+	}
 	if (reach > 0.0) {
 		vec3 root = MODEL_MATRIX[3].xyz;
 		float seed = fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 437.58);
@@ -48,7 +59,7 @@ void fragment() {
 	vec2 uv = UV * uv_scale;
 	vec4 a = texture(albedo_tex, uv);
 	vec3 orm = texture(orm_tex, uv).rgb;
-	ALBEDO = a.rgb * tint.rgb;
+	ALBEDO = a.rgb * tint.rgb * own.rgb * mix(0.62, 1.05, own.a);
 	// Distant leaves melt away in the smaller copies of the picture, so their edge is pulled back out.
 	vec2 px = uv * vec2(textureSize(albedo_tex, 0));
 	float lod = max(0.5 * log2(max(dot(dFdx(px), dFdx(px)), dot(dFdy(px), dFdy(px)))), 0.0);
@@ -57,7 +68,7 @@ void fragment() {
 	ROUGHNESS = orm.g;
 	METALLIC = orm.b;
 	NORMAL_MAP = texture(normal_tex, uv).rgb;
-	BACKLIGHT = through * backlight;
+	BACKLIGHT = through * backlight * mix(0.45, 1.35, own.a);
 	float wet = rain_now.w;
 	ALBEDO *= 1.0 - wet * 0.22;
 	ROUGHNESS = mix(ROUGHNESS, 0.38, wet * 0.6);

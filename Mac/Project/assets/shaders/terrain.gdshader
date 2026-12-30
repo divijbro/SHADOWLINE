@@ -42,6 +42,20 @@ void fragment() {
 	vec3 rn = mix(texture(rock_n, rv * 0.21).rgb, texture(rock_n, rv * 0.023).rgb, 0.30 + far * 0.55);
 	// Strata: broad bands that follow the height, broken by the noise.
 	ra *= 0.82 + 0.36 * smoothstep(0.3, 0.7, texture(macro_tex, vec2(wpos.y * 0.031 + m.g * 0.12, 0.37)).r);
+	if (surface_detail > 0.5) {
+		// Up close a finer copy of the rock adds grain. Weathered faces turn from warm to grey, and moss or
+		// lichen settles wherever the rock lies flat enough to hold it.
+		float grain = 1.0 - smoothstep(4.0, 22.0, dist);
+		if (grain > 0.01) {
+			ra *= mix(1.0, clamp(texture(rock_a, rv * 0.93 + 0.4).g / 0.24, 0.55, 1.5), grain * 0.55);
+			rn.xy = clamp(rn.xy + (texture(rock_n, rv * 0.93 + 0.4).xy - 0.5) * 0.7 * grain, 0.0, 1.0);
+		}
+		ra *= mix(vec3(1.06, 1.0, 0.92), vec3(0.92, 0.98, 1.05), smoothstep(0.35, 0.65, m0.b));
+		if (grassy) {
+			float moss = smoothstep(0.34, 0.62, wnrm.y + (m2.b - 0.5) * 0.5) * smoothstep(0.38, 0.62, m.b);
+			ra = mix(ra, vec3(dot(ra, vec3(0.4))) * vec3(0.80, 0.98, 0.42), moss * 0.75);
+		}
+	}
 	vec2 sv = wpos.xz * 0.22;
 	float drift = m.r * 0.6 + m0.g * 0.4;
 	vec3 sa = mix(texture(snow_a, sv).rgb, texture(snow_a, sv * 0.13).rgb, 0.5) * (0.86 + drift * 0.24);
@@ -53,6 +67,13 @@ void fragment() {
 	vec3 ga = texture(ground_a, gv).rgb * (0.72 + m2.g * 0.5);
 	vec3 gn = texture(ground_n, gv).rgb;
 	float gr = texture(ground_orm, gv).g;
+	if (surface_detail > 1.5) {
+		float fine = 1.0 - smoothstep(2.0, 9.0, dist);
+		if (fine > 0.01) {
+			gn.xy = clamp(gn.xy + (texture(ground_n, gv * 3.7 + 0.2).xy - 0.5) * 0.6 * fine, 0.0, 1.0);
+			sn.xy = clamp(sn.xy + (texture(snow_n, sv * 4.3 + 0.6).xy - 0.5) * 0.5 * fine, 0.0, 1.0);
+		}
+	}
 	// Snow holds in the lee of slopes. Which patches stay bare is decided at two sizes, the larger far away.
 	float patchy = mix(m2.r, m.b, 0.35 + far * 0.65) * 0.6 + m0.r * 0.4;
 	float rocky = 1.0 - smoothstep(0.62, 0.78, wnrm.y + (patchy - 0.5) * 0.42 + (ra.g - 0.27) * 0.35);

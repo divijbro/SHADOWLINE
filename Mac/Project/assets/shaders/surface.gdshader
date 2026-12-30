@@ -83,7 +83,23 @@ void fragment() {
 	float dirt = smoothstep(0.42, 0.95, macro.g) * grime * 0.6;
 	alb *= mix(vec3(1.0), vec3(0.60, 0.56, 0.51), dirt);
 	alb *= 0.86 + macro.r * 0.28;
-	float rough = clamp(orm.g * rough_mul + dirt * 0.12, 0.05, 1.0);
+	float streak = 0.0;
+	if (surface_detail > 0.5 && !carried && !scanned) {
+		// Whole areas lean warm or cold, as concrete and paint do with age, so no two walls match.
+		float across = abs(wnrm.x) > abs(wnrm.z) ? wpos.z : wpos.x;
+		vec2 face = abs(wnrm.y) > 0.55 ? wpos.xz : vec2(across + (abs(wnrm.x) > abs(wnrm.z) ? wpos.x : wpos.z) * 3.1, wpos.y);
+		float lean = textureLod(macro_tex, face * 0.019, 3.0).b;
+		alb *= mix(vec3(1.07, 1.01, 0.91), vec3(0.94, 0.99, 1.05), smoothstep(0.32, 0.68, lean));
+		// Water has run down upright faces for years: long thin stains, broken along their length.
+		float upright = 1.0 - smoothstep(0.25, 0.55, abs(wnrm.y));
+		if (upright > 0.01) {
+			// The second, finer set of stains is only read where it can be seen.
+			float run = texture(macro_tex, vec2(across * 0.41, wpos.y * 0.016 + 0.3)).g * 0.65 + (length(VERTEX) < 14.0 ? texture(macro_tex, vec2(across * 1.35 + 0.5, wpos.y * 0.045)).r : 0.5) * 0.35;
+			streak = smoothstep(0.50, 0.74, run) * smoothstep(0.25, 0.60, macro.b + 0.12) * upright * clamp(grime, 0.0, 1.0);
+			alb *= mix(vec3(1.0), vec3(0.58, 0.54, 0.48), streak * 0.75);
+		}
+	}
+	float rough = clamp(orm.g * rough_mul + dirt * 0.12 - streak * 0.10, 0.05, 1.0);
 	float metal = clamp(orm.b + metal_add, 0.0, 1.0);
 	float wet = world_wet * smoothstep(0.30, 0.62, macro.r * 0.6 + macro.b * 0.4);
 	float pool = 0.0;

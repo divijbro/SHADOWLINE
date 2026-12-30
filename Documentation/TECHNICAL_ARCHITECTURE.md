@@ -81,6 +81,7 @@ ENet carries the messages over UDP port 47810. It behaves the same on every plat
 ## Graphics settings and memory
 - **Presets are tables.** `core/settings.gd` holds one dictionary per preset. Anything the player sets by hand is laid over it in `_apply_choices`.
 - **Two texture sets.** Materials point at the 1K files. `Kit.use_hd` swaps the same materials to `textures_hd` when the setting asks for it, and drops the references to the other set.
+- **Light by height of the sun.** `world/climate.gd` holds six sets of colours, sun strength and exposure. The unit test `climate never jumps` limits how far any of them may move in half a second, so a stronger sun needs slower weather: a change now takes 40 seconds.
 - **Shader level of detail.** The global shader value `surface_detail` (0 to 2) switches the costly parts of the surface and terrain shaders.
 - **Objects that move** use `Kit.carried`, which fixes texture and wear to the object. World-anchored wear would slide across a walking fighter.
 - **Reflection probes** are placed per room by the level builder and captured once.

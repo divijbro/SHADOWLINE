@@ -59,5 +59,8 @@ void fragment() {
 	BACKLIGHT = alb * vec3(0.55, 0.20, 0.13) * skin;
 	METALLIC = 0.0;
 	SPECULAR = 0.4;
+	// Woven cloth is fuzzy, so it glows faintly where the eye looks along it. This is what keeps it from reading as plastic.
+	RIM = 0.30 * orm.b * (1.0 - wet);
+	RIM_TINT = 0.75;
 	NORMAL_MAP = nm;
 }

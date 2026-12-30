@@ -13,6 +13,9 @@ uniform vec3 sun_ray = vec3(0.0);
 uniform int ray_steps = 0;
 uniform vec3 tint = vec3(1.0);
 uniform float saturation = 1.0;
+// Colour look chosen by the player. contrast pivots round middle grey; split is how far shadows and lights part.
+uniform float contrast = 1.0;
+uniform float split = 1.0;
 uniform float underwater = 0.0;
 uniform float clock = 0.0;
 
@@ -60,6 +63,7 @@ void fragment() {
 	}
 	float grey_c = dot(c, vec3(0.3, 0.6, 0.1));
 	c = mix(vec3(grey_c), c, saturation) * tint;
+	c = max((c - 0.42) * contrast + 0.42, vec3(0.0));
 	if (underwater > 0.0) {
 		c = mix(c, vec3(0.10, 0.34, 0.36) * (0.35 + grey_c * 1.4), underwater * 0.45);
 	}
@@ -67,7 +71,7 @@ void fragment() {
 	float r = dot(p, p) * 2.0;
 	// Split tone: cold shadows, warm lamps.
 	float l = dot(c, vec3(0.3, 0.6, 0.1));
-	c += mix(vec3(-0.006, 0.002, 0.007), vec3(0.014, 0.004, -0.012), smoothstep(0.10, 0.75, l)) * smoothstep(0.0, 0.12, l);
+	c += mix(vec3(-0.006, 0.002, 0.007), vec3(0.014, 0.004, -0.012), smoothstep(0.10, 0.75, l)) * smoothstep(0.0, 0.12, l) * split;
 	c = mix(c, vec3(l), hurt * 0.75);
 	c *= 1.0 - smoothstep(0.12, 1.0, r) * (vignette + hidden * 0.35);
 	c = mix(c, vec3(0.42, 0.10, 0.03), hurt * smoothstep(0.15, 0.8, r) * 0.55);

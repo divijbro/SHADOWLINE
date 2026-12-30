@@ -7,6 +7,7 @@ Mobile profiles are offered on iPad and Android, and Low to Ultra on Mac and Win
 | Resolution scale | 60% | 70% | 80% | 75% FSR | 77% FSR | 100% | 100% |
 | Pixels aimed for (see below) | 0.65 M | 1.1 M | 2.1 M | 1.3 M | 2.3 M | 5 M | 9 M |
 | Antialiasing | Off | Off | 2x MSAA | FXAA | 2x MSAA | 2x MSAA | 4x MSAA |
+| Edge smoothing after drawing | None | None | None | FXAA (Mac: none) | None | SMAA | SMAA |
 | Shadow map | 1024 | 1024 | 2048 | 2048 | 2048 | 4096 | 8192 |
 | Sun and moon shadows | No | Yes | Yes | Yes | Yes | Yes | Yes |
 | Lamps casting shadows | 1 | 1 | 2 | 2 | 4 | 6 | 10 |
@@ -16,7 +17,7 @@ Mobile profiles are offered on iPad and Android, and Low to Ultra on Mac and Win
 | Sun shafts on screen | No | No | No | No | 8 steps | 14 steps | 22 steps |
 | Grass | None | 35% | 60% | 50% | 75% | 100% | 100% |
 | Rain, snow and dust | 30% | 45% | 60% | 50% | 100% | 100% | 150% |
-| Textures | 1K | 1K | 1K | 1K | 1K | up to 4K | up to 4K |
+| Textures | 1K | 1K | 1K | 1K | 1K | 2K | up to 4K |
 | Surface detail | Low | Medium | Medium | Medium | Medium | High | High |
 | Room reflections (probes) | No | Yes | Yes | Yes | Yes | Yes | Yes |
 | Bloom | No | No | Yes | Yes | Yes | Yes | Yes |
@@ -52,10 +53,10 @@ Every profile has the whole day, all eight kinds of weather, wet ground, puddles
 Bots see no further than a person could in the same fog, rain or darkness.
 
 ## High-resolution mode
-**Settings, Graphics, Textures** has two choices: Standard (1K), and High resolution (up to 4K). Each set is stored separately and only the one in use is loaded, so machines with 8 GB never pay for the other. Someone with a stronger laptop, tablet or phone can switch it on by itself, without changing the rest of the preset. The memory each one uses is in [PERFORMANCE_TARGETS](PERFORMANCE_TARGETS.md).
+**Settings, Graphics, Textures** has three choices: Standard (1K), Sharp (2K) for the largest surfaces, and High resolution (up to 4K). Each set is stored separately and only the one in use is loaded, so machines with 8 GB never pay for the other. Someone with a stronger laptop, tablet or phone can switch it on by itself, without changing the rest of the preset. The memory each one uses is in [PERFORMANCE_TARGETS](PERFORMANCE_TARGETS.md).
 
 ## Effects that can be set one by one
-Each of these is "From preset" until the player changes it: textures, surface detail, clouds, water, light shafts, grass, weather particles, shadows, antialiasing (FXAA, MSAA, TAA), reflections, bloom, ambient occlusion, bounced light, volumetric haze, depth of field, motion blur, sharpening and film grain. Resolution scale, frame rate limit, adaptive resolution, field of view and brightness are separate too. Effects the current renderer cannot draw are not listed.
+Each of these is "From preset" until the player changes it: textures, surface detail, clouds, water, light shafts, grass, weather particles, shadows, antialiasing (FXAA, MSAA, TAA), reflections, bloom, ambient occlusion, bounced light, volumetric haze, depth of field, motion blur, sharpening and film grain. Upscaling (plain, FSR 1, FSR 2, MetalFX) and the colour look (Natural, Cinematic, Vivid) can be chosen too, and SMAA is one of the antialiasing choices. Only the upscalers the device can really run are listed: FSR 1 needs a modern graphics API, FSR 2 needs Forward+, and MetalFX needs an Apple graphics chip. Resolution scale, frame rate limit, adaptive resolution, field of view and brightness are separate too. Effects the current renderer cannot draw are not listed.
 
 Motion blur is off in every preset, and leaves the middle of the view sharp. Depth of field never runs during play.
 
@@ -97,11 +98,17 @@ Safe mode combines the OpenGL renderer, Mobile Low and 40% resolution. Start it 
 | Depth of field, FXAA | Yes | Yes | No |
 | Ambient occlusion, screen reflections, volumetric haze, real-time bounce light, TAA | Yes | No | No |
 
-Godot has no contact-shadow setting. Ambient occlusion does that job where it runs.
+Godot has no contact-shadow setting. Ambient occlusion does that job where it runs, and High and Ultra hold their shadow maps closer to the ground so shadows start where things touch it.
 
 ## Techniques in use
 - Surfaces are lit physically from albedo, normal, roughness, metal and occlusion maps, built from CC0 photographs ([list](THIRD_PARTY_ASSETS.md))
 - Shader levels of detail: Low skips the extra samples, Medium breaks up tiling, High adds close-up grain and one step of parallax
+- Walls carry long water stains and lean warm or cold from place to place, on Medium surface detail and up
+- Rock has close-up grain, colour that varies across a hillside, and moss where it lies flat in the green valley
+- Every tree and fern has its own shade, a darker heart and leaves that let the sun through at the edge
+- Cloth on uniforms catches light along its edge
+- Clouds have torn edges where they are thin. The flat deck used by Mobile Low does not
+- On Ultra, shadow maps of different sharpness blend into each other
 - Swaying trees, driven by gusts that cross the valley
 - Mesh levels of detail, distance culling and baked occluders
 - GPU texture compression with mipmaps: BC on desktop, ETC2 on mobile
