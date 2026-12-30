@@ -8,6 +8,7 @@ const START := {
 	"town": {"map": "arena_town", "time": "morning", "weather": "clear"},
 	"fight": {"map": "arena_town", "time": "midday", "weather": "clear"},
 	"frag": {"map": "arena_town", "time": "midday", "weather": "clear"},
+	"fuel": {"map": "arena_town", "time": "midday", "weather": "clear"},
 	"kit": {"map": "arena_town", "time": "golden", "weather": "clear"},
 	"day": {"map": "arena_lake", "time": "morning", "weather": "cloudy"},
 	"water": {"map": "arena_lake", "time": "golden", "weather": "clear"},
@@ -124,9 +125,9 @@ func _town() -> void:
 
 ## Two enemies one after the other: damage numbers, their health bars and the call-out.
 func _fight() -> void:
-	_put(Vector3(-9, 1.25, 20.0), -40, 0)
+	_put(Vector3(-9.4, 1.25, 20.5), -14, 0)
 	_p.select(2)
-	var foes := _foes([Vector3(-4.5, 1.2, 9.5), Vector3(-9.0, 1.2, 7.5)])
+	var foes := _foes([Vector3(-7.6, 1.2, 13.4), Vector3(-10.2, 1.2, 12.0)])
 	await _roll()
 	Input.action_press("focus")
 	for i in 210:
@@ -156,6 +157,27 @@ func _frag() -> void:
 		_look_at(spot + Vector3.UP * 1.0, 0.1)
 		if i == 6:
 			_p.throw_decoy()
+		await _step(i)
+
+
+## One burst into a fuel barrel, two enemies beside it.
+func _fuel() -> void:
+	_put(Vector3(-0.6, 1.25, 21.4), -100, -2)
+	_p.select(2)
+	var red: Fuel = _m.fuel[5]
+	var foes := _foes([red.global_position + Vector3(1.7, 0, 0.7), red.global_position + Vector3(0.6, 0, 1.9)])
+	for f in foes:
+		_m.health[f.uid] = 150.0
+	await _roll()
+	Input.action_press("focus")
+	for i in 190:
+		_look_at(red.global_position + Vector3.UP * (0.5 if i < 60 else 1.0), 0.12)
+		if red.full and i > 34:
+			Input.action_press("fire")
+		else:
+			Input.action_release("fire")
+		if i == 90:
+			Input.action_release("focus")
 		await _step(i)
 
 

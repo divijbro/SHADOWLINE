@@ -2,15 +2,21 @@ class_name GunFx
 extends Node3D
 ## Tracers, bullet marks, puffs and blasts from fixed pools, so a long fight never allocates more.
 
+## A blast went off: how hard the camera should shake, 0 to 1.
+signal felt(amount: float)
+
 const TRACERS := 40
 const MARKS := 60
-const PUFFS := 36
+const PUFFS := 64
+const SCORCHES := 6
 var _tracers: Array = []  # [node, life, total]
 var _marks: Array[MeshInstance3D] = []
-var _puffs: Array = []  # [node, life, total, size, rise]
+var _puffs: Array = []  # [node, life, total, size, colour, rise]
 var _t := 0
 var _m := 0
 var _p := 0
+var _s := 0
+var _scorches: Array[MeshInstance3D] = []
 var _warm: StandardMaterial3D
 var _cold: StandardMaterial3D
 var _light: OmniLight3D
@@ -34,6 +40,12 @@ func _ready() -> void:
 	mm.render_priority = 1
 	for i in MARKS:
 		_marks.append(_mesh(mark, mm))
+	var burn := QuadMesh.new()
+	burn.size = Vector2(4.2, 4.2)
+	var bm: StandardMaterial3D = mm.duplicate()
+	bm.albedo_color = Color(0.02, 0.018, 0.016, 0.8)
+	for i in SCORCHES:
+		_scorches.append(_mesh(burn, bm))
 	var q := QuadMesh.new()
 	for i in PUFFS:
 		var pm := StandardMaterial3D.new()
@@ -42,7 +54,7 @@ func _ready() -> void:
 		pm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		pm.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		pm.billboard_keep_scale = true
-		_puffs.append([_mesh(q, pm), 0.0, 1.0, 1.0, Color.WHITE])
+		_puffs.append([_mesh(q, pm), 0.0, 1.0, 1.0, Color.WHITE, 0.4])
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.62, 0.3)
 	_light.omni_range = 13.0
@@ -115,26 +127,39 @@ func _impact(from: Vector3, at: Vector3, beam: bool) -> void:
 			Effects.sparks(self, hit.position, 5, Color(0.5, 0.85, 1.0) if beam else Color(1.0, 0.7, 0.35))
 
 
-func puff(at: Vector3, size: float, color := Color(0.55, 0.55, 0.57)) -> void:
+func puff(at: Vector3, size: float, color := Color(0.55, 0.55, 0.57), life := 0.55, rise := 0.4) -> void:
 	var p: Array = _puffs[_p]
 	_p = (_p + 1) % PUFFS
-	p[1] = 0.55
-	p[2] = 0.55
+	p[1] = life
+	p[2] = life
 	p[3] = size
 	p[4] = color
+	p[5] = rise
 	p[0].global_position = at
 	p[0].visible = true
 
 
 func blast(at: Vector3) -> void:
+	# Dark smoke that hangs and climbs, with the fire drawn over it.
+	for i in 9:
+		var turn := Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 9.0 + randf() * 0.5)
+		puff(at + turn * randf_range(0.4, 1.3) + Vector3.UP * randf_range(0.2, 1.4), randf_range(2.4, 3.8), Color(0.16, 0.15, 0.14).lerp(Color(0.34, 0.32, 0.30), randf()), randf_range(1.3, 2.2), randf_range(0.7, 1.6))
 	for i in 7:
-		puff(at + Vector3(randf_range(-0.7, 0.7), randf_range(0.0, 0.9), randf_range(-0.7, 0.7)), randf_range(1.6, 2.8), Color(0.24, 0.22, 0.21))
-	for i in 4:
-		puff(at + Vector3(randf_range(-0.4, 0.4), randf_range(0.0, 0.5), randf_range(-0.4, 0.4)), randf_range(1.2, 2.0), Color(3.0, 1.5, 0.5))
+		puff(at + Vector3(randf_range(-0.8, 0.8), randf_range(0.1, 1.3), randf_range(-0.8, 0.8)), randf_range(1.8, 3.0), Color(3.4, randf_range(1.3, 2.0), 0.45), randf_range(0.28, 0.5), 1.8)
+	var q := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.4, at + Vector3.DOWN * 1.6, 1)
+	var under := get_world_3d().direct_space_state.intersect_ray(q)
+	if not under.is_empty() and under.normal.y > 0.7:
+		var mark := _scorches[_s]
+		_s = (_s + 1) % SCORCHES
+		mark.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI / 2.0), under.position + Vector3.UP * 0.012)
+		mark.visible = true
 	Effects.sparks(self, at, 40, Color(1.0, 0.6, 0.25))
 	_light.global_position = at + Vector3.UP * 0.4
 	_light.light_energy = 14.0
 	_light.visible = true
+	var cam := get_viewport().get_camera_3d()
+	if cam:
+		felt.emit(clampf(1.0 - cam.global_position.distance_to(at) / 26.0, 0.0, 1.0))
 
 
 func _process(delta: float) -> void:
@@ -149,7 +174,7 @@ func _process(delta: float) -> void:
 			var k := 1.0 - clampf(p[1] / p[2], 0.0, 1.0)
 			var n: MeshInstance3D = p[0]
 			n.scale = Vector3.ONE * p[3] * (0.5 + k)
-			n.position.y += delta * 0.4
+			n.position.y += delta * p[5]
 			n.material_override.albedo_color = Color(p[4], (1.0 - k) * 0.75)
 			n.visible = p[1] > 0.0
 	if _light.visible:

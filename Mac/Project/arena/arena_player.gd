@@ -342,7 +342,10 @@ static func trace(who: CollisionObject3D, m: ArenaMatch, gun_i: int, from: Vecto
 			continue
 		ends.append(hit.position)
 		var c: Object = hit.collider
-		if (c is Fighter or c is ArenaPlayer) and m.enemies(who.uid, c.uid):
+		if c is Fuel:
+			var id: int = -c.index - 1
+			sum[id] = [id, sum.get(id, [id, 0.0, false])[1] + Arsenal.damage_at(g, from.distance_to(hit.position)), false]
+		elif (c is Fighter or c is ArenaPlayer) and m.enemies(who.uid, c.uid):
 			var head := is_head(from, d, c.head_point())
 			var a := Arsenal.damage_at(g, from.distance_to(hit.position), head)
 			var was: Array = sum.get(c.uid, [c.uid, 0.0, false])

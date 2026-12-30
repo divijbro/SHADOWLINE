@@ -14,6 +14,7 @@ const ALL := [
 	{"id": "kits", "text": "Pick up %d medical kits", "need": 2, "pay": 20},
 	{"id": "kinds", "text": "Get takedowns with %d different guns", "need": 3, "pay": 35, "free": true},
 	{"id": "slides", "text": "Take down an enemy during or just after a slide", "need": 1, "pay": 40},
+	{"id": "barrels", "text": "Take down an enemy with a fuel barrel", "need": 1, "pay": 40},
 	{"id": "zones", "text": "Capture %d zones", "need": 3, "pay": 30, "only": "zones"},
 ]
 const COUNT := 3

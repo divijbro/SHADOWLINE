@@ -79,4 +79,8 @@ func _burst(at: Vector3) -> void:
 		if get_world_3d().direct_space_state.intersect_ray(wall).is_empty():
 			# Your own blast hurts, but less, so the launcher stays usable up close.
 			claims.append([u, amount * (0.45 if u == uid else 1.0), false])
+	for b in arena.fuel:
+		var amount := Arsenal.blast_at(g, at.distance_to(b.global_position + Vector3.UP * 0.5))
+		if b.full and amount > 0.0:
+			claims.append([-b.index - 1, amount, false])
 	arena.claim(uid, gun, claims)

@@ -591,6 +591,10 @@ func _assist(from: Vector3, dir: Vector3) -> Node3D:
 	return best
 
 
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
 func hurt(amount: float, from: Vector3) -> void:
 	if state == State.DOWN or invulnerable:
 		return

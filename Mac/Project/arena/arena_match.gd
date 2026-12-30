@@ -44,7 +44,7 @@ var me := 0
 var earned := 0  # coins this device's player made in this match
 var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
-var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "zones": 0}
+var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0}
 var goals: Array[Dictionary] = []
 var fx: GunFx
 var zones: Array[Vector3] = []
@@ -56,6 +56,7 @@ var _tell := 0.0
 var _rings: Array[ZoneRing] = []
 var supplies: Array[Supply] = []
 var _supply_due: Array[float] = []  # host only: seconds until each comes back
+var fuel: Array[Fuel] = []
 var heard: Dictionary = {}  # uid -> when they last fired, for the radar
 var _run := 0  # takedowns in quick succession
 var _run_at := -99.0
@@ -107,6 +108,9 @@ func begin(level: Level, c: Dictionary) -> void:
 	goals = Challenges.pick(config.mode, config.arms, int(c.get("seed", 0)) + hash(Net.player_name()))
 	fx = GunFx.new()
 	level.add_child(fx)
+	fx.felt.connect(func(k: float):
+		if is_instance_valid(level.player):
+			level.player.shake(k))
 	if config.mode == "zones":
 		zones = zone_places(level.spawns)
 		for i in zones.size():
@@ -122,6 +126,13 @@ func begin(level: Level, c: Dictionary) -> void:
 		level.add_child(s)
 		supplies.append(s)
 		_supply_due.append(0.0)
+	for at: Vector3 in Fuel.PLACES.get(config.map, []):
+		var b := Fuel.new()
+		b.index = fuel.size()
+		b.position = at
+		b.rotation.y = fuel.size() * 1.3
+		level.add_child(b)
+		fuel.append(b)
 	if Net.is_host():
 		me = _enlist(Net.player_name(), 1, false, Profile.look())
 		for i in config.fighters - 1:
@@ -416,7 +427,7 @@ func did_win() -> bool:
 ## Hits claimed by a client. The host checks who, whom, how much and how often before believing them.
 func on_hits(peer: int, gun: int, list: Array) -> void:
 	var by := uid_of(peer)
-	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun != Arsenal.FRAG_ID) or list.size() > 12:
+	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun != Arsenal.FRAG_ID) or list.size() > 24:
 		return
 	# In a gun game only the gun in hand counts, or the one before it for shots already on their way.
 	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)] if config.mode == "guns" else ARMS[config.arms][1]):
@@ -427,12 +438,15 @@ func on_hits(peer: int, gun: int, list: Array) -> void:
 			return
 		var to: int = h[0]
 		var amount := float(h[1])
-		if not units.has(to) or not is_finite(amount) or amount <= 0.0 or amount > Arsenal.ceiling(g) + 0.5:
+		if not (units.has(to) or is_fuel(to)) or not is_finite(amount) or amount <= 0.0 or amount > Arsenal.ceiling(g) + 0.5:
 			continue
 		if amount > _budget.get(by, 0.0) or (units[by].dead and not g.get("projectile", false)):
 			continue
 		_budget[by] -= amount
-		strike(by, to, amount, gun, h[2], units[by].global_position)
+		if is_fuel(to):
+			hit_fuel(by, to, amount)
+		else:
+			strike(by, to, amount, gun, h[2], units[by].global_position)
 
 
 func on_state(peer: int, s: PackedFloat32Array) -> void:
@@ -486,7 +500,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				mine.streak = maxi(mine.streak, roster[me].streak)
 				mine.kills += 1
 				mine.frags += int(d.gun == Arsenal.FRAG_ID)
-				if d.gun != Arsenal.FRAG_ID:
+				mine.barrels += int(d.gun == Arsenal.FUEL_ID)
+				if d.gun < Arsenal.GUNS.size():
 					mine.kinds[d.gun] = true
 				if units.has(me) and units.has(d.uid):
 					mine.far += int(units[me].global_position.distance_to(units[d.uid].global_position) > 25.0)
@@ -503,6 +518,12 @@ func on_event(kind: String, d: Dictionary) -> void:
 				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
 		"zones":
 			_follow_zones(d)
+		"fuel":
+			if d.i >= 0 and d.i < fuel.size():
+				fuel[d.i].stand(d.up)
+				if not d.up and fx:
+					fx.blast(fuel[d.i].global_position + Vector3.UP * 0.6)
+					Audio.play_at("gun_blast", fuel[d.i].global_position, 8.0, randf_range(0.80, 0.90))
 		"supply":
 			if d.i >= 0 and d.i < supplies.size():
 				supplies[d.i].visible = d.uid == 0
@@ -535,6 +556,49 @@ func _streak() -> void:
 	if _run > 1:
 		mine.doubles += 1
 		Events.streak.emit(["Double", "Triple", "Quadruple", "Unstoppable"][mini(_run - 2, 3)])
+
+
+## In a list of hits, barrels have the numbers -1, -2 and so on. Fighters are always above zero.
+func is_fuel(id: int) -> bool:
+	return id < 0 and -id <= fuel.size()
+
+
+## Host only.
+func hit_fuel(by: int, id: int, amount: float) -> void:
+	if not is_fuel(id):
+		return
+	var b := fuel[-id - 1]
+	if over or not b.full or amount <= 0.0:
+		return
+	b.left -= amount
+	if b.left > 0.0:
+		return
+	b.due = Fuel.AGAIN
+	Net.event.rpc("fuel", {"i": b.index, "up": false})
+	var at := b.global_position + Vector3.UP * 0.6
+	var space := _level.get_world_3d().direct_space_state
+	for uid in health.keys():
+		if not units.has(uid) or not (uid == by or enemies(by, uid)):
+			continue
+		var mid: Vector3 = units[uid].global_position + Vector3.UP * 0.9
+		var hurt := Arsenal.blast_at(Arsenal.FUEL, maxf(at.distance_to(mid) - 0.6, 0.0))
+		var wall := PhysicsRayQueryParameters3D.create(at, mid, 1)
+		wall.exclude = [b.get_rid()]
+		if hurt > 0.0 and space.intersect_ray(wall).is_empty():
+			strike(by, uid, hurt * (0.6 if uid == by else 1.0), Arsenal.FUEL_ID, false, at)
+	for other in fuel:
+		if other.full and other != b and other.global_position.distance_to(b.global_position) < 5.0:
+			get_tree().create_timer(0.18).timeout.connect(func(): hit_fuel(by, -other.index - 1, Fuel.STRENGTH))
+
+
+## Host only: puts a new barrel where one blew up, once nobody stands there.
+func _run_fuel(delta: float) -> void:
+	for b in fuel:
+		if b.full:
+			continue
+		b.due -= delta
+		if b.due <= 0.0 and not units.values().any(func(u: Node3D) -> bool: return u.global_position.distance_to(b.global_position) < 1.5):
+			Net.event.rpc("fuel", {"i": b.index, "up": true})
 
 
 ## Host only: hands out medical kits to anyone hurt who walks over one.
@@ -686,6 +750,9 @@ func claim(uid: int, gun: int, claims: Array) -> void:
 		return
 	if Net.is_host():
 		for c in claims:
+			if is_fuel(c[0]):
+				hit_fuel(uid, c[0], c[1])
+				continue
 			strike(uid, c[0], c[1], gun, c[2], units[uid].global_position if units.has(uid) else Vector3.ZERO)
 	else:
 		Net.hits.rpc_id(1, gun, claims)
@@ -731,6 +798,7 @@ func _physics_process(delta: float) -> void:
 			_check_end()
 			return
 		_run_supplies(delta)
+		_run_fuel(delta)
 		if zones:
 			_run_zones(delta)
 			if over:

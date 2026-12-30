@@ -18,6 +18,8 @@ var skill := 1
 var dead := true
 var health := Arsenal.HEALTH
 var _nades := 2
+var _mark: Fuel  # a barrel worth shooting instead of the enemy beside it
+var _mark_wait := 0.0
 var _nade_wait := 2.0
 var yaw := 0.0
 var pitch := 0.0
@@ -303,7 +305,7 @@ func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
 	var want_pitch := 0.0
 	if foe:
 		var g := Arsenal.gun(gun)
-		var at: Vector3 = foe.aim_point()
+		var at: Vector3 = _mark.global_position + Vector3.UP * 0.5 if _use_mark(delta, foe) else foe.aim_point()
 		if g.get("projectile", false):
 			at = foe.global_position + Vector3.UP * 0.2 + foe.velocity * (eye_point().distance_to(at) / g.velocity) * 0.8
 		var to := at - eye_point()
@@ -318,6 +320,25 @@ func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
 		want_yaw = atan2(-velocity.x, -velocity.z) + sin(Time.get_ticks_msec() * 0.0011 + uid) * 0.5
 	yaw = rotate_toward(yaw, want_yaw, float(s.turn) * delta)
 	pitch = lerpf(pitch, want_pitch, 1.0 - exp(-float(s.turn) * 1.5 * delta))
+
+
+## Sometimes shoots the fuel barrel an enemy is standing beside, when it is far enough from this bot.
+func _use_mark(delta: float, foe: Node3D) -> bool:
+	if _mark and (not _mark.full or _mark.global_position.distance_to(foe.global_position) > 3.4):
+		_mark = null
+	_mark_wait -= delta
+	if _mark_wait <= 0.0:
+		_mark_wait = 1.0
+		_mark = null
+		if Arsenal.gun(gun).get("projectile", false) or _rng.randf() > [0.0, 0.25, 0.5, 0.75][skill]:
+			return false
+		for b: Fuel in arena.fuel:
+			if b.full and b.global_position.distance_to(foe.global_position) < 2.8 and b.global_position.distance_to(global_position) > 7.5:
+				var q := PhysicsRayQueryParameters3D.create(eye_point(), b.global_position + Vector3.UP * 0.5, 1)
+				if get_world_3d().direct_space_state.intersect_ray(q).get("collider") == b:
+					_mark = b
+					break
+	return _mark != null
 
 
 ## Throws a grenade at the place an enemy was last seen, over whatever they hid behind.
@@ -354,8 +375,9 @@ func _shoot(delta: float, s: Dictionary, foe: Node3D) -> void:
 		Audio.play_at("gun_reload", global_position, -12.0)
 		return
 	if foe == null:
+		_mark = null
 		return
-	var to: Vector3 = foe.aim_point() - eye_point()
+	var to: Vector3 = (_mark.global_position + Vector3.UP * 0.5 if _mark else foe.aim_point()) - eye_point()
 	if _swap <= 0.0:
 		_choose_gun(to.length())
 		return

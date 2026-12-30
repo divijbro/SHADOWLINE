@@ -459,6 +459,91 @@ func test_one_gun_matches() -> void:
 	equal([m.roster[m.me].kills, m.roster[m.me].step, p.gun], [1, 0, sniper], "a takedown scores and the gun stays")
 
 
+func test_fuel_barrels() -> void:
+	for map: String in ArenaMatch.MAPS:
+		check(Fuel.PLACES[map].size() >= 4, map + " has fuel barrels")
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 4, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	equal(m.fuel.size(), Fuel.PLACES.arena_yard.size(), "the barrels stand in the match")
+	for b in m.fuel:
+		for s in Game.level.spawns:
+			check(s.origin.distance_to(b.global_position) > 4.0, "no barrel next to a starting place")
+	var b := m.fuel[0]
+	# One side of a barrel is a wall, so stand people on the open side.
+	var out := Vector3.ZERO
+	for k in 16:
+		var d := Vector3.BACK.rotated(Vector3.UP, k * TAU / 16)
+		var q := PhysicsRayQueryParameters3D.create(b.global_position + Vector3.UP * 0.6 + d * 0.4, b.global_position + Vector3.UP * 0.6 + d * 5.0, 1)
+		if p.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			out = d
+			break
+	check(out != Vector3.ZERO, "a barrel can be reached")
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	var friend: int = m.roster.keys().filter(func(u): return u != m.me and not m.enemies(m.me, u))[0]
+	m._safe.clear()
+	for uid in [foe, friend]:
+		m.health[uid] = 100.0
+		m.units[uid].dead = false
+		m.units[uid].global_position = b.global_position + Vector3.UP * 30.0
+	p.global_position = b.global_position + out * 12.0
+	await get_tree().physics_frame
+	var from := b.global_position + Vector3.UP * 0.5 + out * 4.5
+	await get_tree().physics_frame
+	var got: Array = ArenaPlayer.trace(p, m, 2, from, PackedVector3Array([-out]))[1]
+	equal([got.size(), got[0][0] if got else 0], [1, -1], "a shot at a barrel hits the barrel")
+	m.units[foe].global_position = b.global_position + out * 1.4
+	m.units[friend].global_position = b.global_position + out * 2.0
+	m.hit_fuel(m.me, -1, 10.0)
+	check(b.full, "one light hit is not enough")
+	m.hit_fuel(m.me, -1, Fuel.STRENGTH)
+	check(not b.full and not b.visible, "enough damage blows it up")
+	check(not m.health.has(foe), "the enemy beside it goes down")
+	equal(m.health.get(friend, 0.0), 100.0, "a team mate is not hurt")
+	equal(m.roster[m.me].kills, 1, "whoever shot it gets the point")
+	m.hit_fuel(m.me, -1, 500.0)
+	m.hit_fuel(m.me, -99, 500.0)
+	equal(m.roster[m.me].kills, 1, "an empty place cannot blow up again")
+	check(not m.is_fuel(0) and not m.is_fuel(-99) and m.is_fuel(-1), "only real barrels count")
+	b.due = 0.0
+	m.units[foe].global_position = Vector3(0, -40, 0)
+	m.units[friend].global_position = Vector3(0, -40, 0)
+	m._run_fuel(0.1)
+	check(b.full and b.visible, "a new barrel comes back")
+	# Bots notice an enemy beside a barrel, but the weakest never use it.
+	var bot: Fighter = m.units[friend]
+	bot.global_position = b.global_position + out * 4.9
+	m.units[foe].global_position = b.global_position + out * 1.2
+	await get_tree().physics_frame
+	bot.gun = 2
+	for level in [0, 3]:
+		bot.skill = level
+		bot._mark = null
+		var used := false
+		for i in 30:
+			bot._mark_wait = 0.0
+			used = used or bot._use_mark(0.1, m.units[foe])
+		check(not used, "a bot does not blow itself up at skill %d" % level)
+	var far := Vector3.ZERO
+	for k in 64:
+		var place := b.global_position + Vector3.BACK.rotated(Vector3.UP, k * TAU / 64) * 9.0
+		var sight := PhysicsRayQueryParameters3D.create(place + Vector3.UP * 1.6, b.global_position + Vector3.UP * 0.5, 1)
+		if p.get_world_3d().direct_space_state.intersect_ray(sight).get("collider") == b:
+			far = place
+			break
+	check(far != Vector3.ZERO, "the barrel can be seen from nine metres")
+	bot.global_position = far
+	bot.skill = 3
+	var seen := false
+	for i in 30:
+		bot._mark_wait = 0.0
+		seen = seen or bot._use_mark(0.1, m.units[foe])
+	check(seen, "a good bot shoots the barrel beside its enemy")
+
+
 func test_career() -> void:
 	var keep := [Profile.path, Profile.coins, Profile.career]
 	Profile.path = "user://unit_career.cfg"
