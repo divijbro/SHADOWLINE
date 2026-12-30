@@ -1,0 +1,17 @@
+# Known issues
+
+## Not tested
+- Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
+- **iPad simulator:** not run. Godot 4.7.2 ships its simulator library for Intel only, so an Apple silicon simulator cannot use it. An Intel simulator build compiles, but running it needed a permission click on the Mac that was not given while the owner was away.
+- No person has played the whole campaign, so difficulty and length are unproven. The bot's direct route takes about four minutes of play. A careful first run will take longer.
+
+## Current limits
+- **First launch is slow.** macOS compiles shaders once: about 25 seconds on Desktop Medium and 48 on Desktop Ultra, measured on an M5. A message explains it. Changing preset during play can cause a shorter freeze without a message.
+- **Desktop Ultra** drops to about 29 fps in the heaviest view on an Apple M5.
+- Very dark rooms can look close to black in the Compatibility renderer. Settings has a brightness control.
+- Baked light covers the two interior missions only. Outdoor scenes use the moon, sky and lamps.
+- There is no texture streaming and no thermal sensor support, because Godot 4.7 has neither.
+- Controller buttons cannot be rebound. Keyboard and mouse can.
+- English only. There is no spoken dialogue; radio lines are subtitles.
+- Godot prints warnings about leftover objects when the game quits. Nothing visible comes of it.
+- The macOS and Windows builds are not signed by a trusted certificate. See [DEPLOYMENT](DEPLOYMENT.md).

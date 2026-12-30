@@ -137,6 +137,10 @@ func is_touch() -> bool:
 func apply() -> void:
 	active_name = resolve_preset()
 	active = PRESETS[active_name].duplicate()
+	# Developer option: --tweak=sdfgi:false,msaa:0
+	for t in str(args.get("tweak", "")).split(",", false):
+		if active.has(t.get_slice(":", 0)):
+			active[t.get_slice(":", 0)] = str_to_var(t.get_slice(":", 1))
 	var g: Dictionary = data.graphics
 	dynamic_scale = 1.0
 	var vp := get_viewport()

@@ -1,0 +1,12 @@
+{
+  "stick": { "radius": 88 },
+  "buttons": [
+    { "action": "fire", "x": 0.91, "y": 0.58, "r": 56, "icon": "pulse" },
+    { "action": "interact", "x": 0.81, "y": 0.72, "r": 46, "icon": "hand" },
+    { "action": "jump", "x": 0.94, "y": 0.80, "r": 44, "icon": "jump" },
+    { "action": "crouch", "x": 0.85, "y": 0.93, "r": 38, "icon": "crouch" },
+    { "action": "focus", "x": 0.81, "y": 0.49, "r": 38, "icon": "focus" },
+    { "action": "torch", "x": 0.95, "y": 0.36, "r": 34, "icon": "torch" },
+    { "action": "pause", "x": 0.97, "y": 0.05, "r": 30, "icon": "pause" }
+  ]
+}

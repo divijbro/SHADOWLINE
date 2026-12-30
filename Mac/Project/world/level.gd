@@ -26,6 +26,7 @@ var director: MissionDirector
 var _sun: DirectionalLight3D
 var _snow: GPUParticles3D
 var _lights_wait := 0.0
+var _baked: ImageTexture3D
 
 
 func _ready() -> void:
@@ -34,8 +35,21 @@ func _ready() -> void:
 	Events.settings_changed.connect(apply_quality)
 	apply_quality()
 	RenderingServer.global_shader_parameter_set("world_wet", wetness)
+	_load_baked_light()
 	Audio.ambience(beds)
 	Audio.music(track)
+
+
+func _load_baked_light() -> void:
+	var p := scene_file_path.get_basename() + "/baked_light.res"
+	var on := ResourceLoader.exists(p)
+	if on:
+		var b: BakedLight = load(p)
+		_baked = b.texture()
+		RenderingServer.global_shader_parameter_set("baked_light", _baked)
+		RenderingServer.global_shader_parameter_set("baked_origin", b.origin)
+		RenderingServer.global_shader_parameter_set("baked_extent", b.extent)
+	RenderingServer.global_shader_parameter_set("baked_strength", (6.0 if Settings.hardware.get("method", "") == "gl_compatibility" else 9.0) if on else 0.0)
 
 
 func start(mission: Dictionary, checkpoint: Dictionary) -> void:
@@ -134,8 +148,10 @@ func apply_quality() -> void:
 	env.volumetric_fog_enabled = q.volumetric and rd and fog_volumetric > 0.0
 	env.glow_enabled = q.glow
 	env.fog_density = fog_density * (0.45 if env.volumetric_fog_enabled else 1.0)
-	env.tonemap_exposure = exposure * Settings.data.graphics.brightness
-	env.ambient_light_energy = ambient_energy * (0.75 if q.sdfgi and rd else 1.0) * (1.15 if not rd else 1.0)
+	# The Compatibility renderer has no volumetric haze, so outdoor scenes there need less exposure.
+	var gl: bool = Settings.hardware.get("method", "") == "gl_compatibility"
+	env.tonemap_exposure = exposure * Settings.data.graphics.brightness * (0.72 if gl and sun_energy > 0.0 else 1.0)
+	env.ambient_light_energy = ambient_energy * (0.75 if q.sdfgi and rd else 1.0) * (2.3 if gl and sun_energy <= 0.0 else 1.15 if not rd else 1.0)
 	if _sun:
 		_sun.shadow_enabled = q.sun_shadows
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.shadow_quality >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

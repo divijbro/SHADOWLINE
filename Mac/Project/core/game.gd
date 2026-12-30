@@ -18,6 +18,9 @@ var _fade: ColorRect
 var _post: ColorRect
 var _hurt := 0.0
 var _menu_time := 0.0
+var _busy := false
+var _note: Label
+var _prepared := ConfigFile.new()
 
 
 func _ready() -> void:
@@ -53,6 +56,12 @@ func boot(host: Node) -> void:
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_top.add_child(_fade)
+	_note = UiKit.text("Preparing graphics for this device.\nThis happens once and can take a minute.", 24, UiKit.INK)
+	_note.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_note.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_note.visible = false
+	_top.add_child(_note)
 	_hud = Hud.new()
 	_hud.visible = false
 	_ui.add_child(_hud)
@@ -83,6 +92,30 @@ func fade(to: float, seconds := 0.45) -> void:
 	await t.finished
 
 
+## The first time a scene is drawn on a device, its driver compiles shaders, which can freeze the
+## picture for many seconds. Say so on screen before it starts, once per scene, preset and renderer.
+func _announce_first_draw(scene: String) -> String:
+	var key := "%s %s %s" % [scene.get_file().get_basename(), Settings.active_name, Settings.hardware.method]
+	if _prepared.get_sections().is_empty():
+		_prepared.load("user://prepared.cfg")
+	if _prepared.get_value(ProjectSettings.get_setting("application/config/version"), key, false):
+		return ""
+	_note.visible = true
+	for f in 3:
+		await get_tree().process_frame
+	return key
+
+
+func _settle(key: String) -> void:
+	for f in 6:
+		await get_tree().process_frame
+	_note.visible = false
+	if key:
+		_prepared.set_value(ProjectSettings.get_setting("application/config/version"), key, true)
+		if not Settings.args.has("tool"):
+			_prepared.save("user://prepared.cfg")
+
+
 func show_screen(s: Control) -> void:
 	clear_screen()
 	_screen = s
@@ -99,7 +132,10 @@ func clear_screen() -> void:
 
 func _load(path: String) -> PackedScene:
 	var began := Time.get_ticks_msec()
-	ResourceLoader.load_threaded_request(path, "", true)
+	# The headless renderer's storage is not thread-safe, so tests load on the main thread.
+	if DisplayServer.get_name() == "headless":
+		return load(path)
+	ResourceLoader.load_threaded_request(path, "", false)
 	var progress := []
 	while ResourceLoader.load_threaded_get_status(path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
 		if _screen is LoadingScreen:
@@ -119,12 +155,16 @@ func _swap(scene: PackedScene) -> void:
 
 
 func to_menu() -> void:
+	if _busy:
+		return
+	_busy = true
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
 	_hud.visible = false
 	_touch.visible = false
 	clear_screen()
+	var first := await _announce_first_draw(MENU_SCENE)
 	var s: PackedScene = await _load(MENU_SCENE)
 	await _swap(s)
 	var cam := Camera3D.new()
@@ -136,7 +176,9 @@ func to_menu() -> void:
 	_menu_time = 0.0
 	mode = Mode.MENU
 	_process(0.0)
+	await _settle(first)
 	show_screen(MainMenu.new())
+	_busy = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await fade(0.0, 1.0)
 
@@ -153,6 +195,10 @@ func continue_game() -> void:
 
 
 func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
+	# A second click on a menu button must not start a second load.
+	if _busy:
+		return
+	_busy = true
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
@@ -173,6 +219,7 @@ func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
 		while Time.get_ticks_msec() - shown < 5000 and not ls.skipped:
 			await get_tree().process_frame
 	await fade(1.0, 0.35)
+	var first := await _announce_first_draw(mission.scene)
 	await _swap(s)
 	level.start(mission, checkpoint)
 	level.player.cam.make_current()
@@ -182,9 +229,9 @@ func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
 	_hud.visible = true
 	_touch.bind(level.player)
 	mode = Mode.PLAYING
+	_busy = false
 	# Let shaders and shadow maps settle behind the fade.
-	for f in 6:
-		await get_tree().process_frame
+	await _settle(first)
 	if mode != Mode.PLAYING:
 		return
 	level.player.grab_mouse()
@@ -215,7 +262,10 @@ func resume() -> void:
 func retry() -> void:
 	var i := int(SaveGame.state.mission)
 	SaveGame.read()
-	continue_game() if int(SaveGame.state.mission) == i else start_mission(i)
+	if int(SaveGame.state.mission) == i:
+		await continue_game()
+	else:
+		await start_mission(i)
 
 
 func _on_down() -> void:
@@ -314,6 +364,7 @@ func _process(delta: float) -> void:
 	if _host == null:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
+	_hud.modulate.a = 0.0 if mode == Mode.PAUSED or _screen is DownScreen else 1.0
 	if _post:
 		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED] and Settings.active_name != "mobile_low"
 		var hidden := 0.0

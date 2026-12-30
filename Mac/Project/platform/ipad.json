@@ -1,0 +1,62 @@
+{
+ "ui": {
+  "scale": 1.0,
+  "margin": 40
+ },
+ "touch": {
+  "stick": {
+   "radius": 92
+  },
+  "buttons": [
+   {
+    "action": "fire",
+    "x": 0.92,
+    "y": 0.66,
+    "r": 56,
+    "icon": "pulse"
+   },
+   {
+    "action": "interact",
+    "x": 0.82,
+    "y": 0.77,
+    "r": 46,
+    "icon": "hand"
+   },
+   {
+    "action": "jump",
+    "x": 0.95,
+    "y": 0.82,
+    "r": 44,
+    "icon": "jump"
+   },
+   {
+    "action": "crouch",
+    "x": 0.88,
+    "y": 0.94,
+    "r": 38,
+    "icon": "crouch"
+   },
+   {
+    "action": "focus",
+    "x": 0.82,
+    "y": 0.6,
+    "r": 38,
+    "icon": "focus"
+   },
+   {
+    "action": "torch",
+    "x": 0.95,
+    "y": 0.5,
+    "r": 34,
+    "icon": "torch"
+   },
+   {
+    "action": "pause",
+    "x": 0.97,
+    "y": 0.04,
+    "r": 30,
+    "icon": "pause"
+   }
+  ]
+ }
+}

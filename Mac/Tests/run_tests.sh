@@ -1,0 +1,27 @@
+#!/bin/bash
+# Runs every automated test. By default against the project; set APP to test a built app instead.
+set -uo pipefail
+source "$(dirname "$0")/../Build/common.sh"
+LOGS="$ROOT/Mac/Build/output/tests"; mkdir -p "$LOGS"
+if [ -n "${APP:-}" ]; then RUN=("$APP"); else RUN=("$GODOT" --path "$GAME"); fi
+PIDS=(); NAMES=()
+start() { local n="$1"; shift; "$@" > "$LOGS/$n.log" 2>&1 & PIDS+=($!); NAMES+=("$n"); }
+FAILED=0
+finish() {
+  for I in "${!PIDS[@]}"; do
+    if wait "${PIDS[$I]}"; then echo "pass  ${NAMES[$I]}"; else echo "FAIL  ${NAMES[$I]}  ($LOGS/${NAMES[$I]}.log)"; FAILED=1; fi
+  done
+  PIDS=(); NAMES=()
+}
+start profiles python3 "$GAME/tools/platforms.py" check
+start unit "${RUN[@]}" --headless --fixed-fps 60 -- --tool=unit
+for N in 1 2 3 4; do start "mission_$N" "${RUN[@]}" --headless --fixed-fps 60 -- --tool=playthrough --only=$N; done
+finish
+start render_forward_plus "${RUN[@]}" --disable-vsync --resolution 1600x900 -- --tool=render_check --expect=forward_plus --preset=desktop_high --windowed --fps=0
+start render_mobile "${RUN[@]}" --disable-vsync --rendering-method mobile --resolution 1194x834 -- --tool=render_check --expect=mobile --preset=mobile_high --platform=ipad --touch --windowed --fps=0
+start render_compatibility_no_audio "${RUN[@]}" --disable-vsync --rendering-method gl_compatibility --audio-driver Dummy --resolution 803x417 -- --tool=render_check --expect=gl_compatibility --safe-mode --windowed --fps=0
+finish
+start render_angle_portrait "${RUN[@]}" --disable-vsync --rendering-method gl_compatibility --rendering-driver opengl3_angle --resolution 640x960 -- --tool=render_check --safe-mode --windowed --fps=0
+finish
+[ $FAILED = 0 ] && echo "ALL TESTS PASS" || echo "SOME TESTS FAILED"
+exit $FAILED
