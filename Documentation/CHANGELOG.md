@@ -29,6 +29,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Stillwater's edge of play is a line of floats instead of drums
 - Nobody starts a match facing a wall
 - Assists: 80 damage to an enemy a team mate finishes pays 5 coins
+- Touch screens: the ammunition no longer runs into the health bar, the gun list no longer hides behind the radar, and fire and grenade have their own signs
+- High uses SMAA alone instead of SMAA and 2x MSAA together, which cost speed for little gain
 - Gun rules for any match: all guns, or only rifles, snipers, shotguns, pistols or rockets
 - A new main menu, set in the market square of Old Town, with your own soldier in the uniform you chose
 - Aiming: sights line up with the centre of the screen, and stocks and forearms right against the eye no longer block the view

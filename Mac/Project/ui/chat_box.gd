@@ -107,7 +107,7 @@ func _base() -> float:
 
 ## On a touch screen the gun list shows on the left, so chat starts beside it.
 func _shift() -> float:
-	return 275.0 if Settings.is_touch() else 0.0
+	return 375.0 if Settings.is_touch() else 0.0
 
 
 func _draw() -> void:

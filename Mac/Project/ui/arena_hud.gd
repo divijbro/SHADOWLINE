@@ -94,7 +94,7 @@ func _process(delta: float) -> void:
 	_goal_left -= delta
 	var corner := UiKit.insets(self)
 	var wide := 140.0 if Settings.is_touch() else 200.0
-	_radar.position = Vector2(corner.x, corner.y + (160.0 if Settings.is_touch() else 0.0))
+	_radar.position = Vector2(corner.x, corner.y + (92.0 if Settings.is_touch() else 0.0))
 	_radar.size = Vector2(wide, wide)
 	_radar.visible = Settings.data.game.radar
 	for u in _struck.keys():
@@ -183,7 +183,7 @@ func _draw() -> void:
 		_banner(c.x, "Tip", _coach.text, UiKit.INK, _coach.alpha)
 	if _streak_left > 0.0:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
-		put(self, Vector2(c.x, size.y * 0.27), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
+		put(self, Vector2(c.x, size.y * 0.32), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
 	_zones(p, a, c.x, ins.y + 62.0)
 	# Health and ammunition sit in the bottom corners, or along the top where thumbs would cover them.
 	var hx := ins.x
@@ -192,8 +192,8 @@ func _draw() -> void:
 	var ay := size.y - ins.w
 	if touch:
 		hy = ins.y + 56.0
-		ax = ins.x + 250.0
-		ay = ins.y + 140.0
+		ax = ins.x + 415.0
+		ay = ins.y + 76.0
 	_health(p, Vector2(hx, hy), 250.0 if touch else 340.0)
 	var g := p.current()
 	var left := p.ammo[p.gun]
@@ -201,7 +201,7 @@ func _draw() -> void:
 	put(self, Vector2(ax, ay - 56), g.name, 20, UiKit.AMBER, HORIZONTAL_ALIGNMENT_RIGHT, 300)
 	if a.fixed_gun(a.me) < 0:
 		for i in int(Arsenal.FRAG.mag):
-			var at := Vector2(ax - 8 - i * 22, ay - 92)
+			var at := Vector2(ax - 8 - i * 22, ay - 92) if not touch else Vector2(ax + 16 + i * 22, ay - 27)
 			var ink := Color(UiKit.INK, 0.95 if i < p.grenades else 0.22)
 			draw_circle(at, 7.0, ink)
 			draw_rect(Rect2(at + Vector2(-3, -12), Vector2(6, 5)), ink)
@@ -397,7 +397,7 @@ func _feed_list(ins: Vector4) -> void:
 
 func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 	var y := size.y * (0.5 if not Settings.is_touch() else 0.42) - 5 * 27.0
-	var x := size.x - ins.z if not Settings.is_touch() else ins.x + 250.0
+	var x := size.x - ins.z if not Settings.is_touch() else ins.x + 350.0
 	if p.arena.config.arms != "all":
 		return
 	var ladder: bool = p.arena.config.mode == "guns"

@@ -6,7 +6,7 @@ Mobile profiles are offered on iPad and Android, and Low to Ultra on Mac and Win
 |---|---|---|---|---|---|---|---|
 | Resolution scale | 60% | 70% | 80% | 75% FSR | 77% FSR | 100% | 100% |
 | Pixels aimed for (see below) | 0.65 M | 1.1 M | 2.1 M | 1.3 M | 2.3 M | 5 M | 9 M |
-| Antialiasing | Off | Off | 2x MSAA | FXAA | 2x MSAA | 2x MSAA | 4x MSAA |
+| Antialiasing | Off | Off | 2x MSAA | FXAA | 2x MSAA | SMAA | 4x MSAA |
 | Edge smoothing after drawing | None | None | None | FXAA (Mac: none) | None | SMAA | SMAA |
 | Shadow map | 1024 | 1024 | 2048 | 2048 | 2048 | 4096 | 8192 |
 | Sun and moon shadows | No | Yes | Yes | Yes | Yes | Yes | Yes |

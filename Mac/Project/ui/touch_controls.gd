@@ -33,10 +33,12 @@ func bind(p: Player) -> void:
 		_layout = _layout.duplicate(true)
 		for b in _layout.buttons:
 			var to: Array = {"interact": ["reload", "reload"], "decoy": ["next_gun", "next"], "torch": ["prev_gun", "prev"]}.get(b.action, [])
+			if b.action == "fire":
+				b.icon = "bullet"
 			if to:
 				b.action = to[0]
 				b.icon = to[1]
-		_layout.buttons.append({"action": "decoy", "x": 0.72, "y": 0.74, "r": 34, "icon": "decoy"})
+		_layout.buttons.append({"action": "decoy", "x": 0.72, "y": 0.74, "r": 34, "icon": "frag"})
 
 
 func release_all() -> void:
@@ -142,6 +144,20 @@ func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
 	match kind:
 		"pulse":
 			draw_polyline(PackedVector2Array([p + Vector2(0.25, -1) * k, p + Vector2(-0.45, 0.1) * k, p + Vector2(0.1, 0.1) * k, p + Vector2(-0.25, 1) * k, p + Vector2(0.5, -0.15) * k, p + Vector2(-0.05, -0.15) * k, p + Vector2(0.25, -1) * k]), c, 2.5, true)
+		"bullet":
+			# A round, nose up.
+			var nose := PackedVector2Array([p + Vector2(-0.34, 0.95) * k])
+			for i in 9:
+				var a := PI + PI * i / 8.0
+				nose.append(p + Vector2(cos(a) * 0.34, -0.25 + sin(a) * 0.72) * k)
+			nose.append(p + Vector2(0.34, 0.95) * k)
+			nose.append(nose[0])
+			draw_polyline(nose, c, 2.5, true)
+			draw_line(p + Vector2(-0.34, 0.12) * k, p + Vector2(0.34, 0.12) * k, c, 2.5, true)
+		"frag":
+			draw_circle(p + Vector2(0, 0.22) * k, k * 0.62, c)
+			draw_rect(Rect2(p + Vector2(-0.22, -0.78) * k, Vector2(0.44, 0.34) * k), c)
+			draw_line(p + Vector2(0.2, -0.72) * k, p + Vector2(0.72, -0.2) * k, c, 2.5, true)
 		"hand":
 			draw_arc(p, k * 0.8, 0, TAU, 28, c, 2.5, true)
 			draw_circle(p, k * 0.28, c)
