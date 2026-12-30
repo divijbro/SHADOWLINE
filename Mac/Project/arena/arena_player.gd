@@ -167,7 +167,7 @@ func take(hp: float, amount: float, from: Vector3) -> void:
 	Events.player_hurt.emit(amount, from)
 
 
-func drop() -> void:
+func drop(_with := -1) -> void:
 	dead = true
 	health = 0.0
 	state = State.DOWN

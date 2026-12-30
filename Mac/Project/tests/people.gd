@@ -50,11 +50,13 @@ func _ready() -> void:
 			for i in 6:
 				await _shot("run_%d" % i, Vector3(-3.4, 1.2, 0), Vector3(0, 0.95, 0), 0.10)
 		"fall":
-			var f := _one(1, Vector3.ZERO, 2, Vector2.ZERO)
+			# Hit from the front, from behind, from one side, and thrown by a blast.
+			var all: Array = range(4).map(func(k): return _one(k, Vector3((k - 1.5) * 2.0, 0, 0), 2, Vector2.ZERO))
 			await get_tree().create_timer(0.5).timeout
-			f.fall(true)
+			for k in 4:
+				all[k].fall(true, [Vector3.BACK, Vector3.FORWARD, Vector3(1, 0, 0.4), Vector3.BACK][k], 1.0 if k == 3 else 0.0)
 			for i in 6:
-				await _shot("fall_%d" % i, Vector3(-3.6, 1.3, -1.6), Vector3(0, 0.7, 0.4), 0.10)
+				await _shot("fall_%d" % i, Vector3(-3.0, 2.6, -8.0), Vector3(0, 0.5, 0.4), 0.13)
 		_:
 			var speeds := [Vector2.ZERO, Vector2(0, 1.6), Vector2(0, 5.2), Vector2(4.0, 0), Vector2(0, -2.5), Vector2.ZERO, Vector2(0, 2.0)]
 			for i in 7:
@@ -67,8 +69,11 @@ func _ready() -> void:
 
 func _one(i: int, at: Vector3, gun: int, speed: Vector2, crouch := 0.0, look := 0.0) -> FighterBody:
 	var b := FighterBody.new(FighterBody.RED if i % 2 else FighterBody.BLUE, i, [i if Settings.args.has("outfits") else 0, i if Settings.args.has("outfits") else 0])
-	add_child(b)
-	b.position = at
+	# A fighter's body moves about its parent, as it does in a match.
+	var stand := Node3D.new()
+	add_child(stand)
+	stand.position = at
+	stand.add_child(b)
 	b.carry(gun)
 	b.speed = speed
 	b.crouch = crouch

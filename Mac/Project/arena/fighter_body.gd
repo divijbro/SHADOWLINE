@@ -24,10 +24,15 @@ var color := RED
 var who := 0
 var look := [0, 0]  # uniform and gun finish, see Wardrobe
 var _rig: Node3D
+var _rig_rest: Basis
 var _gun: MeshInstance3D
 var _gun_index := -1
 var _gait := randf()
 var _fall := 0.0
+var _way := 1.0  # 1 falls on the back, -1 on the face
+var _turn_to := 0.0  # how far the body turns while it falls
+var _slip := Vector3.ZERO  # where the push carries it
+var _lift := 0.0  # how high a blast throws it
 var _kick := 0.0
 var _bend := 0.0
 var _move := Vector2.ZERO
@@ -62,6 +67,7 @@ func _ready() -> void:
 	_rig = (_scenes[id] as PackedScene).instantiate()
 	_rig.rotation.y = PI  # the model faces +Z
 	_rig.scale = BUILD
+	_rig_rest = _rig.basis
 	add_child(_rig)
 	_man = HumanRig.new(_rig.find_children("*", "Skeleton3D", true, false)[0])
 	_tall = _man.bind_height() / 0.895
@@ -143,9 +149,17 @@ func shot() -> void:
 	_flash.visible = true
 
 
-func fall(on: bool) -> void:
+## `push` is the way the hit was travelling, in this fighter's own space. A blast (`hard` 1) throws the body.
+func fall(on: bool, push := Vector3.BACK, hard := 0.0) -> void:
+	position = Vector3.ZERO
 	if on:
 		_side = 1.0 if randf() < 0.5 else -1.0
+		push.y = 0.0
+		push = push.normalized() if push.length() > 0.01 else Vector3.BACK
+		_way = 1.0 if push.z > -0.25 else -1.0
+		_turn_to = clampf(atan2(push.x * _way, push.z * _way), -0.9, 0.9) + randf_range(-0.2, 0.2)
+		_slip = push * lerpf(randf_range(0.15, 0.45), 1.7, hard)
+		_lift = 0.75 * hard
 		create_tween().tween_property(self, "_fall", 1.0, 0.72).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN_OUT)
 	else:
 		_fall = 0.0
@@ -186,10 +200,14 @@ func _process(delta: float) -> void:
 	_torso(go, run)
 	_man.hold_gun(_gun.transform, GunModel.get_gun(_gun_index).hold)
 	_man.send()
-	# Falling: knees give way, then the body goes over backwards with a twist.
-	rotation.x = _fall * _fall * 1.56
-	rotation.z = _fall * 0.22 * _side
-	position.y = _fall * 0.05 - sin(_fall * PI) * 0.17
+	# Falling: knees give way, then the body goes over the way it was hit, with a twist.
+	if _fall > 0.0:
+		var over := Basis(Vector3.UP, _turn_to * _fall) * Basis(Vector3.RIGHT, _fall * _fall * 1.56 * _way) * Basis(Vector3.BACK, _fall * 0.22 * _side)
+		_rig.basis = over * _rig_rest
+		position = _slip.rotated(Vector3.UP, rotation.y) * _fall
+		position.y = _fall * (0.05 if _way > 0.0 else 0.07) - sin(_fall * PI) * (0.17 - _lift)
+	elif _rig.basis != _rig_rest:
+		_rig.basis = _rig_rest
 
 
 ## Reads one bone's turn from a clip, blended between samples.

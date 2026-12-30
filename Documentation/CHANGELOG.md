@@ -24,6 +24,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Bigger explosions, with fire, rolling smoke, a scorch mark and a camera that shakes when they are close
 - Bullet marks are easy to see now. They used to be almost transparent
 - Short tips in the first matches that teach aiming, grenades, slides, kits and barrels. Each shows once and can be turned off
+- Fighters fall the way they were hit, onto the back, the face or a side, and explosions throw them
 - Gun rules for any match: all guns, or only rifles, snipers, shotguns, pistols or rockets
 - A new main menu, set in the market square of Old Town, with your own soldier in the uniform you chose
 - Aiming: sights line up with the centre of the screen, and the stock no longer blocks the view

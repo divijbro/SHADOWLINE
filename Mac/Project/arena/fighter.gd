@@ -20,6 +20,7 @@ var health := Arsenal.HEALTH
 var _nades := 2
 var _mark: Fuel  # a barrel worth shooting instead of the enemy beside it
 var _mark_wait := 0.0
+var _hit_from := Vector3.ZERO
 var _nade_wait := 2.0
 var yaw := 0.0
 var pitch := 0.0
@@ -143,6 +144,7 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 
 func take(hp: float, _amount: float, from: Vector3) -> void:
 	health = hp
+	_hit_from = from
 	if driven and _foe == 0:
 		_last_seen = from
 		_unseen = 0.0
@@ -162,13 +164,21 @@ func hear(at: Vector3) -> void:
 		_unseen = 1.0
 
 
-func drop() -> void:
+func drop(with := -1) -> void:
 	dead = true
 	health = 0.0
 	collision_layer = 0
 	velocity = Vector3.ZERO
 	body.speed = Vector2.ZERO
-	body.fall(true)
+	var push := global_position - _hit_from
+	push.y = 0.0
+	push = push.normalized()
+	var hard := 1.0 if with in [Arsenal.FRAG_ID, Arsenal.FUEL_ID] or with >= 0 and with < Arsenal.GUNS.size() and Arsenal.gun(with).get("projectile", false) else 0.0
+	# Nobody is thrown through a wall.
+	var way := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.9, global_position + Vector3.UP * 0.9 + push * 2.6, 1)
+	if hard > 0.0 and is_inside_tree() and not get_world_3d().direct_space_state.intersect_ray(way).is_empty():
+		hard = 0.15
+	body.fall(true, push.rotated(Vector3.UP, -body.rotation.y), hard)
 	Audio.play_at("land", global_position, -2.0, 0.8)
 	var t := create_tween()
 	t.tween_interval(ArenaMatch.RESPAWN - 0.4)

@@ -147,9 +147,9 @@ func _fight() -> void:
 
 ## One grenade for two enemies.
 func _frag() -> void:
-	_put(Vector3(-9, 1.25, 21.0), -20, 4)
+	_put(Vector3(-9, 1.25, 21.0), -20, -4)
 	_p.select(2)
-	var foes := _foes([Vector3(-7.4, 1.2, 9.4), Vector3(-9.2, 1.2, 8.4)])
+	var foes := _foes([Vector3(-7.2, 1.2, 11.4), Vector3(-9.2, 1.2, 10.8)])
 	for f in foes:
 		_m.health[f.uid] = 150.0  # already hurt, as after a burst
 	var spot := (foes[0]._to + foes[1]._to) * 0.5

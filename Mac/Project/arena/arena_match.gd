@@ -489,7 +489,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"down":
 			roster = d.roster
 			if units.has(d.uid):
-				units[d.uid].drop()
+				units[d.uid].drop(d.gun)
 			if config.mode == "guns" and units.has(d.by):
 				units[d.by].rearm()
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
