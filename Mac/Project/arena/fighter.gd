@@ -11,6 +11,16 @@ const SKILL: Array[Dictionary] = [
 	{"react": 0.16, "error": 1.0, "turn": 11.0, "burst": 0.92, "sight": 90.0, "strafe": 1.0},
 ]
 
+## How a bot likes to fight. None hits harder or aims better: they only choose differently.
+## flank: chance to go round an enemy instead of straight at them. keep: how far off it stays.
+## hide: how readily it takes cover. likes: guns it picks more often.
+const KINDS: Array[Dictionary] = [
+	{"id": "steady", "flank": 0.35, "keep": 1.0, "hide": 1.0, "likes": ["kestrel", "avalanche"]},
+	{"id": "rusher", "flank": 0.2, "keep": 0.7, "hide": 0.8, "likes": ["wasp", "breaker", "pulse"]},
+	{"id": "marksman", "flank": 0.1, "keep": 1.35, "hide": 1.2, "likes": ["ridgeline", "longline", "trident"]},
+	{"id": "flanker", "flank": 0.6, "keep": 1.0, "hide": 1.1, "likes": ["kestrel", "wasp", "k7"]},
+]
+
 var arena: ArenaMatch
 var uid := 0
 var driven := false
@@ -59,6 +69,10 @@ var _goal := Vector3.ZERO
 var _cover := Vector3.INF  # where this bot is hiding, or INF
 var _hold := 0.0  # seconds left behind cover
 var _hide_wait := 0.0
+var _kind: Dictionary = KINDS[0]
+var _via := Vector3.INF  # a place off to the side of an enemy, on the way round, or INF
+var _via_left := 0.0
+var _flank_wait := 0.0  # seconds until it may think about going round again
 var _ear := 0.0
 var _rng := RandomNumberGenerator.new()
 
@@ -82,11 +96,17 @@ func _ready() -> void:
 	body.visible = false
 	_rng.randomize()
 	if driven:
+		_kind = kind_for(uid)
 		_agent = NavigationAgent3D.new()
 		_agent.path_desired_distance = 0.6
 		_agent.target_desired_distance = 1.2
 		_agent.path_max_distance = 3.0
 		add_child(_agent)
+
+
+## Neighbouring numbers are on opposite teams, so both sides get the same mix.
+static func kind_for(id: int) -> Dictionary:
+	return KINDS[(id >> 1) % KINDS.size()]
 
 
 func grounded() -> bool:
@@ -137,6 +157,8 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 		_foe = 0
 		_unseen = 99.0
 		_cover = Vector3.INF
+		_via = Vector3.INF
+		_flank_wait = _rng.randf_range(0.0, 2.0)
 		_hold = 0.0
 		_goal = at
 		_choose_gun(randf_range(8.0, 40.0))
@@ -426,6 +448,8 @@ func _choose_gun(d: float) -> void:
 		var score: float = -absf(log(maxf(d, 2.0) / Arsenal.GUNS[i].best)) + _rng.randf() * 1.6
 		if Arsenal.GUNS[i].get("projectile", false):
 			score -= 0.7
+		if Arsenal.GUNS[i].id in _kind.likes:
+			score += 0.6
 		if score > best_score:
 			best_score = score
 			best = i
@@ -451,12 +475,23 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_think = 0.4
 		if foe and _hide_wait <= 0.0 and _cover == Vector3.INF and (_reload > 0.8 or health < Arsenal.HEALTH * 0.4):
 			_hide_wait = 4.0
-			if _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill]:
+			if _rng.randf() < [0.25, 0.5, 0.75, 0.9][skill] * float(_kind.hide):
 				_cover = _find_cover(foe.eye_point() if foe is Fighter else foe.cam.global_position)
 				if _cover != Vector3.INF:
 					_hold = 3.0 if health < Arsenal.HEALTH * 0.4 else _reload + 0.6
+		_via_left -= 0.4
+		_flank_wait -= 0.4
+		if _via != Vector3.INF and (_via_left <= 0.0 or _cover != Vector3.INF or _stuck > 1.0 or _via.distance_to(global_position) < 2.0 or (foe and foe.global_position.distance_to(global_position) < 8.0)):
+			_via = Vector3.INF
+		elif _via == Vector3.INF and _flank_wait <= 0.0 and (foe or _unseen < 5.0):
+			_flank_wait = 5.0
+			if _rng.randf() < float(_kind.flank) * [0.3, 0.7, 1.0, 1.0][skill]:
+				_via = way_round(foe.global_position if foe else _last_seen)
+				_via_left = 7.0
 		if _cover != Vector3.INF:
 			_goal = _cover
+		elif _via != Vector3.INF:
+			_goal = _via
 		elif foe:
 			_goal = foe.global_position
 		elif _unseen < 6.0:
@@ -475,12 +510,16 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 	if _cover != Vector3.INF:
 		# Straight to cover, then low and still until it is safe.
 		_crouch(foe == null and _agent.is_navigation_finished())
+	elif foe and _via != Vector3.INF:
+		# Keeps going round, and shoots on the way.
+		speed = 5.6
+		_crouch(false)
 	elif foe:
 		speed = 4.0
 		var to := foe.global_position - global_position
 		to.y = 0.0
 		var d := to.length()
-		var keep: float = clampf(Arsenal.gun(gun).best * 0.7, 4.0, 28.0)
+		var keep: float = clampf(Arsenal.gun(gun).best * 0.7 * float(_kind.keep), 3.5, 34.0)
 		var side := to.normalized().cross(Vector3.UP) * _strafe
 		if d < keep * 0.6 or (health < Arsenal.HEALTH * 0.3 and d < 25.0):
 			want = -to.normalized() * 0.8 + side
@@ -525,6 +564,31 @@ func _find_cover(threat: Vector3) -> Vector3:
 			best = at
 			best_d = d
 	return best
+
+
+## A spot to the side of `at` with a walkable route that does not lead past it, or INF.
+func way_round(at: Vector3) -> Vector3:
+	var to := at - global_position
+	to.y = 0.0
+	var d := to.length()
+	if d < 12.0 or d > 45.0:
+		return Vector3.INF
+	var side := to.normalized().cross(Vector3.UP) * (1.0 if _rng.randf() < 0.5 else -1.0)
+	for turn: float in [1.0, -1.0]:
+		var spot := _nearest(at + side * turn * clampf(d * 0.6, 7.0, 13.0))
+		if spot.distance_to(at) < 5.0 or absf(spot.y - at.y) > 4.0:
+			continue
+		var path := NavigationServer3D.map_get_path(_agent.get_navigation_map(), global_position, spot, true)
+		if path.size() < 2 or path[-1].distance_to(spot) > 1.5:
+			continue
+		var length := 0.0
+		var nearest := INF
+		for i in range(1, path.size()):
+			length += path[i - 1].distance_to(path[i])
+			nearest = minf(nearest, Geometry3D.get_closest_point_to_segment(at, path[i - 1], path[i]).distance_to(at))
+		if length < d * 2.2 and nearest > 4.5:
+			return spot
+	return Vector3.INF
 
 
 ## Heads for where the fight probably is: a random enemy's area, or a random spawn point.

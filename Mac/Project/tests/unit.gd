@@ -546,6 +546,40 @@ func test_fuel_barrels() -> void:
 	check(seen, "a good bot shoots the barrel beside its enemy")
 
 
+func test_bot_kinds() -> void:
+	var sides := [[], []]
+	for id in range(2, 10):
+		sides[id % 2].append(Fighter.kind_for(id).id)
+	equal(sides[0], sides[1], "both teams get the same kinds of bot")
+	for k in Fighter.KINDS:
+		for id: String in k.likes:
+			check(Arsenal.index_of(id) >= 0, "%s likes a real gun: %s" % [k.id, id])
+	for map: String in ArenaMatch.MAPS:
+		await Game.start_match({"map": map, "mode": "teams", "fighters": 4, "minutes": 5, "skill": 2})
+		for i in 4:
+			await get_tree().physics_frame
+		var m := Game.level.arena
+		var bot: Fighter = m.units.values().filter(func(u): return u is Fighter)[0]
+		var spawns := Game.level.spawns
+		var asked := 0
+		var found := 0
+		for a in spawns:
+			for b in spawns:
+				var d := a.origin.distance_to(b.origin)
+				if d < 12.0 or d > 45.0 or absf(a.origin.y - b.origin.y) > 2.0:
+					continue
+				bot.global_position = a.origin
+				var spot := bot.way_round(b.origin)
+				asked += 1
+				if spot != Vector3.INF:
+					found += 1
+					if spot.distance_to(b.origin) < 5.0:
+						check(false, "%s: a way round ends beside the enemy" % map)
+		check(asked > 0 and found > asked * 0.15, "%s: ways round exist (%d of %d)" % [map, found, asked])
+		bot.global_position = spawns[0].origin
+		equal(bot.way_round(spawns[0].origin + Vector3.BACK * 3.0), Vector3.INF, "nobody goes round someone three metres away")
+
+
 func test_spawn_views() -> void:
 	for map: String in ArenaMatch.MAPS:
 		await Game.start_match({"map": map, "mode": "teams", "fighters": 2, "minutes": 5, "skill": 0})
