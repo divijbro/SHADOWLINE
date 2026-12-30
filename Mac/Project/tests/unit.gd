@@ -608,6 +608,40 @@ func test_who_got_you() -> void:
 	check(p.dead and m.fallen.is_empty(), "nobody is blamed for your own mistake")
 
 
+func test_team_calls() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 6, "minutes": 5, "skill": 3})
+	var m := Game.level.arena
+	var bots := m.units.values().filter(func(u): return u is Fighter)
+	var side := bots.filter(func(b): return not m.enemies(m.me, b.uid))
+	var other: Fighter = bots.filter(func(b): return m.enemies(m.me, b.uid))[0]
+	for b in bots:
+		b.stand_by()
+	var spot := Vector3(3, 0, 4)
+	var came := 0
+	for i in 40:
+		for b in [side[1], other]:
+			b.global_position = side[0].global_position + Vector3(2, 0, 0)
+			b._unseen = 99.0
+			b._ear = 0.0
+			b._hold = 0.0
+			b.health = Arsenal.HEALTH
+		side[0]._call_out(spot)
+		came += int(side[1]._unseen < 2.0 and side[1]._last_seen.distance_to(spot) < 9.0)
+		if other._unseen < 2.0:
+			check(false, "the other team does not hear it")
+	check(came > 12 and came < 40, "good bots usually answer a call (%d of 40)" % came)
+	# A live grenade at someone's feet makes them run, whatever they were doing.
+	equal(side[0]._from_grenade(), Vector3.ZERO, "nothing to run from")
+	Grenade.throw(m, other.uid, side[0].global_position + Vector3(1.0, 0.3, 0), Vector3.ZERO)
+	check(side[0]._from_grenade().length() > 0.9, "an enemy grenade is run from")
+	Grenade.throw(m, side[1].uid, other.global_position + Vector3(0, 0.3, 40.0), Vector3.ZERO)
+	side[1].global_position += Vector3(80, 0, 0)
+	side[1]._unseen = 99.0
+	side[1]._ear = 0.0
+	side[0]._call_out(spot)
+	equal(side[1]._unseen, 99.0, "a call does not carry across the map")
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):

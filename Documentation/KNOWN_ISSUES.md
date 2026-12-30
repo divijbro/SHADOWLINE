@@ -6,7 +6,7 @@
 - iPad joins by typing the host's address. Finding games automatically there needs a permission that Apple grants on request.
 - The host's device is the referee, and it leaves with the host. The match ends for everyone.
 - Hits are decided on the shooter's screen and checked by the host for plausible damage and rate. The host does not re-check line of sight, so a modified game could still cheat.
-- Bots use stairs but not jumps. They go round single enemies, but do not plan together.
+- Bots use stairs but not jumps. They go round single enemies and call out enemies to each other, but do not plan an attack together.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.
 
 - Chat has no block list for single people and no word filter. It can be turned off in Settings.

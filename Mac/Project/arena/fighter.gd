@@ -21,6 +21,8 @@ const KINDS: Array[Dictionary] = [
 	{"id": "flanker", "flank": 0.6, "keep": 1.0, "hide": 1.1, "likes": ["kestrel", "wasp", "k7"]},
 ]
 
+const CALL := 26.0  # metres a call to team mates carries
+
 var arena: ArenaMatch
 var uid := 0
 var driven := false
@@ -69,6 +71,8 @@ var _goal := Vector3.ZERO
 var _cover := Vector3.INF  # where this bot is hiding, or INF
 var _hold := 0.0  # seconds left behind cover
 var _hide_wait := 0.0
+var _scare := 0.0  # seconds until it next looks for grenades
+var _flee := Vector3.ZERO
 var _kind: Dictionary = KINDS[0]
 var _via := Vector3.INF  # a place off to the side of an enemy, on the way round, or INF
 var _via_left := 0.0
@@ -329,9 +333,29 @@ func _look_around(s: Dictionary) -> void:
 	if best:
 		if best != _foe:
 			_seen = 0.0
+			_call_out(arena.units[best].global_position)
 		_foe = best
 		_unseen = 0.0
 		_last_seen = arena.units[best].global_position
+
+
+## Tells team mates nearby where an enemy is. Those with nothing better to do come and help, by skill.
+func _call_out(at: Vector3) -> void:
+	if not arena.teams():
+		return
+	for u in arena.units.values():
+		if u is Fighter and u != self and u.driven and not u.dead and not arena.enemies(uid, u.uid) and u.global_position.distance_to(global_position) < CALL:
+			u.called(at)
+
+
+## A team mate saw someone. It is hearsay, so the place is only roughly right.
+func called(at: Vector3) -> void:
+	if _unseen < 4.0 or _hold > 0.0 or _ear > 0.0 or health < Arsenal.HEALTH * 0.45:
+		return
+	_ear = 3.0
+	if _rng.randf() < [0.15, 0.4, 0.6, 0.75][skill]:
+		_last_seen = at + Vector3(_rng.randfn(), 0, _rng.randfn()) * 1.5
+		_unseen = 1.0
 
 
 func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
@@ -394,6 +418,10 @@ func _throw(delta: float) -> void:
 	var drop := maxf(d * tan(lift) - to.y, 1.0)
 	var v := sqrt(Grenade.GRAVITY * d * d / (2.0 * cos(lift) * cos(lift) * drop))
 	var flat := Vector3(to.x, 0, to.z).normalized()
+	# Not into a wall or a low ceiling, which would send it straight back.
+	var out := flat * cos(lift) + Vector3.UP * sin(lift)
+	if not get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(eye_point(), eye_point() + out * 5.0, 1)).is_empty():
+		return
 	_nades -= 1
 	_cool = 0.6
 	arena.fired(uid, Arsenal.FRAG_ID, eye_point() + flat * 0.4, PackedVector3Array([eye_point() + flat * 0.4 + (flat * cos(lift) + Vector3.UP * sin(lift)) * v]), [])
@@ -538,6 +566,14 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		_crouch(s.strafe > 0.8 and _strafe == 0.0 and d > 14.0)
 	else:
 		_crouch(false)
+	_scare -= delta
+	if _scare <= 0.0:
+		_scare = [0.7, 0.45, 0.3, 0.2][skill]
+		_flee = _from_grenade()
+	if _flee != Vector3.ZERO:
+		want = _flee
+		speed = 5.6
+		_crouch(false)
 	if crouched:
 		speed = 2.0
 	velocity.x = lerpf(velocity.x, want.x * speed, 1.0 - exp(-9.0 * delta))
@@ -553,6 +589,27 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 	_air = not is_on_floor()
 	if global_position.y < -30.0:
 		arena.strike(uid, uid, 999.0, gun, false, global_position)
+
+
+## Which way to run from a live grenade close by, or zero. Bots notice one about as fast as they notice people.
+func _from_grenade() -> Vector3:
+	for g: Grenade in get_tree().get_nodes_in_group("grenade"):
+		if not (g.uid == uid or arena.enemies(uid, g.uid)) or absf(g.global_position.y - global_position.y) > 2.5:
+			continue
+		var away := global_position - g.global_position
+		away.y = 0.0
+		if away.length() > 6.5:
+			continue
+		away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT.rotated(Vector3.UP, _rng.randf() * TAU)
+		# Straight away if there is room, otherwise off to whichever side is open.
+		var space := get_world_3d().direct_space_state
+		for turn: float in [0.0, 0.9, -0.9, 1.6, -1.6]:
+			var way := away.rotated(Vector3.UP, turn)
+			var from := global_position + Vector3.UP * 0.7
+			if space.intersect_ray(PhysicsRayQueryParameters3D.create(from, from + way * 3.0, 1)).is_empty():
+				return way
+		return away
+	return Vector3.ZERO
 
 
 ## The nearest reachable spot within nine metres that the enemy cannot see, or INF.
@@ -602,6 +659,11 @@ func way_round(at: Vector3) -> Vector3:
 func _wander() -> Vector3:
 	if arena.zones and _rng.randf() < 0.85:
 		return _nearest(_zone_to_take() + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3)))
+	# In a team, someone usually keeps a person company instead of roaming alone.
+	if arena.teams() and not arena.practice() and _rng.randf() < 0.3:
+		for u in arena.units:
+			if u != uid and not arena.roster[u].bot and not arena.enemies(uid, u) and not arena.units[u].dead:
+				return _nearest(arena.units[u].global_position + Vector3(_rng.randf_range(-6, 6), 0, _rng.randf_range(-6, 6)))
 	var foes := arena.units.keys().filter(func(u): return arena.enemies(uid, u) and not arena.units[u].dead)
 	var at: Vector3
 	if foes and _rng.randf() < 0.65:
