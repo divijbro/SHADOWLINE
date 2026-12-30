@@ -1,0 +1,214 @@
+class_name Level
+extends Node3D
+## Root of every playable scene. Owns the environment, applies graphics quality, spawns the player.
+
+@export var spawn := Transform3D.IDENTITY
+@export var sky := {}
+@export var ambient_color := Color(0.3, 0.36, 0.48)
+@export var ambient_energy := 0.5
+@export var fog_color := Color(0.2, 0.25, 0.33)
+@export var fog_density := 0.01
+@export var fog_volumetric := 0.02
+@export var sun_color := Color(0.6, 0.7, 1.0)
+@export var sun_energy := 0.0
+@export var sun_angles := Vector3(-30, 40, 0)
+@export var sun_exposure := 0.2
+@export var exposure := 1.0
+@export var snowfall := 0.0
+@export var dust := 0.0
+@export var wetness := 0.0
+@export var beds: Array = []
+@export var track := "calm"
+
+var env: Environment
+var player: Player
+var director: MissionDirector
+var _sun: DirectionalLight3D
+var _snow: GPUParticles3D
+var _lights_wait := 0.0
+
+
+func _ready() -> void:
+	_make_environment()
+	_make_particles()
+	Events.settings_changed.connect(apply_quality)
+	apply_quality()
+	RenderingServer.global_shader_parameter_set("world_wet", wetness)
+	Audio.ambience(beds)
+	Audio.music(track)
+
+
+func start(mission: Dictionary, checkpoint: Dictionary) -> void:
+	player = Player.new()
+	player.name = "Player"
+	add_child(player)
+	player.place(spawn)
+	player.armed = mission.id != "last_light"
+	director = MissionDirector.new()
+	director.name = "Director"
+	add_child(director)
+	if checkpoint.is_empty():
+		director.begin(mission)
+		director.save_checkpoint(true)
+	else:
+		player.load_state(checkpoint.player)
+		director.begin(mission, checkpoint)
+
+
+func _make_environment() -> void:
+	env = Environment.new()
+	env.background_mode = Environment.BG_SKY
+	var s := Sky.new()
+	var m := ShaderMaterial.new()
+	m.shader = load("res://assets/shaders/sky.gdshader")
+	m.set_shader_parameter("noise_tex", load("res://assets/textures/macro_noise.png"))
+	for k in sky:
+		m.set_shader_parameter(k, sky[k])
+	s.sky_material = m
+	s.radiance_size = Sky.RADIANCE_SIZE_128
+	s.process_mode = Sky.PROCESS_MODE_INCREMENTAL
+	env.sky = s
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = ambient_color
+	env.ambient_light_energy = ambient_energy
+	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if sun_energy > 0.0 else Environment.REFLECTION_SOURCE_DISABLED
+	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.fog_enabled = true
+	env.fog_light_color = fog_color
+	env.fog_density = fog_density
+	env.fog_sky_affect = 0.0
+	env.fog_aerial_perspective = 0.35 if sun_energy > 0.0 else 0.0
+	env.volumetric_fog_density = fog_volumetric
+	env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
+	env.volumetric_fog_emission = fog_color
+	env.volumetric_fog_emission_energy = 0.12
+	env.volumetric_fog_length = 72.0
+	env.volumetric_fog_anisotropy = 0.45
+	env.volumetric_fog_sky_affect = 0.25
+	env.volumetric_fog_ambient_inject = 0.3
+	env.glow_intensity = 0.7
+	env.glow_bloom = 0.04
+	env.glow_hdr_threshold = 1.1
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN
+	env.ssao_radius = 1.4
+	env.ssao_intensity = 2.4
+	env.ssao_power = 1.6
+	env.ssao_light_affect = 0.12
+	env.ssil_intensity = 0.9
+	env.ssr_max_steps = 48
+	env.ssr_fade_in = 0.15
+	env.ssr_fade_out = 2.0
+	env.sdfgi_use_occlusion = true
+	env.sdfgi_cascades = 4
+	env.sdfgi_min_cell_size = 0.25
+	env.sdfgi_energy = 0.9
+	env.adjustment_enabled = true
+	env.adjustment_contrast = 1.06
+	env.adjustment_saturation = 1.08
+	var we := WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	if sun_energy > 0.0:
+		_sun = DirectionalLight3D.new()
+		_sun.rotation_degrees = sun_angles
+		_sun.light_color = sun_color
+		_sun.light_energy = sun_energy
+		_sun.shadow_blur = 1.4
+		_sun.light_angular_distance = 0.8
+		_sun.directional_shadow_max_distance = 90.0
+		_sun.light_volumetric_fog_energy = 0.12
+		_sun.shadow_normal_bias = 3.0
+		_sun.shadow_bias = 0.12
+		_sun.set_meta("exposure", sun_exposure)
+		_sun.add_to_group("sky_light")
+		add_child(_sun)
+
+
+func apply_quality() -> void:
+	var q: Dictionary = Settings.active
+	var rd: bool = Settings.hardware.get("method", "") == "forward_plus"
+	env.ssao_enabled = q.ssao and rd
+	env.ssil_enabled = q.ssil and rd
+	env.ssr_enabled = q.ssr and rd
+	env.sdfgi_enabled = q.sdfgi and rd
+	env.volumetric_fog_enabled = q.volumetric and rd and fog_volumetric > 0.0
+	env.glow_enabled = q.glow
+	env.fog_density = fog_density * (0.45 if env.volumetric_fog_enabled else 1.0)
+	env.tonemap_exposure = exposure * Settings.data.graphics.brightness
+	env.ambient_light_energy = ambient_energy * (0.75 if q.sdfgi and rd else 1.0) * (1.15 if not rd else 1.0)
+	if _sun:
+		_sun.shadow_enabled = q.sun_shadows
+		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.shadow_quality >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+		_sun.directional_shadow_max_distance = 90.0 if q.shadow_quality >= 2 else 45.0
+	if _snow:
+		_snow.amount_ratio = clampf(q.particles / 1.5, 0.1, 1.0)
+	for g in get_tree().get_nodes_in_group("detail"):
+		if g.has_meta("range"):
+			g.visibility_range_end = g.get_meta("range") * q.distance
+
+
+func _make_particles() -> void:
+	if snowfall <= 0.0 and dust <= 0.0:
+		return
+	var flakes := snowfall > 0.0
+	_snow = GPUParticles3D.new()
+	_snow.amount = int(3600 * snowfall) if flakes else int(500 * dust)
+	_snow.lifetime = 5.0 if flakes else 9.0
+	_snow.preprocess = _snow.lifetime
+	_snow.visibility_aabb = AABB(Vector3(-22, -14, -22), Vector3(44, 28, 44))
+	_snow.local_coords = false
+	var pm := ParticleProcessMaterial.new()
+	pm.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	pm.emission_box_extents = Vector3(17, 5, 17) if flakes else Vector3(11, 4, 11)
+	pm.direction = Vector3(-0.8, -1, 0.35) if flakes else Vector3(0.3, -0.1, 0.2)
+	pm.spread = 14.0 if flakes else 180.0
+	pm.initial_velocity_min = 2.4 if flakes else 0.02
+	pm.initial_velocity_max = 4.4 if flakes else 0.16
+	pm.gravity = Vector3(-0.9, -0.5, 0.3) if flakes else Vector3.ZERO
+	pm.scale_min = 0.4
+	pm.scale_max = 1.3
+	if flakes:
+		pm.turbulence_enabled = true
+		pm.turbulence_noise_strength = 0.9
+		pm.turbulence_noise_scale = 3.0
+	_snow.process_material = pm
+	var q := QuadMesh.new()
+	q.size = Vector2(0.032, 0.032) if flakes else Vector2(0.014, 0.014)
+	var m := StandardMaterial3D.new()
+	m.albedo_texture = load("res://assets/textures/soft_dot.png")
+	m.albedo_color = Color(0.9, 0.95, 1.0, 0.9) if flakes else Color(1.0, 0.9, 0.75, 0.35)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_PER_VERTEX if flakes else BaseMaterial3D.SHADING_MODE_PER_PIXEL
+	m.emission_enabled = flakes
+	m.emission = Color(0.5, 0.58, 0.7)
+	m.emission_energy_multiplier = 0.22
+	q.material = m
+	_snow.draw_pass_1 = q
+	_snow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	add_child(_snow)
+
+
+func _process(delta: float) -> void:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return
+	if _snow:
+		_snow.global_position = cam.global_position + Vector3(0, 6.0 if snowfall > 0.0 else 0.5, 0)
+	_lights_wait -= delta
+	if _lights_wait <= 0.0:
+		_lights_wait = 0.4
+		_budget_shadows(cam)
+
+
+## Only the nearest lamps in view cast shadows; the preset sets how many.
+func _budget_shadows(cam: Camera3D) -> void:
+	var list: Array = []
+	for l in get_tree().get_nodes_in_group("lamp"):
+		if l.light and l.light.visible:
+			var d: float = l.light.global_position.distance_to(cam.global_position)
+			var ahead: float = (-cam.global_basis.z).dot((l.light.global_position - cam.global_position).normalized())
+			list.append([d * (1.0 if ahead > -0.1 else 2.2) * (0.7 if l.spot else 1.0), l.light])
+	list.sort_custom(func(a, b): return a[0] < b[0])
+	for i in list.size():
+		list[i][1].shadow_enabled = i < Settings.active.lamp_shadows and list[i][0] < 34.0

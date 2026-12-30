@@ -1,0 +1,152 @@
+extends Node
+## Turns imported .glb kit files into material-assigned mesh resources plus a manifest.
+## Run: Godot --headless --path . res://tools/run.tscn -- build_kit
+
+const TEX := "res://assets/textures/"
+# name: [texture set, uv scale, tint, normal strength, roughness multiplier, metal add, grime]
+const SURFACES := {
+	"concrete": ["concrete", 0.25, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.7],
+	"floor": ["floor", 0.25, Color(1.25, 1.25, 1.22), 1.0, 1.0, 0.0, 0.4],
+	"paint_teal": ["metal_painted", 0.5, Color(0.20, 0.31, 0.32), 1.0, 1.0, 0.0, 0.7],
+	"paint_grey": ["metal_painted", 0.5, Color(0.42, 0.45, 0.46), 1.0, 1.0, 0.0, 0.7],
+	"paint_white": ["metal_painted", 0.6, Color(0.80, 0.80, 0.77), 1.0, 0.85, 0.0, 0.5],
+	"paint_yellow": ["metal_painted", 0.6, Color(0.86, 0.55, 0.10), 1.0, 1.0, 0.0, 0.7],
+	"paint_orange": ["metal_painted", 0.6, Color(0.80, 0.27, 0.09), 1.0, 0.95, 0.0, 0.6],
+	"paint_red": ["metal_painted", 0.8, Color(0.60, 0.08, 0.05), 1.0, 0.9, 0.0, 0.5],
+	"metal_dark": ["metal_painted", 0.7, Color(0.10, 0.11, 0.12), 0.8, 1.05, 0.0, 0.5],
+	"metal_bare": ["metal_bare", 0.5, Color(0.80, 0.82, 0.84), 1.0, 1.1, 0.0, 0.5],
+	"copper": ["metal_bare", 2.0, Color(0.85, 0.42, 0.22), 1.0, 0.8, 1.0, 0.3],
+	"rust": ["rust", 0.6, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.4],
+	"rubber": ["fabric", 1.5, Color(0.45, 0.45, 0.45), 0.4, 0.8, 0.0, 0.3],
+	"fabric": ["fabric", 3.5, Color(1.1, 1.15, 1.2), 1.0, 1.0, 0.0, 0.0],
+	"fabric_orange": ["fabric", 3.0, Color(3.6, 1.25, 0.42), 1.0, 1.0, 0.0, 0.0],
+	"rock": ["rock", 0.22, Color(1.1, 1.08, 1.05), 1.4, 1.0, 0.0, 0.3],
+	"bark": ["bark", 0.8, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.0],
+	"ceramic": ["metal_painted", 0.9, Color(0.40, 0.21, 0.14), 0.3, 0.45, 0.0, 0.4],
+	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
+}
+const SNOWLESS := ["fabric", "fabric_orange", "paper", "copper", "floor"]
+
+
+func _ready() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://assets/materials"))
+	_materials()
+	_meshes()
+	get_tree().quit()
+
+
+func _materials() -> void:
+	var shader: Shader = load("res://assets/shaders/surface.gdshader")
+	for id in SURFACES:
+		var s: Array = SURFACES[id]
+		for snow in ([0.0] if id in SNOWLESS else [0.0, 1.0]):
+			var m := ShaderMaterial.new()
+			m.shader = shader
+			for k in ["albedo", "normal", "orm"]:
+				m.set_shader_parameter(k + "_tex", load("%s%s_%s.webp" % [TEX, s[0], k]))
+			m.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
+			m.set_shader_parameter("snow_normal", load(TEX + "snow_normal.webp"))
+			m.set_shader_parameter("uv_scale", s[1])
+			m.set_shader_parameter("tint", s[2])
+			m.set_shader_parameter("normal_strength", s[3])
+			m.set_shader_parameter("rough_mul", s[4])
+			m.set_shader_parameter("metal_add", s[5])
+			m.set_shader_parameter("grime", s[6])
+			m.set_shader_parameter("snow", snow)
+			_save(m, id + ("_snow" if snow > 0.0 else ""))
+	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25]]:
+		var m := ShaderMaterial.new()
+		m.shader = load("res://assets/shaders/cutout.gdshader")
+		for k in ["albedo", "normal", "orm"]:
+			m.set_shader_parameter(k + "_tex", load("%s%s_%s.webp" % [TEX, c[0], k]))
+		m.set_shader_parameter("uv_scale", c[1])
+		m.set_shader_parameter("sway", c[2])
+		m.set_shader_parameter("cutoff", c[3])
+		m.set_shader_parameter("backlight", c[4])
+		_save(m, c[0])
+	var chain := ShaderMaterial.new()
+	chain.shader = load("res://assets/shaders/chainlink.gdshader")
+	_save(chain, "chainlink")
+	var t := ShaderMaterial.new()
+	t.shader = load("res://assets/shaders/terrain.gdshader")
+	for k in [["snow_a", "snow_albedo.webp"], ["snow_n", "snow_normal.webp"], ["rock_a", "rock_albedo.webp"], ["rock_n", "rock_normal.webp"], ["ground_a", "ground_albedo.webp"], ["ground_n", "ground_normal.webp"], ["ground_orm", "ground_orm.webp"], ["macro_tex", "macro_noise.png"]]:
+		t.set_shader_parameter(k[0], load(TEX + k[1]))
+	_save(t, "terrain")
+	var w := ShaderMaterial.new()
+	w.shader = load("res://assets/shaders/water.gdshader")
+	w.set_shader_parameter("noise_n", load(TEX + "snow_normal.webp"))
+	_save(w, "water")
+	var glass := StandardMaterial3D.new()
+	glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glass.albedo_color = Color(0.25, 0.32, 0.34, 0.16)
+	glass.roughness = 0.06
+	glass.metallic_specular = 0.8
+	_save(glass, "glass")
+	var gd := StandardMaterial3D.new()
+	gd.albedo_color = Color(0.015, 0.02, 0.025)
+	gd.roughness = 0.08
+	_save(gd, "glass_dark")
+	for g in [["glow_lamp", Color(1.0, 0.8, 0.55), 5.0], ["glow_state", Color(1.0, 0.55, 0.15), 2.5], ["glow_eye", Color(1.0, 0.75, 0.4), 6.0], ["glow_screen", Color(0.35, 0.75, 0.75), 1.1]]:
+		var e := StandardMaterial3D.new()
+		e.albedo_color = g[1] * 0.25
+		e.emission_enabled = true
+		e.emission = g[1]
+		e.emission_energy_multiplier = g[2]
+		_save(e, g[0])
+	for f in DirAccess.get_files_at("res://assets/textures"):
+		if f.begins_with("sign_") and f.ends_with(".png"):
+			var s := StandardMaterial3D.new()
+			s.albedo_texture = load(TEX + f)
+			s.roughness = 0.6
+			_save(s, f.get_basename())
+
+
+func _save(m: Material, id: String) -> void:
+	var p := "res://assets/materials/%s.tres" % id
+	ResourceSaver.save(m, p)
+	m.take_over_path(p)
+
+
+func _meshes() -> void:
+	var manifest := {}
+	for f in DirAccess.get_files_at("res://assets/models"):
+		if not f.ends_with(".glb"):
+			continue
+		var id := f.get_basename()
+		var scene: Node3D = (load("res://assets/models/" + f) as PackedScene).instantiate()
+		var parts := []
+		var box := AABB()
+		var first := true
+		var queue: Array = []
+		for c in scene.get_children():
+			queue.append([c, "", Vector3.ZERO])
+		while queue:
+			var e: Array = queue.pop_front()
+			var n: Node3D = e[0]
+			var at: Vector3 = e[2] + n.position
+			var entry := {"name": str(n.name), "parent": e[1], "pos": [n.position.x, n.position.y, n.position.z], "mesh": "", "mats": []}
+			if n is MeshInstance3D and n.mesh:
+				var mesh: ArrayMesh = n.mesh.duplicate()
+				for s in mesh.get_surface_count():
+					var mat: Material = n.mesh.surface_get_material(s)
+					var mn: String = mat.resource_name
+					if not ResourceLoader.exists("res://assets/materials/%s.tres" % mn):
+						push_error("%s uses unknown material %s" % [id, mn])
+					mesh.surface_set_material(s, load("res://assets/materials/%s.tres" % mn))
+					entry.mats.append(mn)
+				var p := "res://assets/meshes/%s_%s.res" % [id, n.name]
+				ResourceSaver.save(mesh, p, ResourceSaver.FLAG_COMPRESS)
+				entry.mesh = p
+				var b := mesh.get_aabb()
+				b.position += at
+				box = b if first else box.merge(b)
+				first = false
+			parts.append(entry)
+			for c in n.get_children():
+				if c is Node3D:
+					queue.append([c, str(n.name), at])
+		manifest[id] = {"parts": parts, "aabb": [box.position.x, box.position.y, box.position.z, box.size.x, box.size.y, box.size.z]}
+		scene.free()
+	var out := FileAccess.open("res://assets/meshes/manifest.json", FileAccess.WRITE)
+	out.store_string(JSON.stringify(manifest, "\t"))
+	print("kit: %d assets" % manifest.size())

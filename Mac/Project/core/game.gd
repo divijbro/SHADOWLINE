@@ -1,0 +1,328 @@
+extends Node
+## Application flow: menu, async level loading, pause, failure, debrief and ending.
+
+enum Mode { BOOT, MENU, LOADING, PLAYING, PAUSED, DOWN, DEBRIEF, ENDING }
+
+const MENU_SCENE := "res://levels/menu.tscn"
+var mode := Mode.BOOT
+var level: Level
+var mission: Dictionary = {}
+var load_seconds := 0.0
+var _host: Node
+var _ui: CanvasLayer
+var _top: CanvasLayer
+var _hud: Hud
+var _touch: TouchControls
+var _screen: Control
+var _fade: ColorRect
+var _post: ColorRect
+var _hurt := 0.0
+var _menu_time := 0.0
+
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	Events.player_down.connect(_on_down)
+	Events.mission_completed.connect(_on_complete)
+	Events.settings_changed.connect(_refresh_mouse)
+	Input.joy_connection_changed.connect(func(_id: int, on: bool):
+		if not on and mode == Mode.PLAYING and Settings.last_device == "pad":
+			pause())
+
+
+func boot(host: Node) -> void:
+	_host = host
+	var pl := CanvasLayer.new()
+	pl.layer = 1
+	host.add_child(pl)
+	_post = ColorRect.new()
+	_post.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var pm := ShaderMaterial.new()
+	pm.shader = load("res://assets/shaders/post.gdshader")
+	_post.material = pm
+	pl.add_child(_post)
+	_ui = CanvasLayer.new()
+	_ui.layer = 10
+	host.add_child(_ui)
+	_top = CanvasLayer.new()
+	_top.layer = 20
+	host.add_child(_top)
+	_fade = ColorRect.new()
+	_fade.color = Color(0.012, 0.015, 0.02, 1.0)
+	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_top.add_child(_fade)
+	_hud = Hud.new()
+	_hud.visible = false
+	_ui.add_child(_hud)
+	_touch = TouchControls.new()
+	_touch.visible = false
+	_ui.add_child(_touch)
+	get_window().content_scale_factor = float(Settings.platform_profile.get("ui", {}).get("scale", 1.0))
+	if Settings.args.has("tool"):
+		var script: GDScript = load("res://tests/%s.gd" % Settings.args.tool)
+		if script == null or not script.can_instantiate():
+			push_error("Tool script failed to load: " + str(Settings.args.tool))
+			get_tree().quit(1)
+			return
+		host.add_child(script.new())
+	elif Settings.args.has("mission"):
+		SaveGame.path = "user://direct.save"
+		SaveGame.begin()
+		start_mission(int(Settings.args.mission) - 1)
+	else:
+		to_menu()
+
+
+# --- transitions ---------------------------------------------------------------------------
+
+func fade(to: float, seconds := 0.45) -> void:
+	var t := create_tween()
+	t.tween_property(_fade, "color:a", to, seconds).set_trans(Tween.TRANS_SINE)
+	await t.finished
+
+
+func show_screen(s: Control) -> void:
+	clear_screen()
+	_screen = s
+	_ui.add_child(s)
+	s.modulate.a = 0.0
+	create_tween().tween_property(s, "modulate:a", 1.0, 0.25)
+
+
+func clear_screen() -> void:
+	if is_instance_valid(_screen):
+		_screen.queue_free()
+	_screen = null
+
+
+func _load(path: String) -> PackedScene:
+	var began := Time.get_ticks_msec()
+	ResourceLoader.load_threaded_request(path, "", true)
+	var progress := []
+	while ResourceLoader.load_threaded_get_status(path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
+		if _screen is LoadingScreen:
+			_screen.progress = progress[0]
+		await get_tree().process_frame
+	var out: PackedScene = ResourceLoader.load_threaded_get(path)
+	load_seconds = (Time.get_ticks_msec() - began) / 1000.0
+	return out
+
+
+func _swap(scene: PackedScene) -> void:
+	if is_instance_valid(level):
+		level.queue_free()
+		await get_tree().process_frame
+	level = scene.instantiate()
+	_host.add_child(level)
+
+
+func to_menu() -> void:
+	mode = Mode.LOADING
+	get_tree().paused = false
+	await fade(1.0)
+	_hud.visible = false
+	_touch.visible = false
+	clear_screen()
+	var s: PackedScene = await _load(MENU_SCENE)
+	await _swap(s)
+	var cam := Camera3D.new()
+	cam.name = "MenuCamera"
+	cam.far = 420.0
+	cam.fov = 52.0
+	level.add_child(cam)
+	cam.make_current()
+	_menu_time = 0.0
+	mode = Mode.MENU
+	_process(0.0)
+	show_screen(MainMenu.new())
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	await fade(0.0, 1.0)
+
+
+func new_game() -> void:
+	SaveGame.begin()
+	start_mission(0)
+
+
+func continue_game() -> void:
+	var i := int(SaveGame.state.mission)
+	var c: Dictionary = SaveGame.state.checkpoint
+	await start_mission(i, c if c.get("mission", "") == Campaign.by_index(i).id else {})
+
+
+func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
+	mode = Mode.LOADING
+	get_tree().paused = false
+	await fade(1.0)
+	_hud.visible = false
+	_touch.visible = false
+	mission = Campaign.by_index(i)
+	SaveGame.state.mission = i
+	SaveGame.state.unlocked = maxi(int(SaveGame.state.unlocked), i)
+	var ls := LoadingScreen.new()
+	ls.mission = mission
+	show_screen(ls)
+	await fade(0.0, 0.3)
+	var shown := Time.get_ticks_msec()
+	var s: PackedScene = await _load(mission.scene)
+	ls.progress = 1.0
+	# Leave the briefing up long enough to read, unless this is a retry or a tool run.
+	if checkpoint.is_empty() and not Settings.args.has("mission") and not Settings.args.has("tool"):
+		while Time.get_ticks_msec() - shown < 5000 and not ls.skipped:
+			await get_tree().process_frame
+	await fade(1.0, 0.35)
+	await _swap(s)
+	level.start(mission, checkpoint)
+	level.player.cam.make_current()
+	clear_screen()
+	_hurt = 0.0
+	_hud.bind(level)
+	_hud.visible = true
+	_touch.bind(level.player)
+	mode = Mode.PLAYING
+	# Let shaders and shadow maps settle behind the fade.
+	for f in 6:
+		await get_tree().process_frame
+	if mode != Mode.PLAYING:
+		return
+	level.player.grab_mouse()
+	_hud.title(mission.title, mission.place)
+	await fade(0.0, 0.9)
+
+
+func pause() -> void:
+	if mode != Mode.PLAYING:
+		return
+	mode = Mode.PAUSED
+	get_tree().paused = true
+	_touch.release_all()
+	_touch.visible = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_screen(PauseMenu.new())
+
+
+func resume() -> void:
+	if mode != Mode.PAUSED:
+		return
+	clear_screen()
+	get_tree().paused = false
+	mode = Mode.PLAYING
+	level.player.grab_mouse()
+
+
+func retry() -> void:
+	var i := int(SaveGame.state.mission)
+	SaveGame.read()
+	continue_game() if int(SaveGame.state.mission) == i else start_mission(i)
+
+
+func _on_down() -> void:
+	if mode != Mode.PLAYING:
+		return
+	mode = Mode.DOWN
+	SaveGame.state.stats.downs = int(SaveGame.state.stats.downs) + 1
+	var downs: int = SaveGame.state.stats.downs
+	await get_tree().create_timer(1.6).timeout
+	if mode != Mode.DOWN:
+		return
+	SaveGame.read()
+	SaveGame.state.stats.downs = downs
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	show_screen(DownScreen.new())
+
+
+func _on_complete(id: String) -> void:
+	if mode != Mode.PLAYING:
+		return
+	mode = Mode.DEBRIEF
+	level.player.controls_on = false
+	level.player.invulnerable = true
+	var i := int(SaveGame.state.mission)
+	if id not in SaveGame.state.completed:
+		SaveGame.state.completed.append(id)
+		SaveGame.state.points = int(SaveGame.state.points) + 2
+	SaveGame.state.checkpoint = {}
+	var last := i >= Campaign.MISSIONS.size() - 1
+	if not last:
+		SaveGame.state.mission = i + 1
+		SaveGame.state.unlocked = maxi(int(SaveGame.state.unlocked), i + 1)
+	SaveGame.write()
+	await get_tree().create_timer(6.5 if last else 1.2).timeout
+	await fade(1.0, 1.2)
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	_hud.visible = false
+	_touch.visible = false
+	if last:
+		mode = Mode.ENDING
+		Audio.music("finale")
+		show_screen(EndingScreen.new())
+	else:
+		var d := DebriefScreen.new()
+		d.mission = mission
+		show_screen(d)
+	fade(0.0, 0.8)
+
+
+func next_mission() -> void:
+	start_mission(int(SaveGame.state.mission))
+
+
+func quit() -> void:
+	await fade(1.0)
+	get_tree().quit()
+
+
+func restart_with(extra: PackedStringArray) -> void:
+	OS.set_restart_on_exit(true, extra)
+	get_tree().quit()
+
+
+func _refresh_mouse() -> void:
+	if mode == Mode.PLAYING and is_instance_valid(level) and level.player:
+		level.player.grab_mouse()
+
+
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and mode == Mode.PLAYING:
+		if not Settings.args.has("tool") and not Settings.args.has("mission"):
+			pause()
+	elif what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if mode == Mode.PLAYING: pause()
+		elif mode == Mode.PAUSED: resume()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("pause"):
+		if mode == Mode.PLAYING:
+			pause()
+		elif mode == Mode.PAUSED and not (_screen and _screen.has_method("back") and _screen.back()):
+			resume()
+
+
+func _process(delta: float) -> void:
+	if mode == Mode.PLAYING:
+		SaveGame.state.stats.time = float(SaveGame.state.stats.time) + delta
+	if mode == Mode.MENU and is_instance_valid(level):
+		_menu_time += delta
+		var cam: Camera3D = level.get_node_or_null("MenuCamera")
+		if cam:
+			var a := _menu_time * 0.05
+			cam.global_position = Vector3(-6.0 + sin(a) * 2.2, 4.6 + sin(a * 0.7) * 0.4, 25.0 - cos(a * 0.6) * 1.8)
+			cam.look_at(Vector3(4.5, 7.2, -18.0))
+	if _host == null:
+		return
+	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
+	if _post:
+		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED] and Settings.active_name != "mobile_low"
+		var hidden := 0.0
+		var hurt := 0.0
+		if is_instance_valid(level) and is_instance_valid(level.player):
+			hidden = 1.0 - level.player.visibility()
+			hurt = clampf(1.0 - level.player.health / (level.player.max_health() * 0.55), 0.0, 1.0)
+		_hurt = lerpf(_hurt, hurt, clampf(delta * 4.0, 0.0, 1.0))
+		var m: ShaderMaterial = _post.material
+		m.set_shader_parameter("hurt", _hurt)
+		m.set_shader_parameter("hidden", hidden)
+		m.set_shader_parameter("grain", 0.022 if Settings.active.grain else 0.0)

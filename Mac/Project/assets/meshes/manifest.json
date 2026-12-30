@@ -1,0 +1,1981 @@
+{
+	"barrel": {
+		"aabb": [
+			-0.314999997615814,
+			0.0,
+			-0.314999997615814,
+			0.629999995231628,
+			0.909999966621399,
+			0.629999995231628
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_orange",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/barrel_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"battery": {
+		"aabb": [
+			-0.0799999982118607,
+			0.0,
+			-0.0799999982118607,
+			0.159999996423721,
+			0.259999990463257,
+			0.159999996423721
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/battery_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"paint_yellow"
+				],
+				"mesh": "res://assets/meshes/battery_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"breaker": {
+		"aabb": [
+			-0.5,
+			0.399999976158142,
+			0.0,
+			1.0,
+			2.25,
+			0.689999997615814
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/breaker_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_bare",
+					"paint_red"
+				],
+				"mesh": "res://assets/meshes/breaker_handle.res",
+				"name": "handle",
+				"parent": "",
+				"pos": [
+					0.219999998807907,
+					1.14999997615814,
+					0.439999997615814
+				]
+			},
+			{
+				"mats": [
+					"paint_grey",
+					"paint_yellow",
+					"metal_bare",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/breaker_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"catwalk": {
+		"aabb": [
+			-2.0,
+			-0.180000007152557,
+			-1.0349999666214,
+			4.0,
+			0.200000017881393,
+			2.0699999332428
+		],
+		"parts": [
+			{
+				"mats": [
+					"grating",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/catwalk_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"ceiling": {
+		"aabb": [
+			-2.0,
+			-0.449999988079071,
+			-2.0,
+			4.0,
+			0.699999988079071,
+			4.0
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"rubber",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/ceiling_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cliff": {
+		"aabb": [
+			-6.70162010192871,
+			-7.10291576385498,
+			-4.24705934524536,
+			13.135684967041,
+			20.7316379547119,
+			8.02357959747314
+		],
+		"parts": [
+			{
+				"mats": [
+					"rock"
+				],
+				"mesh": "res://assets/meshes/cliff_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"column": {
+		"aabb": [
+			-0.430000007152557,
+			0.0,
+			-0.430000007152557,
+			0.860000014305115,
+			4.0,
+			0.860000014305115
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"paint_yellow"
+				],
+				"mesh": "res://assets/meshes/column_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"console": {
+		"aabb": [
+			-0.949999988079071,
+			0.0,
+			-0.51503449678421,
+			1.89999997615814,
+			1.92851662635803,
+			0.965034484863281
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_screen"
+				],
+				"mesh": "res://assets/meshes/console_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_grey",
+					"metal_dark",
+					"paint_orange",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/console_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"crate": {
+		"aabb": [
+			-0.644999980926514,
+			0.0,
+			-0.645000040531158,
+			1.28999996185303,
+			1.20000004768372,
+			1.28999996185303
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_teal",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/crate_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"desk": {
+		"aabb": [
+			-0.899999976158142,
+			0.0,
+			-0.400000005960464,
+			1.79999995231628,
+			0.875,
+			0.800000011920929
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_bare",
+					"metal_dark",
+					"paint_grey",
+					"paper",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/desk_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"dish": {
+		"aabb": [
+			-3.55999994277954,
+			0.0,
+			-1.5,
+			7.11999988555908,
+			7.81127262115479,
+			5.76941919326782
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_grey",
+					"paint_white",
+					"metal_bare",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/dish_head.res",
+				"name": "head",
+				"parent": "",
+				"pos": [
+					0.0,
+					4.09999990463257,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"concrete",
+					"paint_grey",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/dish_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/dish_glow.res",
+				"name": "glow",
+				"parent": "head",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"door_leaf": {
+		"aabb": [
+			-0.990000009536743,
+			0.0,
+			-0.139750003814697,
+			1.98000001907349,
+			2.75999999046326,
+			0.279500007629395
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_orange",
+					"metal_dark",
+					"metal_bare",
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/door_leaf_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"fan": {
+		"aabb": [
+			-1.04999995231628,
+			-1.04999995231628,
+			-0.200000047683716,
+			2.09999990463257,
+			2.09999990463257,
+			0.400000095367432
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/fan_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_bare",
+					"paint_grey"
+				],
+				"mesh": "res://assets/meshes/fan_rotor.res",
+				"name": "rotor",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"fence": {
+		"aabb": [
+			-2.03999996185303,
+			0.0,
+			-0.0399999991059303,
+			4.07999992370605,
+			3.24590921401978,
+			0.374350249767303
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_bare",
+					"chainlink"
+				],
+				"mesh": "res://assets/meshes/fence_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"floodlight": {
+		"aabb": [
+			-0.980000019073486,
+			-0.150000005960464,
+			-0.449999988079071,
+			1.96000003814697,
+			7.87168741226196,
+			0.899999976158142
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_lamp"
+				],
+				"mesh": "res://assets/meshes/floodlight_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"concrete",
+					"metal_bare",
+					"metal_dark",
+					"paint_teal"
+				],
+				"mesh": "res://assets/meshes/floodlight_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"floor_concrete": {
+		"aabb": [
+			-2.0,
+			-0.300000011920929,
+			-2.0,
+			4.0,
+			0.300000011920929,
+			4.0
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete"
+				],
+				"mesh": "res://assets/meshes/floor_concrete_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"floor_tile": {
+		"aabb": [
+			-2.0,
+			-0.300000011920929,
+			-2.0,
+			4.0,
+			0.300000011920929,
+			4.0
+		],
+		"parts": [
+			{
+				"mats": [
+					"floor"
+				],
+				"mesh": "res://assets/meshes/floor_tile_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"fuse": {
+		"aabb": [
+			-0.125,
+			0.00999999791383743,
+			-0.123100966215134,
+			0.25,
+			0.540000021457672,
+			0.246201932430267
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/fuse_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"ceramic",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/fuse_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"gate": {
+		"aabb": [
+			-3.65000009536743,
+			0.0,
+			-0.25,
+			7.30000019073486,
+			4.71000003814697,
+			0.5
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_dark",
+					"paint_yellow"
+				],
+				"mesh": "res://assets/meshes/gate_leaf.res",
+				"name": "leaf",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"concrete",
+					"glow_state",
+					"paint_teal"
+				],
+				"mesh": "res://assets/meshes/gate_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"girder": {
+		"aabb": [
+			-4.0,
+			-0.0175000000745058,
+			-0.150000005960464,
+			8.0,
+			0.495000034570694,
+			0.300000011920929
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_teal"
+				],
+				"mesh": "res://assets/meshes/girder_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"insulator": {
+		"aabb": [
+			-1.10000002384186,
+			0.0,
+			-0.25,
+			2.20000004768372,
+			3.75,
+			0.5
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_bare",
+					"ceramic"
+				],
+				"mesh": "res://assets/meshes/insulator_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"lamp_tube": {
+		"aabb": [
+			-0.159999996423721,
+			-0.0360000319778919,
+			-0.850000023841858,
+			0.319999992847443,
+			0.616000056266785,
+			1.70000004768372
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_lamp"
+				],
+				"mesh": "res://assets/meshes/lamp_tube_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/lamp_tube_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"lamp_wall": {
+		"aabb": [
+			-0.170000001788139,
+			-0.25,
+			0.0,
+			0.340000003576279,
+			0.5,
+			0.200000002980232
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_lamp"
+				],
+				"mesh": "res://assets/meshes/lamp_wall_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/lamp_wall_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"locker": {
+		"aabb": [
+			-0.675000011920929,
+			0.0,
+			-0.239999994635582,
+			1.35000002384186,
+			2.04999995231628,
+			0.530000030994415
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_teal",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/locker_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"medkit": {
+		"aabb": [
+			-0.180000007152557,
+			0.010000005364418,
+			-0.0750000029802322,
+			0.360000014305115,
+			0.289999961853027,
+			0.150000005960464
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_white",
+					"paint_red",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/medkit_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"pine_0": {
+		"aabb": [
+			-3.29201817512512,
+			-0.300000011920929,
+			-2.87726974487305,
+			6.32833242416382,
+			9.30000019073486,
+			5.96038675308228
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"needles"
+				],
+				"mesh": "res://assets/meshes/pine_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"pine_1": {
+		"aabb": [
+			-2.09102511405945,
+			-0.300000011920929,
+			-2.18906688690186,
+			4.43484449386597,
+			6.30000019073486,
+			4.31325006484985
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"needles"
+				],
+				"mesh": "res://assets/meshes/pine_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"pipe_run": {
+		"aabb": [
+			-2.0,
+			-0.00500000268220901,
+			0.0,
+			4.0,
+			0.754999995231628,
+			1.29999995231628
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_teal",
+					"metal_dark",
+					"metal_bare",
+					"rust"
+				],
+				"mesh": "res://assets/meshes/pipe_run_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"pulse_tool": {
+		"aabb": [
+			-0.0610000044107437,
+			-0.470521658658981,
+			-0.584637939929962,
+			0.239150121808052,
+			0.550521671772003,
+			1.03664934635162
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state",
+					"glow_screen"
+				],
+				"mesh": "res://assets/meshes/pulse_tool_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"fabric",
+					"paint_orange",
+					"fabric_orange"
+				],
+				"mesh": "res://assets/meshes/pulse_tool_hand.res",
+				"name": "hand",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_orange",
+					"metal_dark",
+					"rubber",
+					"copper",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/pulse_tool_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"pylon": {
+		"aabb": [
+			-5.53000020980835,
+			-0.299999982118607,
+			-3.26999998092651,
+			11.0600004196167,
+			24.3419990539551,
+			6.53999996185303
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_bare",
+					"concrete",
+					"ceramic"
+				],
+				"mesh": "res://assets/meshes/pylon_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"railing": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.0500000007450581,
+			4.0,
+			1.10600018501282,
+			0.100000001490116
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_yellow",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/railing_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"relay_node": {
+		"aabb": [
+			-0.550000011920929,
+			-0.00500000081956387,
+			-0.631304979324341,
+			2.56565237045288,
+			2.01500010490417,
+			1.18130493164062
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/relay_node_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"paint_white",
+					"metal_bare",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/relay_node_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"rock_0": {
+		"aabb": [
+			-1.16759824752808,
+			-0.566792726516724,
+			-0.754525542259216,
+			2.28990983963013,
+			1.71327018737793,
+			1.55518007278442
+		],
+		"parts": [
+			{
+				"mats": [
+					"rock"
+				],
+				"mesh": "res://assets/meshes/rock_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"rock_1": {
+		"aabb": [
+			-2.3812403678894,
+			-1.05191230773926,
+			-1.56863522529602,
+			4.55475473403931,
+			3.62221336364746,
+			3.54130506515503
+		],
+		"parts": [
+			{
+				"mats": [
+					"rock"
+				],
+				"mesh": "res://assets/meshes/rock_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"rock_2": {
+		"aabb": [
+			-0.583072364330292,
+			-0.22807452082634,
+			-0.47284397482872,
+			1.03308463096619,
+			0.718478679656982,
+			0.854218900203705
+		],
+		"parts": [
+			{
+				"mats": [
+					"rock"
+				],
+				"mesh": "res://assets/meshes/rock_2_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"schematic": {
+		"aabb": [
+			-0.150000005960464,
+			0.0876586064696312,
+			-0.0991709232330322,
+			0.300000011920929,
+			0.124682791531086,
+			0.198341846466064
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_screen"
+				],
+				"mesh": "res://assets/meshes/schematic_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/schematic_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"sentinel": {
+		"aabb": [
+			-0.864781856536865,
+			0.0,
+			-0.976991355419159,
+			1.72956371307373,
+			2.35258603096008,
+			1.52398276329041
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_white",
+					"metal_dark",
+					"paint_orange",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/sentinel_body.res",
+				"name": "body",
+				"parent": "",
+				"pos": [
+					0.0,
+					1.45000004768372,
+					0.0
+				]
+			},
+			{
+				"mats": [],
+				"mesh": "",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/sentinel_head.res",
+				"name": "head",
+				"parent": "body",
+				"pos": [
+					0.0,
+					0.269999980926514,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/sentinel_leg_0.res",
+				"name": "leg_0",
+				"parent": "body",
+				"pos": [
+					0.294448643922806,
+					-0.270000100135803,
+					0.170000001788139
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/sentinel_leg_1.res",
+				"name": "leg_1",
+				"parent": "body",
+				"pos": [
+					0.0,
+					-0.270000100135803,
+					-0.340000003576279
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/sentinel_leg_2.res",
+				"name": "leg_2",
+				"parent": "body",
+				"pos": [
+					-0.294448643922806,
+					-0.270000100135803,
+					0.170000001788139
+				]
+			},
+			{
+				"mats": [
+					"glow_eye"
+				],
+				"mesh": "res://assets/meshes/sentinel_glow.res",
+				"name": "glow",
+				"parent": "head",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/sentinel_shin_0.res",
+				"name": "shin_0",
+				"parent": "leg_0",
+				"pos": [
+					0.415692180395126,
+					-0.059999942779541,
+					0.239999994635582
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/sentinel_shin_1.res",
+				"name": "shin_1",
+				"parent": "leg_1",
+				"pos": [
+					0.0,
+					-0.059999942779541,
+					-0.479999989271164
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_white",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/sentinel_shin_2.res",
+				"name": "shin_2",
+				"parent": "leg_2",
+				"pos": [
+					-0.415692180395126,
+					-0.059999942779541,
+					0.239999994635582
+				]
+			}
+		]
+	},
+	"server_rack": {
+		"aabb": [
+			-0.449999988079071,
+			0.0,
+			-0.5,
+			0.899999976158142,
+			2.29999995231628,
+			1.0349999666214
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/server_rack_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare",
+					"paint_grey"
+				],
+				"mesh": "res://assets/meshes/server_rack_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"snowcat": {
+		"aabb": [
+			-1.37999999523163,
+			0.0500000007450581,
+			-2.15000009536743,
+			2.75999999046326,
+			2.76749277114868,
+			4.62390375137329
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_lamp"
+				],
+				"mesh": "res://assets/meshes/snowcat_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"rubber",
+					"metal_dark",
+					"paint_orange",
+					"glass_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/snowcat_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"stairs": {
+		"aabb": [
+			-2.06000018119812,
+			0.0,
+			-2.09999990463257,
+			4.12000036239624,
+			3.17325711250305,
+			4.19999980926514
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"paint_yellow"
+				],
+				"mesh": "res://assets/meshes/stairs_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"terminal": {
+		"aabb": [
+			-0.310000002384186,
+			0.0,
+			-0.511311113834381,
+			0.679611623287201,
+			1.55599093437195,
+			0.747654557228088
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_screen"
+				],
+				"mesh": "res://assets/meshes/terminal_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"paint_orange",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/terminal_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"transformer": {
+		"aabb": [
+			-1.70000004768372,
+			0.0,
+			-1.13999998569489,
+			3.42000007629395,
+			3.90000009536743,
+			2.27999997138977
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"paint_grey",
+					"ceramic",
+					"metal_bare",
+					"metal_dark",
+					"paint_teal"
+				],
+				"mesh": "res://assets/meshes/transformer_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tunnel": {
+		"aabb": [
+			-4.01999998092651,
+			-0.300000011920929,
+			-4.0,
+			8.03999996185303,
+			5.35720014572144,
+			8.0
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"floor",
+					"metal_bare",
+					"rust",
+					"metal_dark",
+					"rubber",
+					"paint_teal"
+				],
+				"mesh": "res://assets/meshes/tunnel_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tunnel_portal": {
+		"aabb": [
+			-9.10000038146973,
+			0.0,
+			-2.0,
+			18.2000007629395,
+			9.09999942779541,
+			2.84999990463257
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete"
+				],
+				"mesh": "res://assets/meshes/tunnel_portal_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"turbine": {
+		"aabb": [
+			-3.20000004768372,
+			0.0,
+			-3.20000004768372,
+			6.40000009536743,
+			5.55000019073486,
+			6.40000009536743
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/turbine_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"concrete",
+					"paint_teal",
+					"paint_yellow",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/turbine_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_bare",
+					"paint_orange"
+				],
+				"mesh": "res://assets/meshes/turbine_rotor.res",
+				"name": "rotor",
+				"parent": "",
+				"pos": [
+					0.0,
+					5.09999990463257,
+					0.0
+				]
+			}
+		]
+	},
+	"valve": {
+		"aabb": [
+			-0.439999997615814,
+			0.0,
+			-0.689999997615814,
+			0.879999995231628,
+			2.40000009536743,
+			1.16999995708466
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_teal",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/valve_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_red",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/valve_wheel.res",
+				"name": "wheel",
+				"parent": "",
+				"pos": [
+					0.0,
+					1.20000004768372,
+					0.419999986886978
+				]
+			}
+		]
+	},
+	"wall": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.300000011920929,
+			4.0,
+			4.0,
+			0.439999997615814
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/wall_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wall_door": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.379999995231628,
+			4.0,
+			4.0,
+			0.529999971389771
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"paint_yellow",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/wall_door_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wall_panel": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.300000011920929,
+			4.0,
+			4.0,
+			0.519999980926514
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"paint_teal",
+					"metal_bare",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/wall_panel_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wall_plain": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.300000011920929,
+			4.0,
+			4.0,
+			0.300000011920929
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete"
+				],
+				"mesh": "res://assets/meshes/wall_plain_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wall_window": {
+		"aabb": [
+			-2.0,
+			0.0,
+			-0.300000011920929,
+			4.0,
+			4.0,
+			0.400000005960464
+		],
+		"parts": [
+			{
+				"mats": [
+					"glass"
+				],
+				"mesh": "res://assets/meshes/wall_window_glass.res",
+				"name": "glass",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/wall_window_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"warden_core": {
+		"aabb": [
+			-2.59999990463257,
+			0.0,
+			-2.59999990463257,
+			5.19999980926514,
+			9.0,
+			5.19999980926514
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/warden_core_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/warden_core_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_white",
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/warden_core_ring_0.res",
+				"name": "ring_0",
+				"parent": "",
+				"pos": [
+					0.0,
+					2.90000009536743,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_white",
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/warden_core_ring_1.res",
+				"name": "ring_1",
+				"parent": "",
+				"pos": [
+					0.0,
+					4.40000009536743,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_white",
+					"glow_state"
+				],
+				"mesh": "res://assets/meshes/warden_core_ring_2.res",
+				"name": "ring_2",
+				"parent": "",
+				"pos": [
+					0.0,
+					5.90000009536743,
+					0.0
+				]
+			}
+		]
+	},
+	"watcher": {
+		"aabb": [
+			-0.275000005960464,
+			-0.769999980926514,
+			-0.239999994635582,
+			0.550000011920929,
+			0.769999980926514,
+			0.560000002384186
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_white",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/watcher_head.res",
+				"name": "head",
+				"parent": "",
+				"pos": [
+					0.0,
+					-0.5,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/watcher_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"glow_eye"
+				],
+				"mesh": "res://assets/meshes/watcher_glow.res",
+				"name": "glow",
+				"parent": "head",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"work_light": {
+		"aabb": [
+			-0.266186505556107,
+			-0.00804984383285046,
+			-0.712000012397766,
+			1.57155299186707,
+			1.97804975509644,
+			1.16153132915497
+		],
+		"parts": [
+			{
+				"mats": [
+					"glow_lamp"
+				],
+				"mesh": "res://assets/meshes/work_light_glow.res",
+				"name": "glow",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			},
+			{
+				"mats": [
+					"paint_yellow",
+					"metal_bare",
+					"rubber"
+				],
+				"mesh": "res://assets/meshes/work_light_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	}
+}

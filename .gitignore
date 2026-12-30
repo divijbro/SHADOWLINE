@@ -1,0 +1,25 @@
+# Godot
+.godot/
+*.translation
+export_presets.cfg
+export_credentials.cfg
+android/build/
+# Build output
+**/Build/output/
+*.apk
+*.aab
+*.idsig
+*.ipa
+*.xcarchive
+# Secrets
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+.env
+# OS and tools
+.DS_Store
+Thumbs.db
+__pycache__/
+*.pyc
+*.blend1

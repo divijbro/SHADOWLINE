@@ -1,0 +1,444 @@
+class_name LevelBuilder
+extends RefCounted
+## Assembles a Level scene from kit pieces: merges static geometry into chunks, builds colliders,
+## occluders, terrain and the navigation mesh, then saves everything as resources.
+
+const CELL := 4.0
+const CHUNK := 12.0
+const DIRS := {"N": Vector3(0, 0, -1), "S": Vector3(0, 0, 1), "E": Vector3(1, 0, 0), "W": Vector3(-1, 0, 0)}
+## A wall on the north side of a cell faces south into it, and so on.
+const FACING := {"N": 0.0, "S": 180.0, "E": -90.0, "W": 90.0}
+
+var id: String
+var root: Level
+var rng := RandomNumberGenerator.new()
+var _chunks: Dictionary = {}
+var _bodies: Dictionary = {}
+var _occ_v := PackedVector3Array()
+var _occ_i := PackedInt32Array()
+var _names: Dictionary = {}
+
+
+func _init(level_id: String) -> void:
+	id = level_id
+	root = Level.new()
+	root.name = level_id.to_pascal_case()
+	rng.seed = hash(level_id)
+
+
+func _add(n: Node, base: String) -> Node:
+	_names[base] = int(_names.get(base, 0)) + 1
+	n.name = "%s_%d" % [base, _names[base]]
+	root.add_child(n)
+	return n
+
+
+static func at(p: Vector3, yaw := 0.0, s := 1.0) -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)).scaled(Vector3.ONE * s), p)
+
+
+# --- static geometry -----------------------------------------------------------------------
+
+## collide: "box" uses the model bounds, "mesh" the exact triangles, "ramp" a stair wedge, "" nothing.
+func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, surface := "concrete") -> void:
+	var key := Vector3i((xf.origin / Vector3(CHUNK, 9.0, CHUNK)).floor())
+	if not _chunks.has(key):
+		_chunks[key] = {}
+	var offsets := {}
+	for part in Kit.manifest()[model].parts:
+		var off: Vector3 = Vector3(part.pos[0], part.pos[1], part.pos[2]) + offsets.get(part.parent, Vector3.ZERO)
+		offsets[part.name] = off
+		if not part.mesh:
+			continue
+		var mesh: ArrayMesh = load(part.mesh)
+		var pxf := xf * Transform3D(Basis.IDENTITY, off)
+		for s in mesh.get_surface_count():
+			var mk: String = part.mats[s] + ("+" if outdoor else "")
+			if not _chunks[key].has(mk):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				_chunks[key][mk] = st
+			_chunks[key][mk].append_from(mesh, s, pxf)
+		if collide == "mesh":
+			var c := CollisionShape3D.new()
+			c.shape = mesh.create_trimesh_shape()
+			c.transform = pxf
+			body(surface).add_child(c)
+	if collide == "box":
+		var b := Kit.aabb(model)
+		solid(xf * Transform3D(Basis.IDENTITY, b.get_center()), b.size, surface)
+	elif collide == "ramp":
+		var c := CollisionShape3D.new()
+		var cv := ConvexPolygonShape3D.new()
+		cv.points = PackedVector3Array([Vector3(-2, 0, 2.05), Vector3(2, 0, 2.05), Vector3(-2, 2, -2), Vector3(2, 2, -2), Vector3(-2, 0, -2), Vector3(2, 0, -2)])
+		c.shape = cv
+		c.transform = xf
+		body(surface).add_child(c)
+
+
+func body(surface: String) -> StaticBody3D:
+	if not _bodies.has(surface):
+		var b := StaticBody3D.new()
+		b.name = "Static_" + surface
+		b.collision_layer = 1
+		b.collision_mask = 0
+		b.set_meta("surface", surface)
+		b.add_to_group("nav_static", true)
+		root.add_child(b)
+		_bodies[surface] = b
+	return _bodies[surface]
+
+
+func solid(xf: Transform3D, size: Vector3, surface := "concrete") -> void:
+	var c := Kit.shape_box(size)
+	c.transform = xf
+	body(surface).add_child(c)
+
+
+func occlude(a: Vector3, b: Vector3, c: Vector3, d: Vector3) -> void:
+	var n := _occ_v.size()
+	_occ_v.append_array(PackedVector3Array([a, b, c, d]))
+	_occ_i.append_array(PackedInt32Array([n, n + 1, n + 2, n, n + 2, n + 3]))
+
+
+## Builds rooms from an ASCII plan. Each character is a zone in `zones`; "." is solid.
+## `links` maps "col,row,side" to: open, door, window, or upper (wall below, open above).
+func grid(origin: Vector3, rows: Array, zones: Dictionary, links: Dictionary) -> void:
+	var cell := func(x: int, z: int) -> String:
+		if z < 0 or z >= rows.size() or x < 0 or x >= rows[z].length():
+			return "."
+		return rows[z][x]
+	for z in rows.size():
+		for x in rows[z].length():
+			var ch: String = rows[z][x]
+			if ch == ".":
+				continue
+			var d: Dictionary = zones[ch]
+			var c := origin + Vector3((x + 0.5) * CELL, 0, (z + 0.5) * CELL)
+			var tiers: int = d.get("tiers", 1)
+			if d.get("floor", "floor_tile"):
+				piece(d.get("floor", "floor_tile"), at(c, 90.0 * ((x * 7 + z * 3) % 4)), "box", false, d.get("surface", "concrete"))
+			if d.get("ceiling", true):
+				piece("ceiling" if tiers == 1 else "floor_concrete", at(c + Vector3.UP * (tiers * CELL + (0.0 if tiers == 1 else 0.3)), 0.0 if d.get("run", "z") == "z" else 90.0), "box", d.get("roof_snow", false))
+				var h := c + Vector3.UP * (tiers * CELL + 0.12)
+				occlude(h + Vector3(-2, 0, -2), h + Vector3(2, 0, -2), h + Vector3(2, 0, 2), h + Vector3(-2, 0, 2))
+			for side in DIRS:
+				var v: Vector3 = DIRS[side]
+				var other: String = cell.call(x + int(v.x), z + int(v.z))
+				var link: String = links.get("%d,%d,%s" % [x, z, side], "")
+				if link == "":
+					var back: String = {"N": "S", "S": "N", "E": "W", "W": "E"}[side]
+					link = links.get("%d,%d,%s" % [x + int(v.x), z + int(v.z), back], "")
+				if other == ch:
+					continue
+				var theirs: int = zones[other].get("tiers", 1) if other != "." else 0
+				# One wall per shared edge: the taller zone owns it, then the lower letter.
+				if other != "." and (theirs > tiers or (theirs == tiers and other < ch)):
+					continue
+				for t in tiers:
+					var kind := ""
+					if t == 0:
+						kind = {"open": "", "door": "wall_door", "window": "wall_window", "upper": "wall_plain", "": "wall"}[link]
+						if link == "":
+							var set: Array = d.get("walls", ["wall"])
+							kind = set[absi(hash(Vector3i(x, z, side.unicode_at(0)))) % set.size()]
+					else:
+						kind = "" if link == "upper" and t >= 1 else "wall_plain"
+						if link == "open" and t < theirs:
+							kind = ""
+					if kind == "":
+						continue
+					var p := c + v * CELL * 0.5 + Vector3.UP * CELL * t
+					var xf := at(p, FACING[side])
+					piece(kind, xf, "", false)
+					_wall_collision(kind, xf)
+					if kind in ["wall", "wall_plain", "wall_panel"]:
+						var a := xf * Vector3(-2, 0, -0.15)
+						var b := xf * Vector3(2, 0, -0.15)
+						occlude(a, b, b + Vector3.UP * CELL, a + Vector3.UP * CELL)
+
+
+func _wall_collision(kind: String, xf: Transform3D) -> void:
+	var boxes := []
+	match kind:
+		"wall_door": boxes = [[Vector3(-1.55, 2, -0.15), Vector3(0.95, 4, 0.4)], [Vector3(1.55, 2, -0.15), Vector3(0.95, 4, 0.4)], [Vector3(0, 3.4, -0.15), Vector3(2.2, 1.2, 0.4)]]
+		"wall_window": boxes = [[Vector3(0, 2, -0.15), Vector3(4, 4, 0.3)]]
+		"wall_panel": boxes = [[Vector3(0, 2, -0.1), Vector3(4, 4, 0.4)]]
+		_: boxes = [[Vector3(0, 2, -0.13), Vector3(4, 4, 0.34)]]
+	for b in boxes:
+		solid(xf * Transform3D(Basis.IDENTITY, b[0]), b[1])
+
+
+# --- placed objects ------------------------------------------------------------------------
+
+func place(n: Node3D, xf: Transform3D, props: Dictionary, base: String) -> Node3D:
+	for k in props:
+		n.set(k, props[k])
+	n.transform = xf
+	_add(n, base)
+	return n
+
+
+func lamp(p: Vector3, yaw: float, props := {}) -> Lamp:
+	return place(Lamp.new(), at(p, yaw), props, "Lamp") as Lamp
+
+
+func tube(p: Vector3, yaw := 0.0, props := {}) -> Lamp:
+	var d := {"model": "lamp_tube", "reach": 10.5, "energy": 3.4, "color": Color(0.78, 0.9, 1.0), "light_offset": Vector3(0, -0.45, 0)}
+	d.merge(props, true)
+	return lamp(p, yaw, d)
+
+
+func flood(p: Vector3, yaw: float, props := {}) -> Lamp:
+	var d := {"model": "floodlight", "spot": true, "spot_angle": 42.0, "reach": 27.0, "energy": 14.0, "pitch": -52.0, "color": Color(1.0, 0.82, 0.58), "light_offset": Vector3(0, 7.3, 0.5), "outdoor": true}
+	d.merge(props, true)
+	return lamp(p, yaw, d)
+
+
+func device(did: String, model: String, p: Vector3, yaw: float, props := {}) -> Device:
+	var d := {"id": did, "model": model}
+	d.merge(props, true)
+	return place(Device.new(), at(p, yaw), d, "Device") as Device
+
+
+func door(p: Vector3, yaw: float, props := {}) -> Door:
+	return place(Door.new(), at(p, yaw), props, "Door") as Door
+
+
+## Door leaf for a wall_door on one side of a grid cell.
+func grid_door(origin: Vector3, x: int, z: int, side: String, props := {}) -> Door:
+	var v: Vector3 = DIRS[side]
+	var p := origin + Vector3((x + 0.5) * CELL, 0, (z + 0.5) * CELL) + v * CELL * 0.5
+	var xf := at(p, FACING[side])
+	return place(Door.new(), xf * Transform3D(Basis.IDENTITY, Vector3(0, 0, -0.15)), props, "Door") as Door
+
+
+func pickup(kind: String, p: Vector3, pid := "", yaw := 0.0) -> Pickup:
+	return place(Pickup.new(), at(p, yaw), {"kind": kind, "id": pid}, "Pickup") as Pickup
+
+
+func zone(zid: String, p: Vector3, size: Vector3, hint := "") -> Zone:
+	return place(Zone.new(), at(p), {"id": zid, "size": size, "hint": hint}, "Zone") as Zone
+
+
+func sentinel(route: Array, props := {}) -> Sentinel:
+	var d := {"route": PackedVector3Array(route if route.size() > 1 else [])}
+	d.merge(props, true)
+	return place(Sentinel.new(), Transform3D(Basis.IDENTITY, route[0] + Vector3.UP * 0.05), d, "Sentinel") as Sentinel
+
+
+func watcher(p: Vector3, yaw: float, props := {}) -> Watcher:
+	return place(Watcher.new(), at(p, yaw), props, "Watcher") as Watcher
+
+
+func sign(sid: String, p: Vector3, yaw: float, w := 1.4) -> void:
+	var m := MeshInstance3D.new()
+	var b := QuadMesh.new()
+	b.size = Vector2(w, w * 0.5)
+	b.material = load("res://assets/materials/sign_%s.tres" % sid)
+	m.mesh = b
+	m.transform = at(p, yaw)
+	_add(m, "Sign")
+
+
+## Sagging power cable.
+func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
+	var st := SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var n := 22
+	var side := (b - a).normalized().cross(Vector3.UP).normalized()
+	var pts: Array[Vector3] = []
+	for i in n + 1:
+		var t := float(i) / n
+		pts.append(a.lerp(b, t) - Vector3.UP * sag * 4.0 * t * (1.0 - t))
+	for i in n:
+		for k in 3:
+			var o0 := (side * cos(k * TAU / 3) + Vector3.UP * sin(k * TAU / 3))
+			var o1 := (side * cos((k + 1) * TAU / 3) + Vector3.UP * sin((k + 1) * TAU / 3))
+			for v in [[pts[i], o0], [pts[i + 1], o0], [pts[i + 1], o1], [pts[i], o0], [pts[i + 1], o1], [pts[i], o1]]:
+				st.set_normal(v[1])
+				st.set_uv(Vector2.ZERO)
+				st.add_vertex(v[0] + v[1] * r)
+	var m := MeshInstance3D.new()
+	m.mesh = st.commit()
+	m.mesh.surface_set_material(0, load("res://assets/materials/rubber.tres"))
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_add(m, "Cable")
+
+
+## Many copies of one model in MultiMeshes, split into cells so distance culling works.
+func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true) -> void:
+	var cells := {}
+	for xf in list:
+		var k := Vector2i((Vector2(xf.origin.x, xf.origin.z) / 28.0).floor())
+		if not cells.has(k):
+			cells[k] = []
+		cells[k].append(xf)
+	var part: Dictionary = Kit.manifest()[model].parts[0]
+	var mesh: ArrayMesh = load(part.mesh)
+	if outdoor:
+		mesh = mesh.duplicate()
+		for s in mesh.get_surface_count():
+			mesh.surface_set_material(s, Kit.material(part.mats[s], true))
+		mesh = _save_res(mesh, model + "_outdoor")
+	for k in cells:
+		var mm := MultiMesh.new()
+		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.mesh = mesh
+		mm.instance_count = cells[k].size()
+		var mid := Vector3.ZERO
+		for xf in cells[k]:
+			mid += xf.origin / cells[k].size()
+		# Written as one buffer: per-instance setters are not kept by the headless renderer.
+		var buf := PackedFloat32Array()
+		for xf in cells[k]:
+			var q: Basis = xf.basis
+			var p: Vector3 = xf.origin - mid
+			buf.append_array(PackedFloat32Array([q.x.x, q.y.x, q.z.x, p.x, q.x.y, q.y.y, q.z.y, p.y, q.x.z, q.y.z, q.z.z, p.z]))
+		mm.buffer = buf
+		var mi := MultiMeshInstance3D.new()
+		mi.multimesh = mm
+		mi.position = mid
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("range", reach)
+		mi.visibility_range_end = reach
+		mi.visibility_range_end_margin = 8.0
+		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
+		mi.add_to_group("detail", true)
+		mi.custom_aabb = AABB(Vector3(-24, -14, -24), Vector3(48, 40, 48))
+		_add(mi, "Scatter")
+
+
+# --- terrain -------------------------------------------------------------------------------
+
+func terrain(rect: Rect2, cell: float, height: Callable, path: Callable, collide: bool, hole := Rect2(), sink := 0.0) -> void:
+	var tile := 32.0 if collide else 160.0
+	var nx := ceili(rect.size.x / tile)
+	var nz := ceili(rect.size.y / tile)
+	for tz in nz:
+		for tx in nx:
+			var o := rect.position + Vector2(tx, tz) * tile
+			var n := int(tile / cell)
+			var im := ImporterMesh.new()
+			var v := PackedVector3Array()
+			var nr := PackedVector3Array()
+			var uv := PackedVector2Array()
+			var col := PackedColorArray()
+			var tan := PackedFloat32Array()
+			var idx := PackedInt32Array()
+			for j in n + 1:
+				for i in n + 1:
+					var x := o.x + i * cell
+					var z := o.y + j * cell
+					var e := cell * 0.5
+					v.append(Vector3(x, height.call(x, z) - sink, z))
+					nr.append(Vector3(height.call(x - e, z) - height.call(x + e, z), 2.0 * e, height.call(x, z - e) - height.call(x, z + e)).normalized())
+					uv.append(Vector2(x, z))
+					col.append(Color(path.call(x, z), 0, 0))
+					tan.append_array(PackedFloat32Array([1, 0, 0, 1]))
+			for j in n:
+				for i in n:
+					var p := o + Vector2(i + 0.5, j + 0.5) * cell
+					if hole.has_area() and hole.has_point(p):
+						continue
+					var a := j * (n + 1) + i
+					idx.append_array(PackedInt32Array([a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1]))
+			if idx.is_empty():
+				continue
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = v
+			arr[Mesh.ARRAY_NORMAL] = nr
+			arr[Mesh.ARRAY_TANGENT] = tan
+			arr[Mesh.ARRAY_TEX_UV] = uv
+			arr[Mesh.ARRAY_COLOR] = col
+			arr[Mesh.ARRAY_INDEX] = idx
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, load("res://assets/materials/terrain.tres"), "terrain")
+			im.generate_lods(25.0, 60.0, [])
+			var mi := MeshInstance3D.new()
+			mi.mesh = _save_res(im.get_mesh(), "terrain_%s_%d_%d" % ["near" if collide else "far", tx, tz])
+			if not collide:
+				mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			_add(mi, "Terrain")
+			if collide:
+				var faces := PackedVector3Array()
+				for k in idx:
+					faces.append(v[k])
+				var c := CollisionShape3D.new()
+				var s := ConcavePolygonShape3D.new()
+				s.set_faces(faces)
+				c.shape = _save_res(s, "ground_%d_%d" % [tx, tz])
+				body("snow").add_child(c)
+
+
+# --- saving --------------------------------------------------------------------------------
+
+func _save_res(r: Resource, name: String) -> Resource:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://levels/%s" % id))
+	var p := "res://levels/%s/%s.res" % [id, name]
+	ResourceSaver.save(r, p, ResourceSaver.FLAG_COMPRESS)
+	r.take_over_path(p)
+	return r
+
+
+func finish(tree: SceneTree, nav_box := AABB()) -> void:
+	for key in _chunks:
+		var im := ImporterMesh.new()
+		var tris := 0
+		for mk in _chunks[key]:
+			var arr: Array = _chunks[key][mk].commit_to_arrays()
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, Kit.material(mk.trim_suffix("+"), mk.ends_with("+")), mk)
+			tris += arr[Mesh.ARRAY_INDEX].size() / 3 if arr[Mesh.ARRAY_INDEX] else arr[Mesh.ARRAY_VERTEX].size() / 3
+		if tris > 1200:
+			im.generate_lods(25.0, 60.0, [])
+		var mi := MeshInstance3D.new()
+		mi.mesh = _save_res(im.get_mesh(), "chunk_%d_%d_%d" % [key.x, key.y, key.z])
+		_add(mi, "Chunk")
+	if _occ_i:
+		var o := ArrayOccluder3D.new()
+		o.set_arrays(_occ_v, _occ_i)
+		var oi := OccluderInstance3D.new()
+		oi.occluder = _save_res(o, "occluder")
+		_add(oi, "Occluder")
+	var points := 0
+	if nav_box.has_volume():
+		# Only the static bodies are needed to bake, so nothing with gameplay code runs here.
+		var holder := Node3D.new()
+		tree.root.add_child(holder)
+		for s in _bodies:
+			_bodies[s].reparent(holder, false)
+		var nm := NavigationMesh.new()
+		nm.geometry_parsed_geometry_type = NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+		nm.geometry_collision_mask = 1
+		nm.geometry_source_geometry_mode = NavigationMesh.SOURCE_GEOMETRY_ROOT_NODE_CHILDREN
+		nm.cell_size = 0.25
+		nm.cell_height = 0.25
+		nm.agent_radius = 0.5
+		nm.agent_height = 2.0
+		nm.agent_max_climb = 0.5
+		nm.agent_max_slope = 42.0
+		nm.region_min_size = 12.0
+		nm.filter_baking_aabb = nav_box
+		var geo := NavigationMeshSourceGeometryData3D.new()
+		NavigationServer3D.parse_source_geometry_data(nm, geo, holder)
+		NavigationServer3D.bake_from_source_geometry_data(nm, geo)
+		points = nm.get_vertices().size()
+		for s in _bodies:
+			_bodies[s].reparent(root, false)
+		holder.free()
+		var r := NavigationRegion3D.new()
+		r.navigation_mesh = _save_res(nm, "navigation")
+		_add(r, "Navigation")
+	_own(root)
+	var ps := PackedScene.new()
+	var err := ps.pack(root)
+	if err == OK:
+		err = ResourceSaver.save(ps, "res://levels/%s.tscn" % id)
+	print("level %s: %s, %d chunks, %d nodes, nav %d vertices" % [id, error_string(err), _chunks.size(), root.get_child_count(), points])
+	root.free()
+
+
+func _own(n: Node) -> void:
+	for c in n.get_children():
+		c.owner = root
+		_own(c)

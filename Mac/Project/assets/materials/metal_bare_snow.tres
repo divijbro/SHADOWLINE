@@ -1,0 +1,24 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_keaqi"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_bare_albedo.webp" id="2_ng4hp"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_r3vw2"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_bare_normal.webp" id="4_pllfn"]
+[ext_resource type="Texture2D" path="res://assets/textures/metal_bare_orm.webp" id="5_1ixyu"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_te1en"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_keaqi")
+shader_parameter/albedo_tex = ExtResource("2_ng4hp")
+shader_parameter/normal_tex = ExtResource("4_pllfn")
+shader_parameter/orm_tex = ExtResource("5_1ixyu")
+shader_parameter/macro_tex = ExtResource("3_r3vw2")
+shader_parameter/snow_normal = ExtResource("6_te1en")
+shader_parameter/tint = Color(0.8, 0.82, 0.84, 1)
+shader_parameter/uv_scale = 0.5
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.1
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.5
+shader_parameter/snow = 1.0

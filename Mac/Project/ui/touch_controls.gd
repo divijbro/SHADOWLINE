@@ -1,0 +1,153 @@
+class_name TouchControls
+extends Control
+## Floating stick on the left, look area on the right, buttons from the platform layout file.
+## Positions are fractions of the safe area, so they hold on phones and tablets of any shape.
+
+const DEFAULT := {"stick": {"radius": 92}, "buttons": [
+	{"action": "fire", "x": 0.93, "y": 0.62, "r": 54, "icon": "pulse"}, {"action": "interact", "x": 0.82, "y": 0.78, "r": 46, "icon": "hand"},
+	{"action": "jump", "x": 0.95, "y": 0.86, "r": 44, "icon": "jump"}, {"action": "crouch", "x": 0.83, "y": 0.95, "r": 36, "icon": "crouch"},
+	{"action": "focus", "x": 0.83, "y": 0.58, "r": 36, "icon": "focus"}, {"action": "torch", "x": 0.95, "y": 0.42, "r": 32, "icon": "torch"},
+	{"action": "pause", "x": 0.98, "y": 0.04, "r": 30, "icon": "pause"}]}
+var player: Player
+var _layout: Dictionary = DEFAULT
+var _stick_id := -1
+var _stick_at := Vector2.ZERO
+var _stick_now := Vector2.ZERO
+var _look_id := -1
+var _held: Dictionary = {}
+
+
+func _ready() -> void:
+	UiKit.full(self)
+	mouse_filter = MOUSE_FILTER_IGNORE
+	var l: Variant = Settings.platform_profile.get("touch")
+	if l is Dictionary and l.has("buttons"):
+		_layout = l
+
+
+func bind(p: Player) -> void:
+	release_all()
+	player = p
+
+
+func release_all() -> void:
+	for id in _held:
+		Input.action_release(_held[id])
+	_held.clear()
+	_stick_id = -1
+	_look_id = -1
+	if is_instance_valid(player):
+		player.touch_move = Vector2.ZERO
+
+
+func spot(b: Dictionary) -> Vector2:
+	var i := UiKit.insets(self)
+	return Vector2(lerpf(i.x, size.x - i.z, b.x), lerpf(i.y, size.y - i.w, b.y))
+
+
+func _scale() -> float:
+	return Settings.data.controls.touch_scale
+
+
+func button_at(p: Vector2) -> String:
+	for b in _layout.buttons:
+		if spot(b).distance_to(p) < b.r * _scale() * 1.15:
+			return b.action
+	return ""
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or not is_instance_valid(player):
+		return
+	if event is InputEventScreenTouch:
+		if event.pressed:
+			var a := button_at(event.position)
+			if a:
+				_held[event.index] = a
+				var e := InputEventAction.new()
+				e.action = a
+				e.pressed = true
+				Input.parse_input_event(e)
+			elif event.position.x < size.x * 0.42 and _stick_id < 0:
+				_stick_id = event.index
+				_stick_at = event.position
+				_stick_now = event.position
+			elif _look_id < 0:
+				_look_id = event.index
+		else:
+			if _held.has(event.index):
+				var e := InputEventAction.new()
+				e.action = _held[event.index]
+				e.pressed = false
+				Input.parse_input_event(e)
+				_held.erase(event.index)
+			if event.index == _stick_id:
+				_stick_id = -1
+				player.touch_move = Vector2.ZERO
+				Input.action_release("sprint")
+			if event.index == _look_id:
+				_look_id = -1
+	elif event is InputEventScreenDrag:
+		if event.index == _stick_id:
+			_stick_now = event.position
+			var r: float = _layout.stick.radius * _scale()
+			var v := (_stick_now - _stick_at) / r
+			# Pushing well past the rim sprints.
+			if v.length() > 1.35 and v.y < -0.8:
+				Input.action_press("sprint")
+			elif v.length() < 1.1:
+				Input.action_release("sprint")
+			player.touch_move = v.limit_length(1.0)
+		elif event.index == _look_id or _held.get(event.index, "") in ["fire", "focus"]:
+			player.touch_look += event.relative
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		queue_redraw()
+
+
+func _draw() -> void:
+	if not is_instance_valid(player):
+		return
+	var r: float = _layout.stick.radius * _scale()
+	var home := Vector2(UiKit.insets(self).x + r * 1.25, size.y - UiKit.insets(self).w - r * 1.2)
+	var at := _stick_at if _stick_id >= 0 else home
+	draw_circle(at, r, Color(0, 0, 0, 0.16))
+	draw_arc(at, r, 0, TAU, 56, Color(UiKit.INK, 0.35), 2.0, true)
+	draw_circle(at + player.touch_move * r * 0.7, r * 0.40, Color(UiKit.INK, 0.42 if _stick_id >= 0 else 0.2))
+	for b in _layout.buttons:
+		if b.action in ["fire", "focus"] and not player.armed:
+			continue
+		var p := spot(b)
+		var br: float = b.r * _scale()
+		var down: bool = b.action in _held.values()
+		var live: bool = b.action == "interact" and player.focus_item != null
+		var c := UiKit.AMBER if live or down else UiKit.INK
+		draw_circle(p, br, Color(0.02, 0.03, 0.04, 0.42 if not down else 0.7))
+		draw_arc(p, br, 0, TAU, 44, Color(c, 0.75 if live or down else 0.42), 2.0, true)
+		_icon(b.icon, p, br * 0.46, Color(c, 0.95 if live or down else 0.75))
+
+
+func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
+	match kind:
+		"pulse":
+			draw_polyline(PackedVector2Array([p + Vector2(0.25, -1) * k, p + Vector2(-0.45, 0.1) * k, p + Vector2(0.1, 0.1) * k, p + Vector2(-0.25, 1) * k, p + Vector2(0.5, -0.15) * k, p + Vector2(-0.05, -0.15) * k, p + Vector2(0.25, -1) * k]), c, 2.5, true)
+		"hand":
+			draw_arc(p, k * 0.8, 0, TAU, 28, c, 2.5, true)
+			draw_circle(p, k * 0.28, c)
+		"jump", "crouch":
+			var s := -1.0 if kind == "jump" else 1.0
+			draw_polyline(PackedVector2Array([p + Vector2(-0.8, -0.3 * s) * k, p + Vector2(0, 0.5 * s) * k, p + Vector2(0.8, -0.3 * s) * k]), c, 3.0, true)
+		"focus":
+			draw_arc(p, k * 0.65, 0, TAU, 28, c, 2.0, true)
+			for d in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+				draw_line(p + d * k * 0.4, p + d * k, c, 2.0, true)
+		"torch":
+			draw_circle(p, k * 0.34, c)
+			for i in 8:
+				var d := Vector2.from_angle(i * TAU / 8)
+				draw_line(p + d * k * 0.55, p + d * k * 0.95, c, 2.0, true)
+		"pause":
+			for x in [-0.4, 0.4]:
+				draw_line(p + Vector2(x, -0.7) * k, p + Vector2(x, 0.7) * k, c, 4.0)

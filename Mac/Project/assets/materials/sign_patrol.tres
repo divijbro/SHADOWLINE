@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3]
+
+[ext_resource type="Texture2D" path="res://assets/textures/sign_patrol.png" id="1_lr61m"]
+
+[resource]
+albedo_texture = ExtResource("1_lr61m")
+roughness = 0.6

@@ -1,0 +1,18 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/cutout.gdshader" id="1_bn68y"]
+[ext_resource type="Texture2D" path="res://assets/textures/needles_albedo.webp" id="2_7hh4j"]
+[ext_resource type="Texture2D" path="res://assets/textures/needles_normal.webp" id="3_j1ljg"]
+[ext_resource type="Texture2D" path="res://assets/textures/needles_orm.webp" id="4_0tls5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_bn68y")
+shader_parameter/albedo_tex = ExtResource("2_7hh4j")
+shader_parameter/normal_tex = ExtResource("3_j1ljg")
+shader_parameter/orm_tex = ExtResource("4_0tls5")
+shader_parameter/tint = null
+shader_parameter/uv_scale = 1.0
+shader_parameter/cutoff = 0.35
+shader_parameter/sway = 0.012
+shader_parameter/backlight = 0.25
