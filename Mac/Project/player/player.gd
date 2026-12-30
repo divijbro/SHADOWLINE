@@ -46,6 +46,7 @@ var hold_progress := 0.0
 
 var cam: Camera3D
 var _tool: Node3D
+var _toe := 0.06
 var _torch: SpotLight3D
 var _muzzle: OmniLight3D
 var _shape: CollisionShape3D
@@ -262,7 +263,9 @@ func _place_camera(delta: float) -> void:
 	var tb := Vector3(cos(_bob * 0.5) * 0.011, -absf(sin(_bob * 0.5)) * 0.013, 0) * _bob_amount
 	var goal := rest + tb + Vector3(-_sway.x * 0.18, _sway.y * 0.15 + _land * 0.18, _kick * 0.09)
 	_tool.position = _tool.position.lerp(goal, 1.0 - exp(-16.0 * delta))
-	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - 0.06 - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
+	# Held a little inwards from the hip, and dead straight along the sights.
+	_toe = lerpf(_toe, 0.0 if aiming else 0.06, 1.0 - exp(-16.0 * delta))
+	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - _toe - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
 	_tool.visible = _tool_shown and (armed or _tool.position.y > -0.55)
 
 

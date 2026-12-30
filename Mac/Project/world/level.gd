@@ -51,6 +51,7 @@ var player: Player
 var director: MissionDirector
 var arena: ArenaMatch
 var living: LivingSky
+var own_soldier: FighterBody  # the player's own, on the main menu
 var _sun: DirectionalLight3D
 var _snow: GPUParticles3D
 var _lights_wait := 0.0
@@ -125,6 +126,23 @@ func start_match(config: Dictionary) -> void:
 	living = LivingSky.new(self, arena.config)
 	living.clock = arena.elapsed()
 	add_child(living)
+
+
+## The square behind the main menu: a clear morning and a squad waiting for a match.
+func show_off() -> void:
+	living = LivingSky.new(self, Climate.plan({"time": "midday", "weather": "clear", "day": 0, "seed": 3}))
+	add_child(living)
+	for who in [[Vector3(-7.5, 1.2, 12.9), 178.0, 2, FighterBody.BLUE, Profile.look()], [Vector3(-6.0, 1.2, 11.9), 128.0, 5, FighterBody.BLUE, [1, 0]], [Vector3(-4.7, 1.2, 11.0), 205.0, 7, FighterBody.BLUE, [0, 1]]]:
+		var body := FighterBody.new(who[3], get_child_count() % 5, who[4])
+		# A fighter's body moves up and down by itself, so it stands on a mark of its own.
+		var mark := Node3D.new()
+		mark.position = who[0]
+		mark.rotation.y = deg_to_rad(who[1])
+		mark.add_child(body)
+		add_child(mark)
+		body.carry(who[2])
+		if own_soldier == null:
+			own_soldier = body
 
 
 ## Machines and pickups that belong to the mission rather than the scenery. Named by position in the

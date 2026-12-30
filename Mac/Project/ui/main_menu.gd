@@ -5,6 +5,7 @@ extends Control
 var _col: VBoxContainer
 var _side: Control
 var _focus: Button
+var _badge: Control
 var _status: Label
 var _address: LineEdit
 
@@ -20,11 +21,12 @@ func _ready() -> void:
 	rows.add_child(UiKit.gap(36))
 	rows.add_child(TitleMark.new())
 	rows.add_child(UiKit.gap(10))
-	rows.add_child(UiKit.text("Ten guns. Every platform. No waiting.", 21, UiKit.DIM))
+	rows.add_child(UiKit.text("Ten guns. Four maps. Every platform.", 21, UiKit.DIM))
 	var space := UiKit.gap(0)
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(space)
-	rows.add_child(Career.badge())
+	_badge = Career.badge()
+	rows.add_child(_badge)
 	rows.add_child(UiKit.gap(8))
 	_col = UiKit.column(2)
 	_col.custom_minimum_size.x = 420
@@ -63,6 +65,9 @@ func _fill(items: Array) -> void:
 
 
 func _root() -> void:
+	_badge.show()
+	if is_instance_valid(Game.level) and Game.level.own_soldier:
+		Game.level.own_soldier.wear(Profile.look())
 	Net.listen(false)
 	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join]]
 	items.append(["Guns", func(): _open(GunsPanel.new())])
@@ -101,6 +106,7 @@ static func choice_text(key: String, v: Variant) -> String:
 
 ## Match settings. Pressing a line steps it to its next value, which works the same by mouse, pad and touch.
 func _setup(hosting: bool) -> void:
+	_badge.hide()
 	var g: Dictionary = Settings.data.game
 	var items := [["Start hosting" if hosting else "Start match", _start.bind(hosting)]]
 	for key in CHOICES:

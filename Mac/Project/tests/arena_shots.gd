@@ -104,6 +104,13 @@ func _guns() -> void:
 			u.stand_by()
 	p.invulnerable = true
 	p.place(Transform3D(Basis(Vector3.UP, 0.4), Vector3(13, 0.1, 25)))
+	if Settings.args.has("aims"):  # every gun while aiming
+		Input.action_press("focus")
+		for i in Arsenal.GUNS.size():
+			p.select(i)
+			await _idle(0.8)
+			await _shot("aims_%d" % i)
+		return
 	for i in [] if Settings.args.has("aim") else range(Arsenal.GUNS.size()):
 		p.select(i)
 		await _idle(0.8)

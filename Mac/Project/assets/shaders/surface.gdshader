@@ -55,6 +55,8 @@ void fragment() {
 	if (close > 0.01 && !carried) {
 		// Joints and pits sink away from the eye: one step of parallax read from the occlusion map.
 		vec2 slope = vec2(dot(VIEW, TANGENT), dot(VIEW, BINORMAL)) / max(dot(VIEW, NORMAL), 0.35);
+		// Along a wall one step is not enough and tears into stripes, so the effect fades out there.
+		close *= smoothstep(0.12, 0.45, dot(VIEW, NORMAL));
 		uv -= slope * (1.0 - texture(orm_tex, uv).r) * 0.010 * uv_scale * close;
 	}
 	vec3 orm = texture(orm_tex, uv).rgb;

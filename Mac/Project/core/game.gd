@@ -3,7 +3,7 @@ extends Node
 
 enum Mode { BOOT, MENU, LOADING, PLAYING, PAUSED, DOWN, DEBRIEF, ENDING, PHOTO }
 
-const MENU_SCENE := "res://levels/menu.tscn"
+const MENU_SCENE := "res://levels/arena_town.tscn"
 var mode := Mode.BOOT
 var level: Level
 var mission: Dictionary = {}
@@ -208,6 +208,7 @@ func to_menu() -> void:
 	var first := await _announce_first_draw(MENU_SCENE)
 	var s: PackedScene = await _load(MENU_SCENE)
 	await _swap(s)
+	level.show_off()
 	var cam := Camera3D.new()
 	cam.name = "MenuCamera"
 	cam.far = 420.0
@@ -526,8 +527,8 @@ func _process(delta: float) -> void:
 		var cam: Camera3D = level.get_node_or_null("MenuCamera")
 		if cam:
 			var a := _menu_time * 0.05
-			cam.global_position = Vector3(-6.0 + sin(a) * 2.2, 4.6 + sin(a * 0.7) * 0.4, 25.0 - cos(a * 0.6) * 1.8)
-			cam.look_at(Vector3(4.5, 7.2, -18.0))
+			cam.global_position = Vector3(-9.4 + sin(a) * 0.35, 2.5 + sin(a * 0.7) * 0.12, 16.4 - cos(a * 0.6) * 0.3)
+			cam.look_at(Vector3(-7.6, 3.2, 6.0))
 	if _host == null:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()

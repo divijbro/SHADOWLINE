@@ -45,6 +45,8 @@ func _ready() -> void:
 	p.invulnerable = true
 	p.controls_on = false
 	p.set_physics_process(false)
+	if Settings.args.has("bare"):  # places only, for the loading pictures
+		p._tool_shown = false
 	var bots: Array = Game.level.arena.units.values().filter(func(u): return u is Fighter)
 	for b in bots:
 		b.stand_by()
