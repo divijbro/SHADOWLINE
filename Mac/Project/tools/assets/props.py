@@ -46,6 +46,24 @@ PROPS = {
     "extinguisher": ("korean_fire_extinguisher_01", None, 1000, 512, 0, "floor"),
     "tyre": ("old_tyre", None, 700, 512, 0, "floor"),
     "cement_bag": ("cement_bag", None, 400, 512, 0, "floor"),
+    # Old Town
+    "street_lamp": ("street_lamp_01", None, 2600, 1024, 0, "floor"),
+    "street_lantern": ("street_lamp_02", None, 2200, 512, 0, "wall"),
+    "wine_barrel": ("wine_barrel_01", None, 900, 1024, 0, "floor"),
+    "fruit_crate": ("wooden_crate_01", ["wooden_crate_01"], 500, 512, 0, "floor"),
+    "long_crate": ("wooden_crate_02", None, 700, 1024, 0, "floor"),
+    "planter_long": ("planter_box_02", None, 700, 512, 0, "floor"),
+    "planter_big": ("planter_box_03", None, 900, 1024, 0, "floor"),
+    "clay_pot": ("planter_pot_clay", None, 400, 512, 0, "floor"),
+    "horse_statue": ("horse_statue_01", None, 5000, 1024, 0, "floor"),
+    "cafe_set": ("outdoor_table_chair_set_01", None, 3600, 1024, 0, "floor"),
+    "bench": ("painted_wooden_bench", None, 630, 512, 0, "floor"),
+    "basket": ("wicker_basket_01", None, 700, 512, 0, "floor"),
+    "cannon": ("cannon_01", None, 4200, 1024, 0, "floor"),
+    "coffee_cart": ("CoffeeCart_01", ["CoffeeCart_01_cart"], 3600, 1024, 0, "floor"),
+    "house_table": ("wooden_table_02", None, 196, 512, 0, "floor"),
+    "castle_door": ("large_castle_door", None, 2600, 1024, 0, "wall"),
+    "bucket": ("wooden_bucket_01", None, 600, 512, 0, "floor"),
 }
 
 
@@ -129,6 +147,8 @@ def make(name):
             use.append(o)
     bpy.context.view_layer.update()
     for o in use:
+        if o.data.shape_keys:
+            o.shape_key_clear()
         o.data.transform(o.matrix_world)
         o.parent = None
         o.matrix_world = Matrix.Identity(4)

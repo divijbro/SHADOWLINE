@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_erj47"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof_clay_albedo.webp" id="2_85gqi"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_ikhjm"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof_clay_normal.webp" id="4_rct43"]
+[ext_resource type="Texture2D" path="res://assets/textures/roof_clay_orm.webp" id="5_1kucd"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_43cwo"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_erj47")
+shader_parameter/albedo_tex = ExtResource("2_85gqi")
+shader_parameter/normal_tex = ExtResource("4_rct43")
+shader_parameter/orm_tex = ExtResource("5_1kucd")
+shader_parameter/macro_tex = ExtResource("3_ikhjm")
+shader_parameter/snow_normal = ExtResource("6_43cwo")
+shader_parameter/tint = Color(0.95, 0.84, 0.76, 1)
+shader_parameter/uv_scale = 0.3
+shader_parameter/normal_strength = 1.6
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.5
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null

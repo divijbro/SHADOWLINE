@@ -16,6 +16,10 @@ var _gap := 10.0
 var _guns_left := 0.0
 var _last_gun := -1
 var _on_foe := false
+var _lag := Arsenal.HEALTH  # the pale part of the health bar, which drains after a hit
+var _dealt := 0.0  # damage in the current run of hits
+var _dealt_left := 0.0
+var _struck := {}  # uid -> seconds their health stays visible
 
 const CROSS_COLORS := [Color(0.93, 0.95, 0.96), Color(0.35, 1.0, 0.45), Color(0.3, 0.95, 1.0), Color(1.0, 0.9, 0.25), Color(1.0, 0.45, 0.95)]
 const IRON_SIGHTS := ["k7", "breaker"]
@@ -46,7 +50,10 @@ func bind(l: Level) -> void:
 		_feed.push_front([k, v, Arsenal.gun(g).name, h, c, FEED_TIME])
 		if _feed.size() > 5:
 			_feed.pop_back())
-	(l.player as ArenaPlayer).hit_marker.connect(func(head: bool, kill: bool):
+	(l.player as ArenaPlayer).hit_marker.connect(func(head: bool, kill: bool, amount: float, whom: int):
+		_dealt = (_dealt if _dealt_left > 0.0 else 0.0) + amount
+		_dealt_left = 1.1
+		_struck[whom] = 2.5
 		_mark = 1.0
 		_mark_head = head
 		_mark_kill = kill
@@ -60,6 +67,11 @@ func _process(delta: float) -> void:
 	_mark = move_toward(_mark, 0.0, delta * 3.5)
 	_notice_left -= delta
 	_head_left -= delta
+	_dealt_left -= delta
+	for u in _struck.keys():
+		_struck[u] -= delta
+		if _struck[u] <= 0.0:
+			_struck.erase(u)
 	_notice.modulate.a = clampf(_notice_left * 2.0, 0.0, 1.0)
 	for f in _feed:
 		f[5] -= delta
@@ -68,6 +80,7 @@ func _process(delta: float) -> void:
 		h[1] -= delta * 0.9
 	_hits = _hits.filter(func(h): return h[1] > 0.0)
 	var p := level.player as ArenaPlayer
+	_lag = maxf(p.health, move_toward(_lag, p.health, delta * 160.0))
 	if p.gun != _last_gun:
 		_last_gun = p.gun
 		_guns_left = 2.2
@@ -124,6 +137,8 @@ func _draw() -> void:
 		var far := 15.0 + (1.0 - _mark) * 5.0 + (4.0 if _mark_kill else 0.0)
 		for d in [Vector2(1, 1), Vector2(-1, 1), Vector2(1, -1), Vector2(-1, -1)]:
 			draw_line(c + d * 7.0, c + d * far, tone, 2.5, true)
+	if _dealt_left > 0.0:
+		put(self, c + Vector2(34, 30), str(roundi(_dealt)), 22, Color(UiKit.DANGER if _mark_kill else UiKit.INK, clampf(_dealt_left * 3.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_LEFT, 120, 0.4)
 	if _head_left > 0.0:
 		put(self, c + Vector2(0, -44 - (0.9 - _head_left) * 14.0), "Headshot", 24, Color(UiKit.AMBER, clampf(_head_left * 2.5, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
 	for h in _hits:
@@ -140,11 +155,7 @@ func _draw() -> void:
 		hy = ins.y + 56.0
 		ax = ins.x + 250.0
 		ay = ins.y + 140.0
-	var k := clampf(p.health / 100.0, 0.0, 1.0)
-	var tone := UiKit.DANGER if k < 0.35 else UiKit.INK
-	put(self, Vector2(hx, hy - 16), str(ceili(p.health)), 42, tone)
-	draw_rect(Rect2(hx, hy - 6, 250, 7), Color(0, 0, 0, 0.5))
-	draw_rect(Rect2(hx, hy - 6, 250 * k, 7), tone)
+	_health(p, Vector2(hx, hy), 250.0 if touch else 340.0)
 	var g := p.current()
 	var left := p.ammo[p.gun]
 	put(self, Vector2(ax, ay - 16), "Reloading" if p.reloading > 0.0 else "%d / %d" % [left, g.mag], 26 if p.reloading > 0.0 else 38, UiKit.DANGER if left <= g.mag * 0.25 and p.reloading <= 0.0 else UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300)
@@ -165,6 +176,30 @@ func _draw() -> void:
 		draw_scores(self, a, at, 620.0)
 	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
 		put(self, Vector2(ins.x, ins.y + 14), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
+
+
+## Your own health: a cross, the number, and a bar in steps of fifty. Low health reddens the edges of the view.
+func _health(p: ArenaPlayer, at: Vector2, w: float) -> void:
+	var k := clampf(p.health / p.max_health(), 0.0, 1.0)
+	var beat := 0.5 + 0.5 * sin(Time.get_ticks_msec() * 0.009)
+	var tone := Color(0.42, 0.86, 0.48) if k > 0.6 else UiKit.AMBER if k > 0.3 else UiKit.DANGER
+	if k < 0.4 and not p.dead:
+		var deep := size.y * 0.22
+		var red := Color(0.62, 0.02, 0.01, (0.4 - k) * (0.95 + beat * 0.45))
+		var none := Color(red, 0.0)
+		for e in [[Vector2.ZERO, Vector2(size.x, 0), Vector2(0, deep)], [Vector2(0, size.y), size, Vector2(0, -deep)], [Vector2.ZERO, Vector2(0, size.y), Vector2(deep, 0)], [Vector2(size.x, 0), size, Vector2(-deep, 0)]]:
+			draw_polygon(PackedVector2Array([e[0], e[1], e[1] + e[2], e[0] + e[2]]), PackedColorArray([red, red, none, none]))
+	draw_rect(Rect2(at + Vector2(-12, -66), Vector2(w + 24, 76)), Color(0.012, 0.016, 0.022, 0.5))
+	draw_rect(Rect2(at + Vector2(9, -54), Vector2(8, 26)), tone)
+	draw_rect(Rect2(at + Vector2(0, -45), Vector2(26, 8)), tone)
+	put(self, at + Vector2(38, -26), str(ceili(p.health)), 40, UiKit.INK if k > 0.3 else tone, HORIZONTAL_ALIGNMENT_LEFT, 120, 0.45)
+	put(self, at + Vector2(116, -28), "/ %d" % p.max_health(), 18, UiKit.DIM)
+	var bar := Rect2(at + Vector2(0, -14), Vector2(w, 14))
+	draw_rect(bar, Color(0, 0, 0, 0.6))
+	draw_rect(Rect2(bar.position, Vector2(w * clampf(_lag / p.max_health(), 0.0, 1.0), 14)), Color(1.0, 0.86, 0.78, 0.75))
+	draw_rect(Rect2(bar.position, Vector2(w * k, 14)), tone)
+	for i in range(1, int(p.max_health() / 50.0)):
+		draw_rect(Rect2(bar.position + Vector2(w * i * 50.0 / p.max_health() - 1.0, 0), Vector2(2, 14)), Color(0, 0, 0, 0.55))
 
 
 func _crosshair(p: ArenaPlayer, c: Vector2) -> void:
@@ -317,3 +352,8 @@ func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 				continue
 			_on_foe = _on_foe or mid.distance_to(size / 2) < maxf(12.0, size.y * 0.45 / maxf(p.cam.global_position.distance_to(u.global_position) * tan(deg_to_rad(p.cam.fov * 0.5)), 0.5) * 0.6)
 		put(self, q, str(a.roster[uid].name), 16, Color(a.color_of(uid), 0.95 if foe else 0.7), HORIZONTAL_ALIGNMENT_CENTER, 200)
+		# How much health is left shows for a moment after you hit someone, never before.
+		if _struck.has(uid):
+			var seen := clampf(_struck[uid] * 2.0, 0.0, 1.0)
+			draw_rect(Rect2(q + Vector2(-33, 7), Vector2(66, 7)), Color(0, 0, 0, 0.65 * seen))
+			draw_rect(Rect2(q + Vector2(-32, 8), Vector2(64.0 * clampf(u.health / Arsenal.HEALTH, 0.0, 1.0), 5)), Color(a.color_of(uid), seen))

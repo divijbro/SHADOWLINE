@@ -637,6 +637,7 @@ func test_arsenal() -> void:
 		check(made.mesh.get_surface_count() > 0 and made.muzzle.z > 0.1, g.name + " has a model that points forwards")
 		check(Arsenal.damage_at(g, 0.0) >= Arsenal.damage_at(g, 150.0), g.name + " never gets stronger with distance")
 		check(Arsenal.damage_at(g, 5.0, true) >= Arsenal.damage_at(g, 5.0), g.name + " rewards a headshot")
+		check(Arsenal.ceiling(g) < Arsenal.HEALTH, "%s cannot take full health in one shot" % g.name)
 		var ttk := Arsenal.time_to_kill(g, minf(g.best, g.near))
 		check(ttk < 1.3, "%s wins a fight at its own range in %.2f s" % [g.name, ttk])
 	equal(ids.size(), 10, "every gun is different")
@@ -688,37 +689,37 @@ func test_match_rules() -> void:
 			else: friend = uid
 	m._safe[foe] = 1.0
 	m.strike(m.me, foe, 50.0, 2, false, Vector3.ZERO)
-	equal(m.health[foe], 100.0, "fresh arrivals are protected for a moment")
+	equal(m.health[foe], Arsenal.HEALTH, "fresh arrivals are protected for a moment")
 	m._safe.clear()
 	m.strike(m.me, friend, 50.0, 2, false, Vector3.ZERO)
-	equal(m.health[friend], 100.0, "team-mates cannot be hurt")
+	equal(m.health[friend], Arsenal.HEALTH, "team-mates cannot be hurt")
 	m.strike(m.me, foe, 60.0, 2, false, Vector3.ZERO)
-	equal(m.health[foe], 40.0, "hits take health")
-	m.strike(m.me, foe, 60.0, 2, true, Vector3.ZERO)
+	equal(m.health[foe], Arsenal.HEALTH - 60.0, "hits take health")
+	m.strike(m.me, foe, 200.0, 2, true, Vector3.ZERO)
 	check(m.units[foe].dead and m.roster[m.me].kills == 1 and m.roster[foe].deaths == 1, "a takedown is counted for both")
-	m.strike(m.me, foe, 60.0, 2, true, Vector3.ZERO)
+	m.strike(m.me, foe, 200.0, 2, true, Vector3.ZERO)
 	equal(m.roster[m.me].kills, 1, "nobody can be taken down twice")
 	for f in int((ArenaMatch.RESPAWN + 0.5) * 60.0):
 		await get_tree().physics_frame
-	check(not m.units[foe].dead and m.health[foe] == 100.0, "they come back at full health")
+	check(not m.units[foe].dead and m.health[foe] == Arsenal.HEALTH, "they come back at full health")
 	# Claims from another machine
 	m.roster[foe].bot = false
 	m.roster[foe].peer = 77
 	m._safe.clear()
 	m._budget[foe] = 500.0
 	m.on_hits(77, 2, [[m.me, 5000.0, false]])
-	equal(m.health[m.me], 100.0, "impossible damage is refused")
+	equal(m.health[m.me], Arsenal.HEALTH, "impossible damage is refused")
 	m.on_hits(78, 2, [[m.me, 20.0, false]])
-	equal(m.health[m.me], 100.0, "strangers are ignored")
+	equal(m.health[m.me], Arsenal.HEALTH, "strangers are ignored")
 	m.on_hits(77, 2, [["x"], 5, null])
 	m.on_hits(77, 99, [[m.me, 20.0, false]])
 	m.on_hits(77, 2, [[m.me, NAN, false]])
-	equal(m.health[m.me], 100.0, "malformed claims are ignored")
+	equal(m.health[m.me], Arsenal.HEALTH, "malformed claims are ignored")
 	m.on_hits(77, 2, [[m.me, 20.0, false]])
-	equal(m.health[m.me], 80.0, "an honest hit counts")
+	equal(m.health[m.me], Arsenal.HEALTH - 20.0, "an honest hit counts")
 	m._budget[foe] = 10.0
 	m.on_hits(77, 2, [[m.me, 20.0, false]])
-	equal(m.health[m.me], 80.0, "nobody can hit faster than guns allow")
+	equal(m.health[m.me], Arsenal.HEALTH - 20.0, "nobody can hit faster than guns allow")
 	var before: Vector3 = m.units[foe].global_position
 	m.on_state(77, PackedFloat32Array([NAN, 0, 0, 0, 0, 0, 0]))
 	m.on_state(77, PackedFloat32Array([1, 2]))

@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_uj83h"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wooden_crate_02_albedo.webp" id="2_00dsy"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_0qkya"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wooden_crate_02_normal.webp" id="4_1ahku"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wooden_crate_02_orm.webp" id="5_ostyo"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_fs6t3"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_uj83h")
+shader_parameter/albedo_tex = ExtResource("2_00dsy")
+shader_parameter/normal_tex = ExtResource("4_1ahku")
+shader_parameter/orm_tex = ExtResource("5_ostyo")
+shader_parameter/macro_tex = ExtResource("3_0qkya")
+shader_parameter/snow_normal = ExtResource("6_fs6t3")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = true
+shader_parameter/held = null
+shader_parameter/dye = null

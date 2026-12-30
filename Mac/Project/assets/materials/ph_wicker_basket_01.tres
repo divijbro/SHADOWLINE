@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_py5kc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wicker_basket_01_albedo.webp" id="2_kyw5b"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_l0paa"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wicker_basket_01_normal.webp" id="4_ow25k"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_wicker_basket_01_orm.webp" id="5_15phu"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_swsa2"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_py5kc")
+shader_parameter/albedo_tex = ExtResource("2_kyw5b")
+shader_parameter/normal_tex = ExtResource("4_ow25k")
+shader_parameter/orm_tex = ExtResource("5_15phu")
+shader_parameter/macro_tex = ExtResource("3_l0paa")
+shader_parameter/snow_normal = ExtResource("6_swsa2")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = true
+shader_parameter/held = null
+shader_parameter/dye = null

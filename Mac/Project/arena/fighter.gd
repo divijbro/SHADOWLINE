@@ -16,7 +16,7 @@ var uid := 0
 var driven := false
 var skill := 1
 var dead := true
-var health := 100.0
+var health := Arsenal.HEALTH
 var yaw := 0.0
 var pitch := 0.0
 var gun := 2
@@ -107,7 +107,7 @@ func stand_by() -> void:
 
 func rise(at: Vector3, face: float, with_gun: int) -> void:
 	dead = false
-	health = 100.0
+	health = Arsenal.HEALTH
 	velocity = Vector3.ZERO
 	global_position = at
 	yaw = face
@@ -387,7 +387,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 		var d := to.length()
 		var keep: float = clampf(Arsenal.gun(gun).best * 0.7, 4.0, 28.0)
 		var side := to.normalized().cross(Vector3.UP) * _strafe
-		if d < keep * 0.6 or (health < 35.0 and d < 25.0):
+		if d < keep * 0.6 or (health < Arsenal.HEALTH * 0.3 and d < 25.0):
 			want = -to.normalized() * 0.8 + side
 		elif d < keep * 1.3:
 			want = side

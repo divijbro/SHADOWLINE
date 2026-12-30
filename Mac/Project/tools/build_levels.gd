@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
-	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard", "arena_lake"]:
+	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard", "arena_lake", "arena_town"]:
 		if only.is_empty() or l in only:
 			call("_" + l)
 	get_tree().quit()
@@ -1222,3 +1222,539 @@ func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
 			continue
 		grass.append(put.call(x, z, b.rng.randf_range(0.7, 1.25), 0.10, 0.03))
 	b.scatter("grass_patch", grass, 32.0, false, false, "grass")
+
+
+# ------------------------------------------------------------------------------- arena: Old Town
+
+const LOW := 1.2
+const HIGH := 4.2
+
+
+## Positive on land. The town stands on a bay: open sea to the south, headlands left and right.
+func _coast(x: float, z: float) -> float:
+	return 29.0 + pow(maxf(absf(x) - 46.0, 0.0), 1.15) * 0.62 + _noise.get_noise_2d(x * 0.7, 9.0) * 9.0 * smoothstep(44.0, 70.0, absf(x)) - z
+
+
+func _town_ground(x: float, z: float) -> float:
+	var land := _coast(x, z)
+	if land < 0.0:
+		return maxf(-0.3 + land * 0.22, -9.0)
+	var y := lerpf(-0.3, 0.75, smoothstep(0.0, 5.0, land))
+	y = lerpf(y, HIGH - 0.4, smoothstep(1.0, -4.0, z)) if absf(x) < 45.0 else y + 3.0 * smoothstep(8.0, 40.0, land)
+	var out := maxf(absf(x) - 45.0, -z - 38.0)
+	y += valley_end(out, 0.16) * smoothstep(2.0, 30.0, land)
+	var d := Vector2(x, z).length()
+	return y + (_noise.get_noise_2d(x, z) * 2.4 + _far(x, z) * smoothstep(90.0, 330.0, d) * 1.25) * smoothstep(6.0, 60.0, land) * smoothstep(0.0, 20.0, out)
+
+
+func _arena_town() -> void:
+	var b := LevelBuilder.new("arena_town")
+	b.snowy = false
+	b.chunk = 16.0
+	b.ground = "terrain_grass"
+	var t := TownBuilder.new(b)
+	var r := b.root
+	_dusk(r)
+	r.sun_angles = Vector3(-42, 28, 0)
+	r.beds = []
+	r.track = "tension"
+	r.snowfall = 0.0
+	r.dust = 0.0
+	r.leaves = 0.5
+	r.grounds = Rect2(-46, -40, 92, 76)
+	r.water_y = LAKE_Y
+	r.sky_turn = -0.5
+	r.ambient_scale = 0.86
+	r.grass_material = Kit.material("tuft")
+	r.ground_material = Kit.material("terrain_grass")
+	var h := func(x: float, z: float) -> float: return _town_ground(x, z)
+	var bare := func(x: float, z: float) -> float: return pad(x, z, Rect2(-46, -40, 92, 70), 8.0)
+	b.terrain(Rect2(-96, -96, 192, 160), 4.0, h, bare, true)
+	b.terrain(Rect2(-480, -480, 960, 960), 10.0, h, bare, false, Rect2(-90, -90, 180, 150), 0.6)
+	var sheets: Array[Mesh] = [b._save_res(b.water_mesh(Rect2(-90, 26, 180, 60), 1.5, LAKE_Y, h), "sea_near"), b._save_res(b.water_mesh(Rect2(-480, 26, 960, 480), 12.0, LAKE_Y, h, Rect2(-90, 26, 180, 60)), "sea_mid"), b._save_res(b.water_mesh(Rect2(-2400, 506, 4800, 1800), 150.0, LAKE_Y, h), "sea_far")]
+	b.place(LakeWater.new(), LevelBuilder.at(Vector3(0, LAKE_Y, 0)), {"meshes": sheets, "area": Rect2(-90, 28, 180, 60)}, "Sea")
+	_town_ground_floor(b, t)
+	for s in [1.0, -1.0]:
+		_town_tavern(b, t, s)
+	_town_scholars(b, t)
+	_town_garden(b, t)
+	_town_tower(b, t)
+	_town_edges(b, t, h)
+	_town_square(b, t)
+	_town_props(b, t)
+	for s in [-1.0, 1.0]:
+		for p in [[-30, 23.0, LOW], [-30, 9.5, LOW], [-30, 15.5, LOW], [-25.5, 5.2, LOW], [-22, 24.0, LOW], [-30, -6, HIGH], [-29, -14, HIGH], [-29, -22.5, HIGH], [-20, -24, HIGH], [-27.5, 1.0, HIGH]]:
+			var at := Vector3(p[0] * s, p[2] + 0.1, p[1])
+			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z)), at))
+	r.spawn = r.spawns[0]
+	b.finish(get_tree(), AABB(Vector3(-33, 0, -28), Vector3(66, 12, 56)))
+
+
+## Streets, the terrace that carries the upper town, its three flights of steps and the quay.
+func _town_ground_floor(b: LevelBuilder, t: TownBuilder) -> void:
+	b.face("cobble", Vector3(-46, LOW, 29), Vector3(92, 0, 0), Vector3(0, 0, -32))
+	b.solid(LevelBuilder.at(Vector3(0, LOW - 0.6, 13)), Vector3(92, 1.2, 32))
+	# The square: a fan of small stones with a dressed border.
+	b.face("cobble_fan", Vector3(-12, LOW + 0.012, 23), Vector3(24, 0, 0), Vector3(0, 0, -17))
+	for e in [[Vector3(0, 0, 23.2), Vector3(24.8, 0.04, 0.4)], [Vector3(0, 0, 5.8), Vector3(24.8, 0.04, 0.4)], [Vector3(-12.2, 0, 14.5), Vector3(0.4, 0.04, 17)], [Vector3(12.2, 0, 14.5), Vector3(0.4, 0.04, 17)]]:
+		b.block("stone_dressed", LevelBuilder.at(e[0] + Vector3.UP * (LOW + 0.005)), e[1], "", "y")
+	var decks := [Rect2(-46, -40, 92, 37), Rect2(-46, -3, 24, 6), Rect2(-18, -3, 14, 6), Rect2(4, -3, 14, 6), Rect2(22, -3, 24, 6)]
+	for d: Rect2 in decks:
+		b.face("cobble", Vector3(d.position.x, HIGH, d.end.y), Vector3(d.size.x, 0, 0), Vector3(0, 0, -d.size.y))
+		b.solid(LevelBuilder.at(Vector3(d.get_center().x, HIGH - 1.6, d.get_center().y)), Vector3(d.size.x, 3.2, d.size.y))
+	var rise := HIGH - LOW
+	for s in [[-46.0, -22.0], [-18.0, -4.0], [4.0, 18.0], [22.0, 46.0]]:
+		var a := Vector3(s[0], LOW, 3)
+		var c := Vector3(s[1], LOW, 3)
+		var arches := []
+		var x := 1.2
+		while x < s[1] - s[0] - 2.8:
+			arches.append({"x": x, "y": 0.0, "w": 1.9, "h": 2.4, "arch": true})
+			x += 4.0
+		t.wall("stone_rough", a, c, rise, arches, "", 0.4, "", 0.5)
+		for g in arches:
+			b.face("wood_door", a + Vector3(g.x, 0, -0.48), Vector3(1.9, 0, 0), Vector3(0, 2.4, 0))
+		t.trim("stone_dressed", a, Vector3.RIGHT, 0, rise - 0.18, s[1] - s[0], 0.2, 0.0, 0.10)
+		t.balustrade(Vector3(maxf(s[0], -33), HIGH, 2.8), Vector3(minf(s[1], 33), HIGH, 2.8))
+	for x in [[-22.0, 1.0], [-18.0, -1.0], [-4.0, 1.0], [4.0, -1.0], [18.0, 1.0], [22.0, -1.0]]:
+		# Walls beside the steps: the terrace on one side, a rail on top.
+		var a := Vector3(x[0], LOW, 3.0 if x[1] > 0 else -3.0)
+		var c := Vector3(x[0], LOW, -3.0 if x[1] > 0 else 3.0)
+		t.wall("stone_rough", a, c, rise)
+		t.balustrade(Vector3(x[0] - x[1] * 0.2, HIGH, -2.9), Vector3(x[0] - x[1] * 0.2, HIGH, 2.6))
+	t.stairs(Vector3(0, LOW, 3.0), Vector3.FORWARD, 8.0, 6.0, rise)
+	for x in [-20.0, 20.0]:
+		t.stairs(Vector3(x, LOW, 3.0), Vector3.FORWARD, 4.0, 6.0, rise)
+	# A stone divider down the middle of the great steps, with lamps on its ends.
+	for z in [3.0, -3.0]:
+		var y := LOW if z > 0 else HIGH
+		b.block("stone_dressed", LevelBuilder.at(Vector3(0, y + 0.55, z)), Vector3(0.7, 1.1, 0.7), "concrete")
+		b.lamp(Vector3(0, y + 1.1, z), 90.0, {"model": "street_lamp", "energy": 3.0, "reach": 12.0, "light_offset": Vector3(0, 3.3, 0), "color": Color(1.0, 0.74, 0.42)})
+	# The quay: a kerb, mooring posts, and the drop to the water.
+	b.face("stone_rough", Vector3(-46, -3, 29), Vector3(92, 0, 0), Vector3(0, 4.2, 0))
+	b.block("stone_dressed", LevelBuilder.at(Vector3(0, LOW + 0.05, 28.75)), Vector3(92, 0.2, 0.6))
+	b.block("stone_dressed", LevelBuilder.at(Vector3(0, LOW + 0.3, 26.4)), Vector3(66, 0.6, 0.4), "concrete", "y")
+	b.solid(LevelBuilder.at(Vector3(0, 9, 26.6)), Vector3(68, 18, 0.4), "metal")
+	for i in 15:
+		var x := -31.5 + i * 4.5
+		b.block("stone_dressed", LevelBuilder.at(Vector3(x, LOW + 0.45, 26.4)), Vector3(0.55, 0.9, 0.55), "", "y")
+		if i % 3 == 1:
+			b.block("metal_dark", LevelBuilder.at(Vector3(x + 2.0, LOW + 0.35, 28.2)), Vector3(0.28, 0.6, 0.28))
+			b.block("metal_dark", LevelBuilder.at(Vector3(x + 2.0, LOW + 0.65, 28.2)), Vector3(0.42, 0.14, 0.42))
+
+
+## The two big houses beside the square. Both floors are open to fight through: arcade or shops below,
+## a stair inside, and a terrace looking over the square above. s mirrors the plan.
+func _town_tavern(b: LevelBuilder, t: TownBuilder, s: float) -> void:
+	var mat := "plaster_ochre" if s > 0 else "plaster_rose"
+	var paint := "wood_green" if s > 0 else "wood_blue"
+	var up := 3.6
+	# Plans are written for the west house: x -28 to -16, z 8 to 20.
+	var wall := func(x0: float, z0: float, x1: float, z1: float, y: float, hh: float, holes: Array, m: String, inner: String) -> void:
+		var a := Vector3(x0 * s, y, z0)
+		var c := Vector3(x1 * s, y, z1)
+		if s < 0:
+			var l := a.distance_to(c)
+			var turned := holes.map(func(g): var q: Dictionary = g.duplicate(); q.x = l - g.x - g.w; return q)
+			t.wall(m, c, a, hh, turned, inner, 0.36, "concrete")
+			_town_frames(b, t, c, (a - c).normalized(), turned, paint)
+		else:
+			t.wall(m, a, c, hh, holes, inner, 0.36, "concrete")
+			_town_frames(b, t, a, (c - a).normalized(), holes, paint)
+	var win := func(x: float, y := 0.95) -> Dictionary: return {"x": x, "y": y, "w": 1.2, "h": 1.5, "kind": "window"}
+	var way := func(x: float, w := 1.6, arch := false) -> Dictionary: return {"x": x, "y": 0.0, "w": w, "h": 2.5 if not arch else 2.7, "arch": arch, "kind": "door"}
+	var inside := "plaster_white"
+	# Ground floor: west, south, east, north.
+	wall.call(-28, 8, -28, 20, LOW, up, [way.call(1.4), win.call(5.2), win.call(8.6)], mat, inside)
+	wall.call(-28, 20, -16, 20, LOW, up, [win.call(1.6), way.call(4.4), win.call(8.6)], mat, inside)
+	wall.call(-16, 20, -16, 8, LOW, up, [way.call(1.6, 2.0, true), win.call(5.4), way.call(8.4, 2.0, true)], mat, inside)
+	wall.call(-16, 8, -28, 8, LOW, up, [win.call(1.6), way.call(5.2), win.call(9.0)], mat, inside)
+	# Upper floor.
+	var y1 := LOW + up
+	wall.call(-28, 8, -28, 20, y1, up, [win.call(1.6), win.call(5.2), win.call(8.8)], mat, inside)
+	wall.call(-28, 20, -16, 20, y1, up, [win.call(1.6), win.call(5.2), win.call(8.8)], mat, inside)
+	wall.call(-16, 20, -16, 8, y1, up, [way.call(1.8), win.call(5.4), way.call(8.6)], mat, inside)
+	wall.call(-16, 8, -28, 8, y1, up, [win.call(1.6), win.call(5.2), win.call(8.8)], mat, inside)
+	# The wall between the two ground floor rooms, both faces plastered.
+	wall.call(-22.2, 8.36, -22.2, 19.64, LOW, up - 0.3, [way.call(1.6, 1.7), way.call(8.0, 1.7)], "plaster_white", inside)
+	b.face("tiles_clay", Vector3(minf(-28 * s, -16 * s), LOW + 0.015, 20), Vector3(12, 0, 0), Vector3(0, 0, -12))
+	# Upper boards, with a gap over the stairs: x -27.6 to -26, z 11.4 to 18.
+	for d: Rect2 in [Rect2(-25.9, 8.36, 9.54, 11.28), Rect2(-27.64, 8.36, 1.74, 3.4), Rect2(-27.64, 18.0, 1.74, 1.64)]:
+		var x0 := d.position.x if s > 0 else -d.end.x
+		var c := Vector3(x0 + d.size.x * 0.5, y1 - 0.12, d.get_center().y)
+		b.face("planks", Vector3(x0, y1, d.end.y), Vector3(d.size.x, 0, 0), Vector3(0, 0, -d.size.y))
+		b.face("wood_door", Vector3(x0, y1 - 0.24, d.position.y), Vector3(d.size.x, 0, 0), Vector3(0, 0, d.size.y))
+		b.solid(LevelBuilder.at(c), Vector3(d.size.x, 0.24, d.size.y), "metal")
+	b.block("wood_door", LevelBuilder.at(Vector3(-25.9 * s, y1 - 0.12, 14.9)), Vector3(0.05, 0.26, 6.3))
+	for z in [9.6, 11.4, 13.2, 15.0, 16.8, 18.6]:
+		b.block("wood_door", LevelBuilder.at(Vector3(-21.1 * s, y1 - 0.34, z)), Vector3(9.4, 0.22, 0.2))
+	# The stair climbs north along the outer wall.
+	t.stairs(Vector3(-26.78 * s, LOW, 17.7), Vector3.FORWARD, 1.62, 5.95, up, "planks")
+	b.block("wood_door", LevelBuilder.at(Vector3(-25.93 * s, y1 + 0.5, 14.9)), Vector3(0.08, 0.10, 6.2))
+	for i in 11:
+		b.block("wood_door", LevelBuilder.at(Vector3(-25.93 * s, y1 + 0.25, 11.9 + i * 0.6)), Vector3(0.05, 0.5, 0.05))
+	b.solid(LevelBuilder.at(Vector3(-25.93 * s, y1 + 0.45, 14.9)), Vector3(0.10, 0.9, 6.2), "metal")
+	var plan := Rect2(-28, 8, 12, 12) if s > 0 else Rect2(16, 8, 12, 12)
+	b.face("plaster_white", Vector3(plan.position.x, y1 + up, 8), Vector3(12, 0, 0), Vector3(0, 0, 12))
+	b.solid(LevelBuilder.at(Vector3(-22 * s, y1 + up + 0.2, 14)), Vector3(12, 0.4, 12))
+	for e in [["S", Vector3(plan.position.x, y1, 20), Vector3.RIGHT], ["N", Vector3(plan.end.x, y1, 8), Vector3.LEFT], ["E", Vector3(plan.end.x, y1, 20), Vector3.FORWARD], ["W", Vector3(plan.position.x, y1, 8), Vector3.BACK]]:
+		t.trim("stone_dressed", e[1], e[2], -0.12, up - 0.2, 12.24, 0.26, 0.0, 0.18)
+		t.trim("stone_dressed", e[1], e[2], 0.0, -0.1, 12.0, 0.14, 0.0, 0.07)
+	t.roof(plan, y1 + up + 0.04, 0.40)
+	t.chimney(Vector3(-24.5 * s, y1 + up + 0.8, 11), 1.8)
+	# The terrace over the square, carried by an arcade.
+	var front := -13.0 * s
+	var a := Vector3(front, LOW, 20) if s > 0 else Vector3(front, LOW, 8)
+	var c := Vector3(front, LOW, 8) if s > 0 else Vector3(front, LOW, 20)
+	var arches := []
+	for i in 4:
+		arches.append({"x": 0.42 + i * 2.88, "y": 0.0, "w": 2.42, "h": 3.05, "arch": true})
+	t.wall("stone_rough", a, c, up - 0.24, arches, "stone_rough", 0.46, "concrete")
+	for z in [20.0, 8.0]:
+		var o := Vector3(minf(-16.0 * s, front), LOW, z) if z > 14 else Vector3(maxf(-16.0 * s, front), LOW, z)
+		t.wall("stone_rough", o, o + Vector3(3.0 if z > 14 else -3.0, 0, 0), up - 0.24, [{"x": 0.45, "y": 0.0, "w": 2.1, "h": 2.9, "arch": true}], "stone_rough", 0.4, "concrete")
+	var mid := -14.5 * s
+	b.block("stone_dressed", LevelBuilder.at(Vector3(mid, y1 - 0.12, 14)), Vector3(3.3, 0.24, 12.3), "concrete")
+	b.face("tiles_clay", Vector3(mid - 1.5, y1 + 0.012, 20), Vector3(3.0, 0, 0), Vector3(0, 0, -12))
+	t.balustrade(Vector3(front - 0.1 * s, y1, 8.1), Vector3(front - 0.1 * s, y1, 19.9))
+	for z in [8.15, 19.85]:
+		t.balustrade(Vector3(minf(front, -15.9 * s), y1, z), Vector3(maxf(front, -15.9 * s), y1, z))
+	for z in [10.3, 14.1, 17.8]:
+		b.lamp(Vector3(mid, y1 - 0.55, z), 0.0, {"model": "", "energy": 1.6, "reach": 6.0, "color": Color(1.0, 0.72, 0.40), "light_offset": Vector3.ZERO})
+	for p in [[-25.0, 10.5, LOW], [-19.0, 14.0, LOW], [-22.0, 14.0, y1]]:
+		b.lamp(Vector3(p[0] * s, p[2] + 2.6, p[1]), 0.0, {"model": "lamp_wall" if false else "", "energy": 2.6, "reach": 9.0, "color": Color(1.0, 0.78, 0.50), "light_offset": Vector3.ZERO})
+		b.block("glow_lamp", LevelBuilder.at(Vector3(p[0] * s, p[2] + 2.72, p[1])), Vector3(0.22, 0.26, 0.22))
+		b.block("metal_dark", LevelBuilder.at(Vector3(p[0] * s, p[2] + 3.05, p[1])), Vector3(0.05, 0.5, 0.05))
+		b.block("metal_dark", LevelBuilder.at(Vector3(p[0] * s, p[2] + 2.88, p[1])), Vector3(0.34, 0.05, 0.34))
+	var out := Vector3(-16.0 * s, y1, 20) if s > 0 else Vector3(-16.0 * s, y1, 8)
+	var along := Vector3.FORWARD if s > 0 else Vector3.BACK
+	t.climber(out, along, 0.2, -0.3, 1.5, 3.4)
+	t.climber(out, along, 10.4, -0.3, 1.5, 3.6)
+	t.climber(a, (c - a).normalized(), 4.6, 2.2, 2.8, 1.9)
+	# What people left inside.
+	var put := func(m: String, x: float, z: float, turn: float, y := LOW, how := "box") -> void: b.piece(m, LevelBuilder.at(Vector3(x * s, y + 0.01, z), turn), how, false, "metal")
+	for q in [["house_table", -19.0, 12.2, 10.0], ["house_table", -18.4, 16.4, 96.0], ["wine_barrel", -21.4, 18.9, 0.0], ["wine_barrel", -20.6, 19.1, 70.0], ["wine_barrel", -24.9, 8.95, 20.0], ["long_crate", -21.5, 10.3, 4.0], ["long_crate", -24.6, 19.2, 88.0], ["basket", -23.2, 18.9, 0.0]]:
+		put.call(q[0], q[1], q[2], q[3])
+	for q in [["house_table", -21.0, 12.0, 30.0], ["long_crate", -17.2, 14.0, 0.0], ["wine_barrel", -24.6, 19.0, 0.0], ["wood_case", -19.8, 19.0, 90.0], ["long_crate", -22.6, 16.6, 60.0]]:
+		put.call(q[0], q[1], q[2], q[3], y1)
+	b.root.probes.append(AABB(Vector3(plan.position.x, LOW, 8), Vector3(12, 3.4, 12)))
+
+
+## Frames and thrown-back shutters round openings people can walk or shoot through.
+func _town_frames(b: LevelBuilder, t: TownBuilder, o: Vector3, u: Vector3, holes: Array, paint: String) -> void:
+	for g in holes:
+		if g.get("kind", "") == "window":
+			t.trim("stone_dressed", o, u, g.x - 0.14, g.y - 0.12, g.w + 0.28, 0.12, 0.0, 0.12)
+			for x in [g.x - g.w * 0.5 - 0.04, g.x + g.w + 0.04]:
+				t.trim(paint, o, u, x, g.y, g.w * 0.5, g.h, 0.02, 0.07)
+				t.trim(paint, o, u, x, g.y + 0.25, g.w * 0.5, 0.1, 0.07, 0.095)
+				t.trim(paint, o, u, x, g.y + g.h - 0.35, g.w * 0.5, 0.1, 0.07, 0.095)
+		elif not g.get("arch", false):
+			for x in [g.x - 0.17, g.x + g.w]:
+				t.trim("stone_dressed", o, u, x, 0.0, 0.17, g.h + 0.17, 0.0, 0.06)
+			t.trim("stone_dressed", o, u, g.x, g.h, g.w, 0.17, 0.0, 0.06)
+
+
+## Upper town, west: an old school. One open floor with two rooms, closed storeys above.
+func _town_scholars(b: LevelBuilder, t: TownBuilder) -> void:
+	var y := HIGH
+	var m := "plaster_white"
+	var win := func(x: float) -> Dictionary: return {"x": x, "y": 0.95, "w": 1.2, "h": 1.5, "kind": "window"}
+	var way := func(x: float, arch := false) -> Dictionary: return {"x": x, "y": 0.0, "w": 1.8, "h": 2.7 if arch else 2.5, "arch": arch, "kind": "door"}
+	var sides := [
+		[Vector3(-26, y, -9), Vector3(-14, y, -9), [win.call(1.4), way.call(5.0, true), win.call(9.2)]],
+		[Vector3(-14, y, -9), Vector3(-14, y, -21), [win.call(1.4), way.call(3.6), win.call(7.0), win.call(9.6)]],
+		[Vector3(-14, y, -21), Vector3(-26, y, -21), [way.call(1.6), win.call(5.4), way.call(8.4)]],
+		[Vector3(-26, y, -21), Vector3(-26, y, -9), [win.call(1.4), way.call(4.2), win.call(8.6)]]]
+	for q in sides:
+		t.wall(m, q[0], q[1], 3.5, q[2], "plaster_ochre", 0.38, "concrete")
+		_town_frames(b, t, q[0], (q[1] - q[0]).normalized(), q[2], "wood_blue")
+	t.wall("plaster_ochre", Vector3(-20, y, -20.62), Vector3(-20, y, -9.38), 3.5, [{"x": 2.0, "y": 0.0, "w": 2.2, "h": 2.7, "arch": true}, {"x": 7.4, "y": 0.0, "w": 2.2, "h": 2.7, "arch": true}], "plaster_ochre", 0.38, "concrete")
+	b.face("tiles_clay", Vector3(-26, y + 0.015, -9), Vector3(12, 0, 0), Vector3(0, 0, -12))
+	b.face("plaster_white", Vector3(-26, y + 3.5, -21), Vector3(12, 0, 0), Vector3(0, 0, 12))
+	for x in range(1, 8):
+		b.block("wood_door", LevelBuilder.at(Vector3(-26 + x * 1.5, y + 3.38, -15)), Vector3(0.2, 0.24, 11.2))
+	t.house(Rect2(-26, -21, 12, 12), y + 3.5, 2, "NSEW", {"mat": m, "paint": "wood_blue"})
+	for p in [[-23.0, -15.0], [-17.0, -15.0]]:
+		b.lamp(Vector3(p[0], y + 2.6, p[1]), 0.0, {"model": "", "energy": 2.6, "reach": 9.0, "color": Color(1.0, 0.80, 0.54), "light_offset": Vector3.ZERO})
+		b.block("glow_lamp", LevelBuilder.at(Vector3(p[0], y + 2.72, p[1])), Vector3(0.22, 0.26, 0.22))
+		b.block("metal_dark", LevelBuilder.at(Vector3(p[0], y + 3.05, p[1])), Vector3(0.05, 0.6, 0.05))
+	for q in [["house_table", -24.4, -12.0, 0.0], ["house_table", -24.4, -17.8, 4.0], ["house_table", -17.2, -12.6, 90.0], ["long_crate", -15.2, -19.6, 10.0], ["long_crate", -21.0, -10.4, 88.0], ["wood_case", -18.6, -20.0, 86.0], ["wine_barrel", -25.0, -20.1, 0.0]]:
+		b.piece(q[0], LevelBuilder.at(Vector3(q[1], y + 0.01, q[2]), q[3]), "box", false, "metal")
+	t.climber(Vector3(-26, y, -9), Vector3.RIGHT, 0.0, 0.2, 1.6, 5.5)
+	t.climber(Vector3(-14, y, -9), Vector3.FORWARD, 10.2, 0.0, 1.8, 6.5, false)
+	b.root.probes.append(AABB(Vector3(-26, y, -21), Vector3(12, 3.5, 12)))
+
+
+## Upper town, east: a walled garden with a well, a covered walk and orange trees.
+func _town_garden(b: LevelBuilder, t: TownBuilder) -> void:
+	var y := HIGH
+	var arch := func(x: float) -> Dictionary: return {"x": x, "y": 0.0, "w": 2.0, "h": 2.4, "arch": true}
+	var look := func(x: float) -> Dictionary: return {"x": x, "y": 1.1, "w": 1.3, "h": 1.0}
+	for q in [[Vector3(14, y, -9), Vector3(26, y, -9), [look.call(1.6), arch.call(5.0), look.call(9.0)]], [Vector3(26, y, -9), Vector3(26, y, -21), [arch.call(1.6), look.call(5.6), arch.call(8.4)]],
+			[Vector3(26, y, -21), Vector3(14, y, -21), [look.call(1.4), arch.call(5.0), look.call(9.2)]], [Vector3(14, y, -21), Vector3(14, y, -9), [arch.call(1.6), look.call(5.4), arch.call(8.4)]]]:
+		t.wall("plaster_broken", q[0], q[1], 2.9, q[2], "plaster_broken", 0.42, "concrete")
+		var u: Vector3 = (q[1] - q[0]).normalized()
+		var o: Vector3 = q[0] - u.cross(Vector3.UP) * 0.21
+		b.block("stone_dressed", Transform3D(Basis(u, Vector3.UP, u.cross(Vector3.UP)), o + u * 6.0 + Vector3.UP * 2.96), Vector3(12.2, 0.14, 0.62))
+	b.face("tiles_clay", Vector3(14, y + 0.015, -9), Vector3(12, 0, 0), Vector3(0, 0, -12))
+	# The well.
+	for i in 8:
+		var a := i * TAU / 8.0
+		var c := Vector3(20, y + 0.45, -15) + Vector3(cos(a), 0, sin(a)) * 0.95
+		b.block("stone_rough", Transform3D(Basis(Vector3.UP, -a), c), Vector3(0.34, 0.9, 0.86))
+		b.block("stone_dressed", Transform3D(Basis(Vector3.UP, -a), c + Vector3.UP * 0.5), Vector3(0.44, 0.12, 0.94))
+	b.solid(LevelBuilder.at(Vector3(20, y + 0.5, -15)), Vector3(1.9, 1.0, 1.9))
+	for s in [-1.05, 1.05]:
+		b.block("wood_door", LevelBuilder.at(Vector3(20 + s, y + 1.3, -15)), Vector3(0.14, 2.6, 0.14))
+	b.block("wood_door", LevelBuilder.at(Vector3(20, y + 2.3, -15)), Vector3(2.2, 0.12, 0.12))
+	t.roof(Rect2(18.8, -15.6, 2.4, 1.2), y + 2.6, 0.7, "x", "wood_door", 0.15)
+	b.piece("bucket", LevelBuilder.at(Vector3(20.3, y + 1.0, -14.2), 30.0), "")
+	# A covered walk with vines along the north side.
+	for i in 5:
+		b.block("wood_door", LevelBuilder.at(Vector3(15.2 + i * 2.4, y + 1.25, -18.4)), Vector3(0.16, 2.5, 0.16), "metal")
+		b.block("wood_door", LevelBuilder.at(Vector3(15.2 + i * 2.4, y + 2.5, -19.5)), Vector3(0.12, 0.14, 2.6))
+	b.block("wood_door", LevelBuilder.at(Vector3(20, y + 2.62, -18.4)), Vector3(10.2, 0.14, 0.14))
+	for i in 46:
+		t.sprig(Vector3(b.rng.randf_range(15, 25), y + b.rng.randf_range(2.5, 2.85), b.rng.randf_range(-20.4, -18.2)), Vector3.RIGHT.rotated(Vector3.UP, b.rng.randf() * TAU), 1.3, 1.3, i % 3 != 0, b.rng.randf_range(0.7, 1.3))
+	for p in [[16.4, -11.4, 0.42], [23.8, -11.6, 0.40], [23.7, -17.0, 0.36], [16.3, -16.8, 0.36]]:
+		b.block("stone_rough", LevelBuilder.at(Vector3(p[0], y + 0.25, p[1])), Vector3(1.5, 0.5, 1.5), "concrete", "y")
+		b.scatter("tree_1" if p[2] > 0.37 else "tree_0", [LevelBuilder.at(Vector3(p[0], y + 0.4, p[1]), p[0] * 50.0, p[2] * (1.0 if p[2] > 0.37 else 0.85))], 90.0, false)
+		b.solid(LevelBuilder.at(Vector3(p[0], y + 1.4, p[1])), Vector3(0.25, 2.0, 0.25), "metal")
+		for k in 5:
+			t.sprig(Vector3(p[0] + b.rng.randf_range(-0.5, 0.5), y + 0.75, p[1] + b.rng.randf_range(-0.5, 0.5)), Vector3.RIGHT.rotated(Vector3.UP, k * 1.3), 0.8, 0.7, k % 2 == 0)
+	t.climber(Vector3(14, y, -21), Vector3.BACK, 3.4, 0.4, 2.2, 2.7)
+	t.climber(Vector3(14, y, -9), Vector3.RIGHT, 7.0, 0.6, 2.0, 2.5)
+	t.climber(Vector3(26, y, -9), Vector3.FORWARD, 3.6, 0.4, 2.0, 2.6, false)
+	for p in [[15.0, -13.0, 90.0], [25.0, -14.0, -90.0]]:
+		b.piece("bench", LevelBuilder.at(Vector3(p[0], y + 0.01, p[1]), p[2]), "box", false, "metal")
+
+
+## The bell tower at the head of the great steps. Its foot is an open crossing with four arches.
+func _town_tower(b: LevelBuilder, t: TownBuilder) -> void:
+	var c := Vector3(0, HIGH, -13)
+	var half := 3.2
+	var corners := [Vector3(-half, 0, half), Vector3(half, 0, half), Vector3(half, 0, -half), Vector3(-half, 0, -half)]
+	var levels := [[0.0, 5.2, "stone_rough"], [5.2, 6.4, "stone_rough"], [11.6, 4.0, "stone_dressed"], [15.6, 4.6, "stone_dressed"]]
+	for l in levels:
+		for i in 4:
+			var a: Vector3 = c + corners[i] + Vector3.UP * l[0]
+			var q: Vector3 = c + corners[(i + 1) % 4] + Vector3.UP * l[0]
+			var holes := []
+			if l[0] == 0.0:
+				holes = [{"x": 1.5, "y": 0.0, "w": 3.4, "h": 4.1, "arch": true}]
+			elif l[0] == 15.6:
+				holes = [{"x": 1.0, "y": 0.6, "w": 1.7, "h": 3.1, "arch": true}, {"x": 3.7, "y": 0.6, "w": 1.7, "h": 3.1, "arch": true}]
+			elif l[0] == 5.2:
+				holes = [{"x": 2.7, "y": 2.0, "w": 1.0, "h": 2.4, "arch": true}]
+			t.wall(l[2], a, q, l[1], holes, l[2] if l[0] in [0.0, 15.6] else "", 0.7, "concrete" if l[0] == 0.0 else "", 0.5)
+			var u := (q - a).normalized()
+			if l[0] == 5.2:
+				b.face("glass_dark", a + u * 2.7 + Vector3.UP * 2.0 - u.cross(Vector3.UP) * 0.48, u, Vector3.UP * 2.4)
+			t.trim("stone_dressed", a, u, -0.22, l[1] - 0.22, half * 2.0 + 0.44, 0.34, 0.0, 0.24)
+			if l[0] < 15.0:
+				for x in [0.0, half * 2.0 - 0.55]:
+					t.trim("stone_dressed", a, u, x, 0.0, 0.55, l[1] - 0.2, 0.0, 0.07)
+			if l[0] == 11.6:
+				# The clock.
+				var mid := a + u * half + Vector3.UP * 1.9 + u.cross(Vector3.UP) * 0.10
+				for k in 24:
+					var g := k * TAU / 24.0
+					var g2 := (k + 1) * TAU / 24.0
+					var v := Vector3.UP
+					b._add_poly("paint_white", PackedVector3Array([mid, mid + u * cos(g2) * 1.25 + v * sin(g2) * 1.25, mid + u * cos(g) * 1.25 + v * sin(g) * 1.25]), u, v)
+					b._add_poly("copper", PackedVector3Array([mid + (u * cos(g) + v * sin(g)) * 1.22 + u.cross(v) * 0.04, mid + (u * cos(g2) + v * sin(g2)) * 1.22 + u.cross(v) * 0.04, mid + (u * cos(g2) + v * sin(g2)) * 1.42 + u.cross(v) * 0.04, mid + (u * cos(g) + v * sin(g)) * 1.42 + u.cross(v) * 0.04]), u, v)
+				for k in 12:
+					var g := k * TAU / 12.0
+					var dir := u * cos(g) + Vector3.UP * sin(g)
+					b.block("metal_dark", Transform3D(Basis(dir.cross(u.cross(Vector3.UP)), dir, u.cross(Vector3.UP)), mid + dir * 1.03 + u.cross(Vector3.UP) * 0.02), Vector3(0.07, 0.2, 0.03))
+				for hand in [[0.9, 0.06, 2.2], [0.62, 0.09, 0.35]]:
+					var dir := u * cos(hand[2]) + Vector3.UP * sin(hand[2])
+					b.block("metal_dark", Transform3D(Basis(dir.cross(u.cross(Vector3.UP)), dir, u.cross(Vector3.UP)), mid + dir * hand[0] * 0.42 + u.cross(Vector3.UP) * 0.04), Vector3(hand[1], hand[0], 0.03))
+	b.face("stone_dressed", c + Vector3(-half, 5.0, -half), Vector3(half * 2, 0, 0), Vector3(0, 0, half * 2))
+	b.solid(LevelBuilder.at(c + Vector3.UP * 13.0), Vector3(half * 2, 15.6, half * 2))
+	b.face("stone_dressed", c + Vector3(-half, 15.7, half), Vector3(half * 2, 0, 0), Vector3(0, 0, -half * 2))
+	t.roof(Rect2(-half, -13 - half, half * 2, half * 2), c.y + 20.3, 0.62, "", "stone_dressed", 0.5)
+	b.block("copper", LevelBuilder.at(c + Vector3.UP * 23.4), Vector3(0.12, 2.4, 0.12))
+	b.block("copper", LevelBuilder.at(c + Vector3.UP * 24.0), Vector3(0.9, 0.12, 0.12))
+	# The bell.
+	for i in 12:
+		var g := i * TAU / 12.0
+		var g2 := (i + 1) * TAU / 12.0
+		var prof := [[0.22, 18.3], [0.5, 18.1], [0.62, 17.3], [0.95, 16.7]]
+		for k in 3:
+			var p := func(a: float, j: int) -> Vector3: return c + Vector3(cos(a) * prof[j][0], prof[j][1], sin(a) * prof[j][0])
+			var pts := PackedVector3Array([p.call(g, k + 1), p.call(g, k), p.call(g2, k), p.call(g2, k + 1)])
+			b._add_poly("copper", pts, Vector3(sin((g + g2) * 0.5), 0, -cos((g + g2) * 0.5)), Vector3.UP)
+	b.block("wood_door", LevelBuilder.at(c + Vector3.UP * 18.5), Vector3(half * 2 - 0.6, 0.24, 0.24))
+	b.lamp(c + Vector3.UP * 4.3, 0.0, {"model": "", "energy": 2.6, "reach": 9.0, "color": Color(1.0, 0.74, 0.42), "light_offset": Vector3.ZERO})
+	b.block("glow_lamp", LevelBuilder.at(c + Vector3.UP * 4.4), Vector3(0.26, 0.34, 0.26))
+	b.block("metal_dark", LevelBuilder.at(c + Vector3.UP * 4.75), Vector3(0.05, 0.6, 0.05))
+	for i in 4:
+		var a: Vector3 = c + corners[i] * 0.72 - Vector3.UP * 0.0
+		b.occlude(c + corners[i] * 0.9 + Vector3.UP * 5.0, c + corners[(i + 1) % 4] * 0.9 + Vector3.UP * 5.0, c + corners[(i + 1) % 4] * 0.9 + Vector3.UP * 15.0, c + corners[i] * 0.9 + Vector3.UP * 15.0)
+
+
+## The houses that close the map, the church, and the town climbing the hill behind.
+func _town_edges(b: LevelBuilder, t: TownBuilder, h: Callable) -> void:
+	for s in [-1.0, 1.0]:
+		var rect := func(z0: float, z1: float, deep := 10.0) -> Rect2: return Rect2(-32.0 - deep, z0, deep, z1 - z0) if s < 0 else Rect2(32.0, z0, deep, z1 - z0)
+		var side := "E" if s < 0 else "W"
+		t.house(rect.call(19.0, 28.5), LOW, 3 if s < 0 else 2, side + "S", {"mat": "plaster_aqua" if s < 0 else "plaster_ochre", "shop": side})
+		t.house(rect.call(11.5, 19.0), LOW, 2 if s < 0 else 4, side + "S", {"mat": "plaster_white" if s < 0 else "plaster_broken"})
+		t.house(rect.call(3.0, 11.5), LOW, 4 if s < 0 else 3, side, {"mat": "plaster_rose" if s < 0 else "plaster_white"})
+		t.house(rect.call(-6.0, 3.0), HIGH, 2 if s < 0 else 3, side + "S", {"mat": "plaster_ochre" if s < 0 else "plaster_aqua"})
+		t.house(rect.call(-15.0, -6.0), HIGH, 3, side, {"mat": "plaster_broken" if s < 0 else "plaster_rose"})
+		t.house(rect.call(-27.0, -15.0), HIGH, 3 if s < 0 else 2, side, {"mat": "plaster_white" if s < 0 else "plaster_ochre"})
+		t.house(Rect2(-32, -37, 11, 10) if s < 0 else Rect2(21, -37, 11, 10), HIGH, 2, "S", {"mat": "plaster_rose" if s < 0 else "plaster_white"})
+		t.house(Rect2(-21, -36, 10, 9) if s < 0 else Rect2(11, -36, 10, 9), HIGH, 3 if s < 0 else 4, "S" + ("E" if s < 0 else "W"), {"mat": "plaster_ochre" if s < 0 else "plaster_aqua", "shop": "S"})
+		# A small house on either side of the tower breaks the long view across the upper town.
+		t.house(Rect2(-10.5, -23, 4.5, 5.5) if s < 0 else Rect2(6.0, -23, 4.5, 5.5), HIGH, 2 if s < 0 else 1, "NSEW", {"mat": "plaster_aqua" if s < 0 else "plaster_rose"})
+	# The church front.
+	var a := Vector3(-11, HIGH, -27)
+	var c := Vector3(11, HIGH, -27)
+	t.wall("stone_dressed", a, c, 9.0, [{"x": 9.0, "y": 0.35, "w": 4.0, "h": 5.4, "arch": true}, {"x": 3.2, "y": 2.2, "w": 1.5, "h": 4.0, "arch": true}, {"x": 17.3, "y": 2.2, "w": 1.5, "h": 4.0, "arch": true}], "", 0.4, "", 0.9)
+	b.face("wood_door", a + Vector3(9.0, 0.35, -0.85), Vector3(4, 0, 0), Vector3(0, 5.4, 0))
+	for x in [9.9, 10.9, 11.9]:
+		t.trim("wood_door", a, Vector3.RIGHT, x, 0.35, 0.12, 4.6, -0.85, -0.72)
+	for x in [3.2, 17.3]:
+		b.face("glass_dark", a + Vector3(x, 2.2, -0.8), Vector3(1.5, 0, 0), Vector3(0, 4, 0))
+	b._add_poly("stone_dressed", PackedVector3Array([a + Vector3(0, 9, 0), a + Vector3(11, 14.5, 0), c + Vector3(0, 9, 0)]), Vector3.RIGHT, Vector3.UP)
+	b.block("stone_dressed", Transform3D(Basis(Vector3.BACK, atan2(5.5, 11.0)), a + Vector3(5.5, 11.85, 0.1)), Vector3(12.6, 0.4, 0.9))
+	b.block("stone_dressed", Transform3D(Basis(Vector3.BACK, -atan2(5.5, 11.0)), a + Vector3(16.5, 11.85, 0.1)), Vector3(12.6, 0.4, 0.9))
+	for x in [0.0, 6.6, 14.4, 21.0]:
+		t.trim("stone_dressed", a, Vector3.RIGHT, x, 0.0, 1.0, 8.6, 0.0, 0.35)
+		t.trim("stone_dressed", a, Vector3.RIGHT, x - 0.12, 8.3, 1.24, 0.35, 0.0, 0.47)
+		t.trim("stone_dressed", a, Vector3.RIGHT, x - 0.12, 0.0, 1.24, 0.6, 0.0, 0.47)
+	t.trim("stone_dressed", a, Vector3.RIGHT, -0.1, 8.65, 22.2, 0.4, 0.0, 0.55)
+	# A round window made of spokes.
+	var rose := a + Vector3(11, 9.6, 0.06)
+	for k in 28:
+		var g := k * TAU / 28.0
+		var g2 := (k + 1) * TAU / 28.0
+		var p := Vector3(cos(g), sin(g), 0)
+		var q := Vector3(cos(g2), sin(g2), 0)
+		b._add_poly("glass_dark", PackedVector3Array([rose, rose + p * 1.5, rose + q * 1.5]), Vector3.RIGHT, Vector3.UP)
+		b._add_poly("stone_dressed", PackedVector3Array([rose + p * 1.45 + Vector3.BACK * 0.08, rose + p * 1.85 + Vector3.BACK * 0.08, rose + q * 1.85 + Vector3.BACK * 0.08, rose + q * 1.45 + Vector3.BACK * 0.08]), Vector3.RIGHT, Vector3.UP)
+		if k % 4 == 0:
+			b.block("stone_dressed", Transform3D(Basis(Vector3.BACK, g), rose + p * 0.75 + Vector3.BACK * 0.05), Vector3(1.5, 0.09, 0.08))
+	b.block("stone_dressed", LevelBuilder.at(Vector3(0, HIGH + 0.09, -26.3)), Vector3(7, 0.18, 1.8), "concrete", "y")
+	b.block("stone_dressed", LevelBuilder.at(Vector3(0, HIGH + 0.26, -26.6)), Vector3(6, 0.18, 1.2), "concrete", "y")
+	b.solid(LevelBuilder.at(Vector3(0, HIGH + 7, -32)), Vector3(24, 14, 10))
+	t.roof(Rect2(-11, -46, 22, 19), HIGH + 9.0, 0.5, "z", "stone_dressed", 0.1)
+	for s in [-1.0, 1.0]:
+		b.solid(LevelBuilder.at(Vector3(s * 32.3, 14, 0)), Vector3(0.6, 24, 60))
+	b.solid(LevelBuilder.at(Vector3(0, 14, -27.3)), Vector3(66, 24, 0.6))
+	# Houses up the hill. Nobody gets near, so they are plain.
+	var taken := []
+	for i in 700:
+		if taken.size() > 74:
+			break
+		var x := b.rng.randf_range(-150.0, 150.0)
+		var z := b.rng.randf_range(-130.0, 24.0)
+		if (absf(x) < 47.0 and z > -50.0) or _coast(x, z) < 14.0 or b.rng.randf() < Vector2(x, z + 30.0).length() / 190.0:
+			continue
+		if taken.any(func(q): return Vector2(x, z).distance_to(q) < 11.5):
+			continue
+		taken.append(Vector2(x, z))
+		var w := b.rng.randf_range(7.0, 10.0)
+		var d := b.rng.randf_range(6.5, 9.0)
+		var y := minf(minf(h.call(x - w * 0.5, z + d * 0.5), h.call(x + w * 0.5, z + d * 0.5)), float(h.call(x, z)))
+		var front := "S" + ("E" if x < -20.0 else "W" if x > 20.0 else "")
+		b.block("stone_rough", LevelBuilder.at(Vector3(x, y - 1.2, z)), Vector3(w, 2.4, d), "", "yYz")
+		t.house(Rect2(x - w * 0.5, z - d * 0.5, w, d), y, b.rng.randi_range(2, 3), front, {"plain": true, "collide": false, "mat": ["plaster_ochre", "plaster_rose", "plaster_white", "plaster_white"][b.rng.randi() % 4]})
+	var cards := [[], []]
+	var near := []
+	for i in 3600:
+		var x := b.rng.randf_range(-260.0, 260.0)
+		var z := b.rng.randf_range(-260.0, 120.0)
+		var up := float(h.call(x, z))
+		if (absf(x) < 48.0 and z > -52.0) or _coast(x, z) < 9.0 or up > 70.0 or _noise.get_noise_2d(x * 1.3 + 50, z * 1.3) < 0.03 or taken.any(func(q): return Vector2(x, z).distance_to(q) < 7.5):
+			continue
+		var s := b.rng.randf_range(0.6, 1.1)
+		var xf := Transform3D(Basis(Vector3.UP, b.rng.randf() * TAU).scaled(Vector3.ONE * s), Vector3(x, up - 0.15, z))
+		cards[i % 2].append(xf)
+	for k in 2:
+		b.scatter("tree_card_%d" % k, cards[k], 700.0, false, false)
+	for p in [[-46, -44, 9.0], [-38, -48, 11.0], [-14.5, -44, 12.0], [15.5, -46, 11.5], [36, -46, 10.0], [47, -40, 9.0], [-48, 24, 8.0], [48, 22, 9.0], [50, 4, 10.0], [-50, -2, 11.0], [-56, -28, 10.0], [58, -24, 12.0], [26, -52, 9.5], [-27, -50, 10.5]]:
+		t.cypress(Vector3(p[0], h.call(p[0], p[1]) - 0.2, p[1]), p[2], 0.55)
+
+
+## The market: fountain, stalls, cafe tables, lamps and flags.
+func _town_square(b: LevelBuilder, t: TownBuilder) -> void:
+	var c := Vector3(0, LOW, 14)
+	var ring := func(rad: float, y0: float, y1: float, wide: float, mat: String) -> void:
+		for i in 8:
+			var a := (i + 0.5) * TAU / 8.0
+			var side := 2.0 * (rad) * tan(PI / 8.0)
+			b.block(mat, Transform3D(Basis(Vector3.UP, -a), c + Vector3(cos(a), 0, sin(a)) * (rad - wide * 0.5) + Vector3.UP * (y0 + y1) * 0.5), Vector3(wide, y1 - y0, side), "", "y")
+	ring.call(3.2, 0.0, 0.18, 0.7, "stone_dressed")
+	ring.call(2.8, 0.18, 0.75, 0.32, "stone_dressed")
+	ring.call(2.9, 0.75, 0.87, 0.5, "stone_dressed")
+	for i in 8:
+		var a := (i + 0.5) * TAU / 8.0
+		b.solid(Transform3D(Basis(Vector3.UP, -a), c + Vector3(cos(a), 0, sin(a)) * 2.64 + Vector3.UP * 0.43), Vector3(0.5, 0.87, 2.4))
+	var pool := MeshInstance3D.new()
+	var disc := CylinderMesh.new()
+	disc.top_radius = 2.6
+	disc.bottom_radius = 2.6
+	disc.height = 0.02
+	disc.radial_segments = 24
+	disc.rings = 0
+	pool.mesh = disc
+	pool.material_override = load("res://assets/materials/water.tres")
+	pool.position = c + Vector3.UP * 0.62
+	b._add(pool, "Pool")
+	b.block("stone_dressed", LevelBuilder.at(c + Vector3.UP * 0.7), Vector3(1.5, 1.4, 1.5), "concrete", "y")
+	b.block("stone_dressed", LevelBuilder.at(c + Vector3.UP * 1.46), Vector3(1.8, 0.14, 1.8))
+	b.block("stone_dressed", LevelBuilder.at(c + Vector3.UP * 1.9), Vector3(1.1, 0.9, 1.1), "concrete", "y")
+	b.block("stone_dressed", LevelBuilder.at(c + Vector3.UP * 2.4), Vector3(1.36, 0.14, 1.36))
+	b.piece("horse_statue", LevelBuilder.at(c + Vector3.UP * 2.45, 25.0, 9.0), "")
+	b.solid(LevelBuilder.at(c + Vector3.UP * 3.4), Vector3(0.7, 1.8, 1.1), "metal")
+	for s in [[-6.6, 9.4, 12.0, 0], [6.4, 9.0, -14.0, 1], [-7.0, 18.6, 168.0, 3], [6.8, 19.0, 190.0, 2], [0.4, 21.6, 180.0, 0]]:
+		t.market_stall(Vector3(s[0], LOW, s[1]), s[2], s[3])
+	for s in [[-10.4, 12.6, 20.0], [-10.6, 15.6, 70.0], [10.4, 14.6, -30.0], [10.6, 11.8, 60.0]]:
+		b.piece("cafe_set", LevelBuilder.at(Vector3(s[0], LOW, s[1]), s[2]), "", false)
+		b.solid(LevelBuilder.at(Vector3(s[0], LOW + 0.35, s[1]), s[2]), Vector3(0.7, 0.7, 0.7), "metal")
+	for s in [-1.0, 1.0]:
+		for z in [6.6, 22.4]:
+			b.lamp(Vector3(11.4 * s, LOW, z), 0.0 if z < 10 else 180.0, {"model": "street_lamp", "energy": 3.0, "reach": 12.0, "light_offset": Vector3(0, 3.3, 0), "color": Color(1.0, 0.74, 0.42)})
+			b.solid(LevelBuilder.at(Vector3(11.4 * s, LOW + 1.6, z)), Vector3(0.2, 3.2, 0.2), "metal")
+	for q in [[Vector3(-13, 8.3, 9), Vector3(13, 8.3, 11)], [Vector3(-13, 8.3, 19), Vector3(13, 8.3, 17.5)], [Vector3(-13, 8.6, 13), Vector3(13, 8.6, 20)]]:
+		t.bunting(q[0], q[1], 1.3)
+	b.piece("coffee_cart", LevelBuilder.at(Vector3(-3.4, LOW, 7.2), 200.0), "box", false, "metal")
+
+
+## Cover and life in the streets.
+func _town_props(b: LevelBuilder, t: TownBuilder) -> void:
+	var put := func(m: String, x: float, z: float, turn := 0.0, lift := 0.0) -> void:
+		var y := (HIGH if z < 3.0 else LOW) + lift
+		b.piece(m, LevelBuilder.at(Vector3(x, y, z), turn), "box", false, "metal")
+	for q in [["wine_barrel", -29.0, 12.0], ["wine_barrel", -28.8, 12.9], ["long_crate", -31.3, 17.8, 4.0], ["long_crate", -30.6, 6.6, 80.0], ["wood_case", -30.6, 6.6, 70.0, 0.47], ["planter_big", -28.6, 16.8, 90.0], ["bench", -31.4, 13.6, 90.0],
+			["covered_car", 30.2, 17.6, 4.0], ["wine_barrel", 28.8, 12.2], ["long_crate", 31.2, 6.4, 20.0], ["long_crate", 29.0, 21.4, 60.0], ["planter_big", 28.7, 9.6, 90.0], ["cement_bag", 31.2, 11.2, 20.0],
+			["planter_big", -8.6, 4.0, 0.0], ["planter_big", 8.6, 4.0, 0.0], ["bench", -13.0, 3.9, 0.0], ["bench", 13.0, 3.9, 0.0], ["planter_big", -14.4, 4.0, 0.0], ["planter_big", 14.4, 4.0, 0.0],
+			["cannon", -8.0, 25.0, 0.0], ["cannon", 8.0, 25.0, 0.0], ["cannon", 21.0, 25.0, 0.0], ["cannon", -20.0, 25.0, 0.0], ["crate", -13.4, 24.6, 14.0], ["crate", -12.0, 25.0, -20.0], ["long_crate", -12.4, 23.6, 80.0], ["crate", 14.2, 24.4, 40.0], ["wine_barrel", 15.4, 25.0], ["wine_barrel", 15.6, 24.0], ["crate", 27.0, 24.4, 10.0], ["crate", -26.6, 23.6, 24.0], ["long_crate", 2.6, 25.3, 88.0],
+			["planter_big", -6.4, -5.2, 0.0], ["planter_big", 6.4, -5.2, 0.0], ["bench", -7.6, -8.4, 90.0], ["bench", 7.6, -8.4, -90.0], ["crate", -11.4, -12.4, 20.0], ["crate", 10.8, -13.6, -8.0], ["long_crate", -11.2, -10.8, 80.0], ["wine_barrel", 11.6, -12.2], ["planter_big", -5.6, -14.0, 90.0], ["planter_big", 5.6, -14.0, 90.0],
+			["wine_barrel", -30.8, -9.0], ["wine_barrel", -31.0, -8.0], ["crate", -28.2, -18.4, 12.0], ["long_crate", -30.6, -19.6, 70.0], ["coffee_cart", -29.8, -3.0, 80.0], ["crate", 28.6, -17.8, 30.0], ["long_crate", 30.8, -9.2, 10.0], ["planter_big", 30.9, -13.6, 90.0], ["wood_case", 28.4, -5.6, 40.0], ["crate", 29.6, -4.4, 60.0],
+			["crate", -14.6, -24.4, 5.0], ["wine_barrel", -13.2, -24.8], ["crate", 14.4, -24.6, 50.0], ["bench", 4.6, -24.6, 180.0], ["bench", -4.6, -24.6, 180.0], ["long_crate", 17.4, -23.6, 85.0], ["planter_big", -9.0, -0.6, 90.0], ["planter_big", 9.0, -0.6, 90.0], ["crate", -13.4, -0.4, 12.0], ["crate", 13.6, 0.4, 33.0]]:
+		put.call(q[0], q[1], q[2], q[3] if q.size() > 3 else 0.0, q[4] if q.size() > 4 else 0.0)
+		if q[0] == "planter_big":
+			var y: float = HIGH if q[2] < 3.0 else LOW
+			for k in 7:
+				t.sprig(Vector3(q[1] + b.rng.randf_range(-0.2, 0.2), y + 1.15, q[2] + b.rng.randf_range(-0.2, 0.2)), Vector3.RIGHT.rotated(Vector3.UP, k * 0.9), 0.95, 0.9, k % 2 == 0)
+	put.call("crate", -12.6, 24.8, 40.0, 1.2)
+	for p in [[-28.5, LOW, 7.5], [-15.6, LOW, 7.4], [15.6, LOW, 7.4], [28.5, LOW, 20.6], [-15.4, LOW, 20.6], [-13.5, HIGH, -8.4], [-20.8, HIGH, -8.4], [-18.0, HIGH, -8.4], [13.4, HIGH, -8.5], [-4.5, HIGH, -3.6], [4.5, HIGH, -3.6], [-22.5, HIGH, -3.5], [22.5, HIGH, -3.5], [-3.4, HIGH, -25.0], [3.4, HIGH, -25.0]]:
+		t.pot(Vector3(p[0], p[1], p[2]))
+	for p in [[-24.0, HIGH, -3.8, 0.0], [24.0, HIGH, -3.8, 0.0], [-12.0, HIGH, -6.0, 0.0], [12.0, HIGH, -6.0, 0.0], [-12.0, HIGH, -25.8, 0.0], [12.0, HIGH, -25.8, 0.0], [-24.0, LOW, 24.8, 0.0], [24.0, LOW, 24.8, 0.0]]:
+		b.lamp(Vector3(p[0], p[1], p[2]), p[3], {"model": "street_lamp", "energy": 3.0, "reach": 12.0, "light_offset": Vector3(0, 3.3, 0), "color": Color(1.0, 0.74, 0.42)})
+		b.solid(LevelBuilder.at(Vector3(p[0], p[1] + 1.6, p[2])), Vector3(0.2, 3.2, 0.2), "metal")
+	# Washing and flags over the side streets.
+	for q in [[Vector3(-32, LOW + 5.4, 10.6), Vector3(-28, LOW + 5.2, 10.2)], [Vector3(32, LOW + 5.6, 13.4), Vector3(28, LOW + 5.4, 13.0)], [Vector3(-32, HIGH + 5.6, -12.0), Vector3(-26, HIGH + 5.4, -12.4)], [Vector3(-32, HIGH + 6.0, -18.0), Vector3(-26, HIGH + 5.6, -17.6)]]:
+		t.washing(q[0], q[1])
+	for q in [[Vector3(-32, LOW + 5.6, 18.4), Vector3(-28, LOW + 5.4, 18.0)], [Vector3(-14, HIGH + 6.0, -10), Vector3(-3.2, HIGH + 7.0, -12)], [Vector3(3.2, HIGH + 7.0, -12), Vector3(32, HIGH + 6.0, -7)], [Vector3(-10.5, HIGH + 5.0, -20), Vector3(-3.2, HIGH + 7.0, -15)]]:
+		t.bunting(q[0], q[1], 0.7)
+	t.boat(Transform3D(Basis(Vector3.UP, 1.45), Vector3(-9, LAKE_Y + 0.02, 31.2)), "wood_blue")
+	t.boat(Transform3D(Basis(Vector3.UP, 1.70), Vector3(5, LAKE_Y + 0.02, 31.0)), "paint_red")
+	t.boat(Transform3D(Basis(Vector3.UP, -1.3), Vector3(19, LAKE_Y + 0.02, 31.4)), "wood_green")
+	t.boat(Transform3D(Basis(Vector3.UP, 0.6), Vector3(-26, LAKE_Y + 0.02, 37.0)), "paint_yellow")
+	t.boat(Transform3D(Basis(Vector3.UP, 2.6), Vector3(12, LAKE_Y + 0.02, 44.0)), "wood_blue")

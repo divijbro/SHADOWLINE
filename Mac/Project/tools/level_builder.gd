@@ -4,19 +4,22 @@ extends RefCounted
 ## occluders, terrain and the navigation mesh, then saves everything as resources.
 
 const CELL := 4.0
-const CHUNK := 12.0
 const DIRS := {"N": Vector3(0, 0, -1), "S": Vector3(0, 0, 1), "E": Vector3(1, 0, 0), "W": Vector3(-1, 0, 0)}
 ## A wall on the north side of a cell faces south into it, and so on.
 const FACING := {"N": 0.0, "S": 180.0, "E": -90.0, "W": 90.0}
 
 ## False where it never snows: outdoor pieces then keep their plain materials.
 var snowy := true
+## Size of the squares static geometry is merged into. Bigger ones cost fewer draws and hide less.
+var chunk := 12.0
 var ground := "terrain"
 var id: String
 var root: Level
 var rng := RandomNumberGenerator.new()
 var _chunks: Dictionary = {}
 var _bodies: Dictionary = {}
+var _soup: Dictionary = {}
+var _ball: Array = []
 var _occ_v := PackedVector3Array()
 var _occ_i := PackedInt32Array()
 var _names: Dictionary = {}
@@ -45,7 +48,7 @@ static func at(p: Vector3, yaw := 0.0, s := 1.0) -> Transform3D:
 ## collide: "box" uses the model bounds, "mesh" the exact triangles, "ramp" a stair wedge, "" nothing.
 func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, surface := "concrete") -> void:
 	outdoor = outdoor and snowy
-	var key := Vector3i((xf.origin / Vector3(CHUNK, 9.0, CHUNK)).floor())
+	var key := Vector3i((xf.origin / Vector3(chunk, 9.0, chunk)).floor())
 	if not _chunks.has(key):
 		_chunks[key] = {}
 	var offsets := {}
@@ -78,6 +81,81 @@ func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, s
 		c.shape = cv
 		c.transform = xf
 		body(surface).add_child(c)
+
+
+## One flat rectangle: o is its lower left corner seen from the front, u runs right and v runs up. The
+## texture is laid out in metres from the world's own axes, so neighbouring rectangles always line up.
+func face(mat: String, o: Vector3, u: Vector3, v: Vector3, uv := Rect2()) -> void:
+	var ul := u.length()
+	var vl := v.length()
+	if ul < 0.001 or vl < 0.001:
+		return
+	_add_poly(mat, PackedVector3Array([o, o + v, o + u + v, o + u]), u / ul, v / vl, uv)
+
+
+## A flat polygon with its corners clockwise seen from the front. With `uv`, the first four corners map to
+## that part of the picture instead.
+func _add_poly(mat: String, pts: PackedVector3Array, u: Vector3, v: Vector3, uv := Rect2(), mid := Vector3.ZERO) -> void:
+	for p in pts:
+		mid += p / pts.size()
+	var key := Vector3i((mid / Vector3(chunk, 9.0, chunk)).floor())
+	if not _soup.has(key):
+		_soup[key] = {}
+	if not _soup[key].has(mat):
+		_soup[key][mat] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "t": PackedFloat32Array(), "uv": PackedVector2Array(), "i": PackedInt32Array()}
+	var d: Dictionary = _soup[key][mat]
+	var first: int = d.v.size()
+	var n := u.cross(v).normalized()
+	# Corners given the wrong way round are turned, so only u and v decide which side shows.
+	var turn := Vector3.ZERO
+	for i in range(1, pts.size() - 1):
+		turn += (pts[i + 1] - pts[0]).cross(pts[i] - pts[0])
+	var flip := turn.dot(n) < 0.0
+	for i in pts.size():
+		d.v.append(pts[i])
+		d.n.append(n)
+		d.t.append_array(PackedFloat32Array([u.x, u.y, u.z, 1.0]))
+		d.uv.append([Vector2(uv.position.x, uv.end.y), uv.position, Vector2(uv.end.x, uv.position.y), uv.end][i % 4] if uv.has_area() else Vector2(pts[i].dot(u), -pts[i].dot(v)))
+	for i in range(1, pts.size() - 1):
+		d.i.append_array(PackedInt32Array([first, first + i + 1, first + i] if flip else [first, first + i, first + i + 1]))
+
+
+## A smooth little ball, merged like everything else.
+func ball(mat: String, c: Vector3, r: float) -> void:
+	if not _ball:
+		var s := SphereMesh.new()
+		s.radius = 1.0
+		s.height = 2.0
+		s.radial_segments = 8
+		s.rings = 4
+		_ball = s.get_mesh_arrays()
+	_add_poly(mat, PackedVector3Array(), Vector3.RIGHT, Vector3.UP, Rect2(), c)
+	var d: Dictionary = _soup[Vector3i((c / Vector3(chunk, 9.0, chunk)).floor())][mat]
+	var first: int = d.v.size()
+	for i in _ball[Mesh.ARRAY_VERTEX].size():
+		d.v.append(c + _ball[Mesh.ARRAY_VERTEX][i] * r)
+	d.n.append_array(_ball[Mesh.ARRAY_NORMAL])
+	d.t.append_array(_ball[Mesh.ARRAY_TANGENT])
+	d.uv.append_array(_ball[Mesh.ARRAY_TEX_UV])
+	for i in _ball[Mesh.ARRAY_INDEX]:
+		d.i.append(first + i)
+
+
+## A box centred on xf. `skip` names faces nobody can see: any of "xXyYzZ", capitals for the positive side.
+func block(mat: String, xf: Transform3D, size: Vector3, collide := "", skip := "") -> void:
+	var h := size * 0.5
+	var x := xf.basis.x.normalized()
+	var y := xf.basis.y.normalized()
+	var z := xf.basis.z.normalized()
+	var c := xf.origin
+	if not "Z" in skip: face(mat, c - x * h.x - y * h.y + z * h.z, x * size.x, y * size.y)
+	if not "z" in skip: face(mat, c + x * h.x - y * h.y - z * h.z, -x * size.x, y * size.y)
+	if not "X" in skip: face(mat, c + x * h.x - y * h.y + z * h.z, -z * size.z, y * size.y)
+	if not "x" in skip: face(mat, c - x * h.x - y * h.y - z * h.z, z * size.z, y * size.y)
+	if not "Y" in skip: face(mat, c - x * h.x + y * h.y + z * h.z, x * size.x, -z * size.z)
+	if not "y" in skip: face(mat, c - x * h.x - y * h.y - z * h.z, x * size.x, z * size.z)
+	if collide:
+		solid(Transform3D(xf.basis.orthonormalized(), c), size, collide)
 
 
 ## Fixes something to a wall piece, facing away from it. `along` runs along the wall and `out` is the gap.
@@ -440,6 +518,25 @@ func _save_res(r: Resource, name: String) -> Resource:
 
 
 func finish(tree: SceneTree, nav_box := AABB()) -> void:
+	for key in _soup:
+		if not _chunks.has(key):
+			_chunks[key] = {}
+		for mk in _soup[key]:
+			var d: Dictionary = _soup[key][mk]
+			var arr := []
+			arr.resize(Mesh.ARRAY_MAX)
+			arr[Mesh.ARRAY_VERTEX] = d.v
+			arr[Mesh.ARRAY_NORMAL] = d.n
+			arr[Mesh.ARRAY_TANGENT] = d.t
+			arr[Mesh.ARRAY_TEX_UV] = d.uv
+			arr[Mesh.ARRAY_INDEX] = d.i
+			var m := ArrayMesh.new()
+			m.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+			if not _chunks[key].has(mk):
+				var st := SurfaceTool.new()
+				st.begin(Mesh.PRIMITIVE_TRIANGLES)
+				_chunks[key][mk] = st
+			_chunks[key][mk].append_from(m, 0, Transform3D.IDENTITY)
 	for key in _chunks:
 		var im := ImporterMesh.new()
 		var tris := 0

@@ -24,3 +24,5 @@ shader_parameter/grime = 0.5
 shader_parameter/snow = 1.0
 shader_parameter/carried = null
 shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null

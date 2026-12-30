@@ -2,7 +2,7 @@ class_name ArenaPlayer
 extends Player
 ## The local player in a match. Movement and look come from Player; this adds the guns.
 
-signal hit_marker(head: bool, kill: bool)
+signal hit_marker(head: bool, kill: bool, amount: float, uid: int)
 
 const HEAD := 0.17  # radius in metres, helmet included
 
@@ -45,7 +45,7 @@ func _ready() -> void:
 
 
 func max_health() -> float:
-	return 100.0
+	return Arsenal.HEALTH
 
 
 func current() -> Dictionary:
@@ -141,7 +141,7 @@ func stand_by() -> void:
 func rise(at: Vector3, face: float, _gun: int) -> void:
 	dead = false
 	state = State.IDLE
-	health = 100.0
+	health = Arsenal.HEALTH
 	_set_crouch(false)
 	place(Transform3D(Basis(Vector3.UP, face), at))
 	for i in ammo.size():
@@ -170,8 +170,8 @@ func drop() -> void:
 	set_tool_shown(false)
 
 
-func landed(head: bool, kill: bool) -> void:
-	hit_marker.emit(head, kill)
+func landed(head: bool, kill: bool, amount := 0.0, whom := 0) -> void:
+	hit_marker.emit(head, kill, amount, whom)
 	Audio.play("gun_kill" if kill else "gun_hit", -4.0, 1.0, "Effects")
 	if head:
 		Audio.play("gun_head", -3.0, 1.0, "Effects")

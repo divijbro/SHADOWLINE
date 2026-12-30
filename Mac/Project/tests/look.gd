@@ -3,6 +3,8 @@ extends Node
 ## Args: --tool=look --out=FOLDER --set=hall|yard|lake|cover|stores|menu [--sky=TIME:WEATHER,...] [--clock=SECONDS]  (with --fixed-fps 60 and --render-scale=1)
 
 const VIEWS := {
+	"town": [[0, 2.9, 24.5, 0, 4], [-5, 5.9, -2.2, 200, -4], [-13.8, 6.4, 16.0, -80, 2], [-30, 2.9, 22.0, -5, 4], [-10, 5.9, -7.0, -75, 6], [-25.0, 2.9, 17.5, -70, 0], [15.4, 5.9, -10.2, -50, 0], [0, 5.9, -20, 180, 3], [30, 2.9, 24.5, 80, 2]],
+	"aerial": [[-40, 32, 44, -40, -32], [36, 26, -30, 130, -30]],
 	"hall": [[21.0, 5.7, 17.4, 200, 6], [14, 1.7, 6, -60, 0], [22, 5.7, 18, -90, -8], [13, 1.7, 25, 23, 0]],
 	"cover": [[3.6, 1.7, -13.0, 312, -4], [-11.5, 1.7, -1.5, 75, 6], [-12.0, 1.7, 20.5, 52, -6], [-23.5, 1.7, -14.8, 200, 6], [-18.5, 1.7, 6.5, 40, 0], [-31.0, 1.7, -3.0, 235, 8]],
 	"stores": [[12.0, 1.7, 11.0, -40, -4], [10.0, 1.7, 4.0, 60, 0], [22.0, 1.7, 6.0, 110, 0]],
@@ -37,7 +39,7 @@ func _ready() -> void:
 			await _shot("locker_%d" % pick[0])
 		get_tree().quit()
 		return
-	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall"}.get(set_name, set_name), "fighters": 4, "mode": "teams", "day": 0, "time": _sky(0)[0], "weather": _sky(0)[1], "seed": 7})
+	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall", "aerial": "town"}.get(set_name, set_name), "fighters": 4, "mode": "teams", "day": 0, "time": _sky(0)[0], "weather": _sky(0)[1], "seed": 7})
 	Game._ui.visible = false
 	var p := Game.level.player
 	p.invulnerable = true

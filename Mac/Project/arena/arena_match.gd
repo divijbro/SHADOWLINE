@@ -19,6 +19,7 @@ const ZONE_TAKE := 4.0  # seconds for one fighter to take an empty zone
 const ZONE_PAY := 5.0  # seconds of holding a zone for one point
 const NOBODY := -1
 const MAPS := {
+	"arena_town": {"title": "Old Town", "place": "Outdoors. A sunlit port with a market square, stairways and houses to fight through"},
 	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers"},
 	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines"},
 	"arena_lake": {"title": "Stillwater", "place": "Outdoors. A green valley, a boathouse and a lake you can wade"},
@@ -302,7 +303,7 @@ func _sync_units() -> void:
 
 func _spawn(uid: int) -> void:
 	var at: Transform3D = _pick_spawn(uid)
-	health[uid] = 100.0
+	health[uid] = Arsenal.HEALTH
 	_calm[uid] = 0.0
 	_safe[uid] = 1.5
 	_due.erase(uid)
@@ -439,7 +440,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 			if units.has(d.uid):
 				units[d.uid].take(d.hp, d.amount, d.from)
 			if d.by == me and d.uid != me and _level.player:
-				_level.player.landed(d.head, d.hp <= 0.0)
+				_level.player.landed(d.head, d.hp <= 0.0, d.amount, d.uid)
 		"down":
 			roster = d.roster
 			if units.has(d.uid):
@@ -620,8 +621,8 @@ func _physics_process(delta: float) -> void:
 		for uid in health:
 			_safe[uid] = maxf(_safe.get(uid, 0.0) - delta, 0.0)
 			_calm[uid] = _calm.get(uid, 0.0) + delta
-			if _calm[uid] > 5.0 and health[uid] < 100.0:
-				health[uid] = minf(health[uid] + 22.0 * delta, 100.0)
+			if _calm[uid] > 5.0 and health[uid] < Arsenal.HEALTH:
+				health[uid] = minf(health[uid] + 45.0 * delta, Arsenal.HEALTH)
 				units[uid].health = health[uid]
 			# Enough for any gun's honest output plus a burst of delayed packets, and no more.
 			_budget[uid] = minf(_budget.get(uid, 500.0) + 330.0 * delta, 500.0)

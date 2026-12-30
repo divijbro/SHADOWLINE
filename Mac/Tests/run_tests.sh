@@ -17,6 +17,7 @@ start profiles python3 "$GAME/tools/platforms.py" check
 start unit "${RUN[@]}" --headless --fixed-fps 60 -- --tool=unit
 for N in 1 2 3 4; do start "mission_$N" "${RUN[@]}" --headless --fixed-fps 60 -- --tool=playthrough --only=$N; done
 start match_hall "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --seconds=90
+start match_town "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_town --seconds=90
 start match_yard "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_yard --mode=solo --seconds=90
 start match_gun_game "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --mode=guns --seconds=90
 start match_zones "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_lake --mode=zones --seconds=90

@@ -28,11 +28,28 @@ const SURFACES := {
 	"bark": ["bark", 0.8, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.0],
 	"planks": ["planks", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.5],
 	"ceramic": ["metal_painted", 0.9, Color(0.40, 0.21, 0.14), 0.3, 0.45, 0.0, 0.4],
+	# Old Town
+	"plaster_ochre": ["plaster_ochre", 0.33, Color(0.92, 0.82, 0.68), 1.0, 1.0, 0.0, 0.5],
+	"plaster_rose": ["plaster_rose", 0.33, Color(0.88, 0.74, 0.66), 1.0, 1.0, 0.0, 0.5],
+	"plaster_white": ["plaster_white", 0.33, Color(0.84, 0.81, 0.75), 1.0, 1.0, 0.0, 0.6],
+	"plaster_aqua": ["plaster_aqua", 0.33, Color(0.80, 0.90, 0.88), 1.0, 1.0, 0.0, 0.4],
+	"plaster_broken": ["plaster_broken", 0.33, Color(0.90, 0.86, 0.80), 1.2, 1.0, 0.0, 0.4],
+	"stone_rough": ["stone_rough", 0.4, Color(0.80, 0.76, 0.70), 1.3, 1.0, 0.0, 0.5],
+	"stone_dressed": ["stone_dressed", 0.5, Color(0.84, 0.80, 0.73), 1.0, 1.0, 0.0, 0.5],
+	"cobble": ["cobble", 0.4, Color(0.72, 0.70, 0.68), 1.3, 1.0, 0.0, 0.4],
+	"cobble_fan": ["cobble_fan", 0.33, Color(0.76, 0.74, 0.72), 1.2, 1.0, 0.0, 0.4],
+	"roof_clay": ["roof_clay", 0.3, Color(0.95, 0.84, 0.76), 1.6, 1.0, 0.0, 0.5],
+	"wood_blue": ["wood_blue", 0.7, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.2],
+	"wood_green": ["wood_green", 0.7, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.2],
+	"wood_door": ["wood_door", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.2],
+	"tiles_clay": ["tiles_clay", 0.5, Color(1.0, 1.0, 1.0), 1.0, 1.0, 0.0, 0.5],
+	"cloth_town": ["cloth_town", 1.0, Color(1.0, 1.0, 1.0), 0.8, 1.0, 0.0, 0.15],
 	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
 }
 ## Scanned objects (tools/assets/props.py) use their own picture as it is, unless a tint is given here.
 const SCANNED_TINT := {}
-const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field"]
+const SNOWLESS := ["planks", "ph_moss_rock", "fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field", "plaster_ochre", "plaster_rose", "plaster_white", "plaster_aqua", "plaster_broken", "stone_rough", "stone_dressed", "cobble", "cobble_fan", "roof_clay", "wood_blue", "wood_green", "wood_door", "tiles_clay", "cloth_town",
+	"ph_street_lamp_01", "ph_street_lamp_02", "ph_wine_barrel_01", "ph_wooden_crate_01", "ph_wooden_crate_02", "ph_planter_box_02", "ph_planter_box_03", "ph_planter_pot_clay", "ph_horse_statue_01", "ph_outdoor_table_chair_set_01_chair", "ph_outdoor_table_chair_set_01_table", "ph_painted_wooden_bench", "ph_wicker_basket_01", "ph_cannon_01", "ph_coffeecart_01_cart", "ph_wooden_table_02", "ph_large_castle_door", "ph_wooden_bucket_01"]
 
 
 func _ready() -> void:
@@ -68,7 +85,7 @@ func _materials() -> void:
 			if id.begins_with("ph_"):
 				m.set_shader_parameter("scanned", true)
 			_save(m, id + ("_snow" if snow > 0.0 else ""))
-	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25], ["leaf", 1.0, 0.010, 0.38, 0.55], ["tree_card", 1.0, 0.003, 0.36, 0.45], ["fern", 1.0, 0.05, 0.4, 0.4], ["tuft", 1.0, 0.16, 0.36, 0.35]]:
+	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25], ["leaf", 1.0, 0.010, 0.38, 0.55], ["tree_card", 1.0, 0.003, 0.36, 0.45], ["fern", 1.0, 0.05, 0.4, 0.4], ["tuft", 1.0, 0.16, 0.36, 0.35], ["vine", 1.0, 0.0, 0.4, 0.35]]:
 		var m := ShaderMaterial.new()
 		m.shader = load("res://assets/shaders/cutout.gdshader")
 		for k in ["albedo", "normal", "orm"]:
@@ -80,6 +97,9 @@ func _materials() -> void:
 		m.set_shader_parameter("macro_tex", load(TEX + "macro_noise.png"))
 		if c[0] in ["leaf", "fern", "tuft", "tree_card"]:
 			m.set_shader_parameter("through", Color(0.42, 0.55, 0.12))
+		if c[0] == "vine":
+			m.set_shader_parameter("tint", Color(0.86, 0.80, 0.80))
+			m.set_shader_parameter("through", Color(0.30, 0.16, 0.12))
 		if c[0] == "tuft":
 			m.set_shader_parameter("reach", 30.0)
 		_save(m, c[0])

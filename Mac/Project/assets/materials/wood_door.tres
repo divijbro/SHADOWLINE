@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_av7qt"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_door_albedo.webp" id="2_ov8ak"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_ihnfk"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_door_normal.webp" id="4_tcjhs"]
+[ext_resource type="Texture2D" path="res://assets/textures/wood_door_orm.webp" id="5_dbd26"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_8plup"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_av7qt")
+shader_parameter/albedo_tex = ExtResource("2_ov8ak")
+shader_parameter/normal_tex = ExtResource("4_tcjhs")
+shader_parameter/orm_tex = ExtResource("5_dbd26")
+shader_parameter/macro_tex = ExtResource("3_ihnfk")
+shader_parameter/snow_normal = ExtResource("6_8plup")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 0.5
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.2
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null

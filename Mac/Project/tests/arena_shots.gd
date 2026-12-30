@@ -88,6 +88,12 @@ func _head() -> void:
 	p.landed(true, true)
 	await _idle(0.15)
 	await _shot("headshot")
+	foe.dead = false
+	foe.health = 110.0
+	p.take(82.0, 60.0, foe.global_position)
+	p.landed(false, false, 48.0, foe.uid)
+	await _idle(0.2)
+	await _shot("health")
 
 
 func _guns() -> void:
