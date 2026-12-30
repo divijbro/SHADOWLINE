@@ -56,7 +56,7 @@ var _baked: ImageTexture3D
 
 
 func _ready() -> void:
-	Kit.use_hd(Settings.active.hd_textures)
+	Kit.use_textures(Kit.level_for(Settings.active))
 	_make_environment()
 	_make_particles()
 	Events.settings_changed.connect(apply_quality)
@@ -235,7 +235,7 @@ func _make_probes() -> void:
 
 func apply_quality() -> void:
 	var q: Dictionary = Settings.active
-	Kit.use_hd(q.hd_textures)
+	Kit.use_textures(Kit.level_for(q))
 	if q.probes and not probes.is_empty() and get_tree().get_nodes_in_group("probe").is_empty():
 		_make_probes()
 	for p in get_tree().get_nodes_in_group("probe"):
