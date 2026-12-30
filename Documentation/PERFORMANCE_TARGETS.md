@@ -8,16 +8,25 @@
 | Capable desktop | Desktop Medium and up | 60 fps or more |
 
 ## Version 2.0.0 on a real computer
-MacBook Air with Apple M5, 16 GB, 1920 x 1080, 31 December 2026, commit b17ab15, before the lighter maps described below. A real match with eight fighters, midday, cloudy, six starting views on each map, one second each, drawn without a window. Vertical sync and putting the picture on the screen are not included. Average frames per second, with the slowest view in brackets:
+MacBook Air with Apple M5, 16 GB, 1920 x 1080, 31 December 2026. A real match with eight fighters, midday, cloudy, six starting views on each map, drawn without a window at a fixed resolution. Vertical sync and putting the picture on the screen are not included. Average frames per second, with the slowest view in brackets where it was noted:
 
-| Map | Low | Medium | High |
-|---|---|---|---|
-| Old Town | 183 (175) | 129 (124) | 71 (69) |
-| Turbine Hall | 178 (166) | 137 (125) | 75 (70) |
-| Switchyard | 156 (153) | 110 (102) | 61 (60) |
-| Stillwater | 156 (141) | 110 (102) | 59 (54) |
+| Map | Low | Medium | High | Measured on |
+|---|---|---|---|---|
+| Old Town | 207 | 148 (144) | 92 (90) | Low fb88c36, others 82c7f4f |
+| Stillwater | 165 | 112 (108) | 67 (62) | Low fb88c36, others 82c7f4f |
+| Turbine Hall | 180 | 144 | 77 | fb88c36 |
+| Switchyard | 161 | 112 | 63 | fb88c36 |
 
-Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics memory: 503 to 556 MB on Low, 539 to 591 MB on Medium, 1,081 to 1,102 MB on High. **This computer has no fan and slows down under steady load.** On Stillwater at High, repeated runs went from 55 down to 47 and later from 50 down to 37 frames per second, so a long match on High can fall well below the table. A whole match has not been measured yet. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
+Low draws at 75% of the resolution and Medium at 77%, High at 100%. Graphics memory: 571 to 589 MB on Medium, 973 MB on High.
+
+**This computer has no fan and slows down under steady load.** So the resolution now drops a little when frames run late. Stillwater on High for 100 seconds:
+
+| | Average | Slowest second |
+|---|---|---|
+| Automatic resolution, as players get it | 65 | 52, at 92 to 100% of the resolution |
+| Fixed resolution, run straight after on the already hot computer | 56 | 43 |
+
+The second run started hotter, so not all of the gap comes from the resolution. A whole match has not been measured yet, nor have the new mountains and clouds that came after 82c7f4f. **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**
 
 ## Lighter maps
 Draw calls in one frame, counted by `tests/bench.gd` in Old Town's main view at midday:
