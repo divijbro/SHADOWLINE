@@ -26,6 +26,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Every gun aims down its own sights. Red-dot sights have a lit reticle, and the two scopes have two zoom steps
 - Aim by holding or by pressing once, with its own look speed
 - Hit markers and headshots
+- Fixed the pause menu: while a match was paused, none of its buttons could be pressed
 - Text chat in matches, with a limit on flooding and a switch to turn it off
 - Graphics upgrade:
   - Concrete, stone, rock, snow, gravel, metal, paint and cloth are now built from photographs
