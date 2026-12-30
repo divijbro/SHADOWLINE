@@ -111,6 +111,11 @@ func _ready() -> void:
 		if other:
 			_check(m.roster[other[0]].kills + m.roster[other[0]].deaths > 0, "the other person took part")
 			_check(m.roster[other[0]].look == ([1, 1] if a.has("join") else [3, 4]), "the other person's skins arrived")
+	if c.mode == "zones" and not a.has("join"):
+		print("ZONES owners %s, points %s" % [m.owners, m.points])
+		_check(m.points[0] + m.points[1] > 0, "bots took zones and scored")
+	if c.mode == "guns" and not a.has("join"):
+		_check(m.standing(m.ranking()[0]) > 1, "fighters moved through the guns")
 	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
 		print("  FAIL ", f)

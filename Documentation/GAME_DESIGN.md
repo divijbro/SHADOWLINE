@@ -5,6 +5,8 @@ A quick, readable gunfight where nobody has an advantage they did not earn in th
 
 ## A match
 - **Team deathmatch** or **free for all**, 2 to 12 fighters, first to a set number of takedowns or best when time runs out.
+- **Gun game**, everyone for themselves. All start with the same gun, a takedown hands over the next, and finishing all ten wins. Falling to your own blast or off the map costs one gun.
+- **Zones**, two teams and three places. One fighter takes an empty zone in four seconds, more fighters are faster, and nobody takes it while both teams stand in it. Each zone held is worth a point every five seconds.
 - Bots fill empty places. When someone joins, a bot gives up its place on the team that needs a person.
 - Fighters return three seconds after going down, at the point with the most room around it, and are protected for a second and a half.
 - Health is 100 and starts to return after five seconds without a hit.

@@ -90,6 +90,8 @@ static func put(on: CanvasItem, at: Vector2, s: String, px: int, c: Color, align
 
 ## Table of fighters from best to worst. The results screen uses it too.
 static func draw_scores(on: CanvasItem, a: ArenaMatch, at: Vector2, width: float) -> void:
+	if a.config.mode == "guns":
+		put(on, at + Vector2(width - 206, 20), "Gun", 16, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	put(on, at + Vector2(width - 110, 20), "Kills", 16, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	put(on, at + Vector2(width - 14, 20), "Deaths", 16, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 	var y := at.y + 30.0
@@ -101,6 +103,8 @@ static func draw_scores(on: CanvasItem, a: ArenaMatch, at: Vector2, width: float
 		put(on, Vector2(at.x + 18, y + 22), str(r.name) + ("" if not r.bot else "   bot"), 19, UiKit.INK if not r.bot else Color(UiKit.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, width - 240)
 		put(on, Vector2(at.x + width - 110, y + 22), str(r.kills), 19, UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 		put(on, Vector2(at.x + width - 14, y + 22), str(r.deaths), 19, UiKit.DIM, HORIZONTAL_ALIGNMENT_RIGHT, 100)
+		if a.config.mode == "guns":
+			put(on, Vector2(at.x + width - 206, y + 22), "%d / %d" % [mini(r.step + 1, a.config.goal), a.config.goal], 19, UiKit.AMBER, HORIZONTAL_ALIGNMENT_RIGHT, 100)
 		y += 34.0
 
 
@@ -126,6 +130,7 @@ func _draw() -> void:
 		var b := Hud._bearing(p.cam, h[0])
 		draw_arc(c, 128, b - 0.35, b + 0.35, 20, Color(UiKit.DANGER, h[1]), 9.0, true)
 	_score(a, c.x, ins.y)
+	_zones(p, a, c.x, ins.y + 62.0)
 	# Health and ammunition sit in the bottom corners, or along the top where thumbs would cover them.
 	var hx := ins.x
 	var hy := size.y - ins.w
@@ -231,10 +236,10 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 		mine = a.team_score(a.roster[a.me].team)
 		theirs = a.team_score(1 - a.roster[a.me].team)
 	else:
-		mine = a.roster[a.me].kills
+		mine = a.standing(a.me)
 		for u in a.roster:
 			if u != a.me:
-				theirs = maxi(theirs, a.roster[u].kills)
+				theirs = maxi(theirs, a.standing(u))
 	for s in [[-1.0, mine, FighterBody.BLUE], [1.0, theirs, FighterBody.RED]]:
 		var w := 150.0
 		var left := x + 60.0 if s[0] > 0 else x - 60.0 - w
@@ -242,6 +247,27 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 		draw_rect(Rect2(left, y + 38, w, 5), Color(0, 0, 0, 0.5))
 		var fill := w * clampf(float(s[1]) / a.config.goal, 0.0, 1.0)
 		draw_rect(Rect2(left if s[0] > 0 else left + w - fill, y + 38, fill, 5), s[2])
+
+
+## Each zone's letter under the score, and floating over the zone itself with its distance.
+func _zones(p: ArenaPlayer, a: ArenaMatch, x: float, y: float) -> void:
+	for i in a.zones.size():
+		var tone := a.color_of_team(a.owners[i])
+		var at := Vector2(x + (i - 1) * 46.0, y + 14.0)
+		_zone_badge(at, i, tone, a)
+		var over: Vector3 = a.zones[i] + Vector3.UP * 2.6
+		if a.units.has(a.me) and not p.dead and not a.in_zone(i, p) and not p.cam.is_position_behind(over):
+			var q := p.cam.unproject_position(over)
+			_zone_badge(q, i, tone, a)
+			put(self, q + Vector2(0, 34), "%d m" % int(p.global_position.distance_to(a.zones[i])), 15, Color(UiKit.INK, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 90)
+
+
+func _zone_badge(at: Vector2, i: int, tone: Color, a: ArenaMatch) -> void:
+	draw_circle(at, 15.0, Color(0, 0, 0, 0.55))
+	var side := 0 if a.grip[i] < 0.0 else 1
+	if absf(a.grip[i]) > 0.01:
+		draw_arc(at, 16.0, -PI / 2, -PI / 2 + TAU * absf(a.grip[i]), 32, a.color_of_team(side), 3.0, true)
+	put(self, at + Vector2(0, 7), char(65 + i), 19, tone, HORIZONTAL_ALIGNMENT_CENTER, 40, 0.4)
 
 
 func _feed_list(ins: Vector4) -> void:
@@ -260,7 +286,12 @@ func _feed_list(ins: Vector4) -> void:
 func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 	var y := size.y * (0.5 if not Settings.is_touch() else 0.42) - 5 * 27.0
 	var x := size.x - ins.z if not Settings.is_touch() else ins.x + 250.0
+	var ladder: bool = p.arena.fixed_gun(p.uid) >= 0
 	for i in Arsenal.GUNS.size():
+		if ladder:
+			var step: bool = i == p.arena.roster[p.uid].step
+			put(self, Vector2(x, y + i * 27.0), "%s   %d" % [Arsenal.gun(Arsenal.index_of(ArenaMatch.LADDER[i])).name, i + 1], 20 if step else 17, Color(UiKit.AMBER if step else UiKit.INK, alpha * (1.0 if step else 0.85)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
+			continue
 		var on := i == p.gun
 		put(self, Vector2(x, y + i * 27.0), "%s   %d" % [Arsenal.GUNS[i].name, (i + 1) % 10], 20 if on else 17, Color(UiKit.AMBER if on else UiKit.INK, alpha * (1.0 if on else 0.85)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
 

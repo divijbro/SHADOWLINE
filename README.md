@@ -27,7 +27,7 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 
 ## Features
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
-- Team deathmatch and free for all, for up to 12 fighters
+- Team deathmatch, free for all, gun game and zones, for up to 12 fighters
 - Bots at four skill levels, which fill every empty place
 - Three maps: Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
 - Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
