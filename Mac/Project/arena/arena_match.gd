@@ -14,6 +14,8 @@ const HINTS := {
 }
 ## The order guns come in during a gun game: forgiving ones first, demanding ones last.
 const LADDER: Array[String] = ["kestrel", "wasp", "avalanche", "breaker", "trident", "pulse", "sluice", "ridgeline", "longline", "k7"]
+## Which guns a match allows. An empty id allows them all.
+const ARMS := {"all": ["All ten guns", ""], "rifles": ["Rifles only", "kestrel"], "snipers": ["Snipers only", "longline"], "shotguns": ["Shotguns only", "breaker"], "pistols": ["Pistols only", "k7"], "rockets": ["Rockets only", "sluice"]}
 const ZONE_REACH := 5.0  # metres from the middle
 const ZONE_TAKE := 4.0  # seconds for one fighter to take an empty zone
 const ZONE_PAY := 5.0  # seconds of holding a zone for one point
@@ -26,7 +28,7 @@ const MAPS := {
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
-const DEFAULT := {"map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
+const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
 const RESPAWN := 3.0
 const SEND := 0.05
 const FIELDS := 8
@@ -73,12 +75,15 @@ static func checked(c: Dictionary) -> Dictionary:
 		out.map = str(c.map)
 	if str(c.get("mode", "")) in MODES:
 		out.mode = str(c.mode)
+	if str(c.get("arms", "")) in ARMS:
+		out.arms = str(c.arms)
 	out.fighters = clampi(int(c.get("fighters", 8)), 2, Net.MAX_PLAYERS)
 	out.goal = clampi(int(c.get("goal", 40)), 5, 200)
 	out.minutes = clampi(int(c.get("minutes", 8)), 1, 30)
 	out.skill = clampi(int(c.get("skill", 1)), 0, SKILLS.size() - 1)
 	if out.mode == "guns":
 		out.goal = LADDER.size()
+		out.arms = "all"
 	out.merge(Climate.plan(c), true)
 	return out
 
@@ -87,6 +92,8 @@ static func checked(c: Dictionary) -> Dictionary:
 static func brief(c: Dictionary) -> String:
 	if c.mode == "guns":
 		return HINTS.guns
+	if c.arms != "all":
+		return "%s, first to %d. %s." % [MODES[c.mode], c.goal, ARMS[c.arms][0]]
 	if c.mode == "zones":
 		return "%s First to %d. All ten guns are yours from the start." % [HINTS.zones, c.goal]
 	return "%s, first to %d. All ten guns are yours from the start: change whenever you like." % [MODES[c.mode], c.goal]
@@ -97,7 +104,7 @@ func begin(level: Level, c: Dictionary) -> void:
 	config = checked(c)
 	time_left = config.minutes * 60.0
 	# Each device picks its own, so players in one match have different goals.
-	goals = Challenges.pick(config.mode, int(c.get("seed", 0)) + hash(Net.player_name()))
+	goals = Challenges.pick(config.mode, config.arms, int(c.get("seed", 0)) + hash(Net.player_name()))
 	fx = GunFx.new()
 	level.add_child(fx)
 	if config.mode == "zones":
@@ -169,8 +176,10 @@ func standing(uid: int) -> int:
 
 ## The gun this fighter has to use, or -1 when the choice is theirs.
 func fixed_gun(uid: int) -> int:
-	if config.mode != "guns" or not roster.has(uid):
+	if not roster.has(uid):
 		return -1
+	if config.mode != "guns":
+		return Arsenal.index_of(ARMS[config.arms][1]) if config.arms != "all" else -1
 	return Arsenal.index_of(LADDER[clampi(roster[uid].step, 0, LADDER.size() - 1)])
 
 
@@ -373,7 +382,7 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 	if from_uid != to_uid and roster.has(from_uid):
 		roster[from_uid].kills += 1
 		roster[from_uid].streak += 1
-		if gun == fixed_gun(from_uid):
+		if config.mode == "guns" and gun == fixed_gun(from_uid):
 			roster[from_uid].step += 1
 	else:
 		roster[to_uid].step = maxi(roster[to_uid].step - 1, 0)
@@ -410,7 +419,7 @@ func on_hits(peer: int, gun: int, list: Array) -> void:
 	if by == 0 or not units.has(by) or ((gun < 0 or gun >= Arsenal.GUNS.size()) and gun != Arsenal.FRAG_ID) or list.size() > 12:
 		return
 	# In a gun game only the gun in hand counts, or the one before it for shots already on their way.
-	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)]):
+	if fixed_gun(by) >= 0 and gun != fixed_gun(by) and gun != Arsenal.index_of(LADDER[maxi(roster[by].step - 1, 0)] if config.mode == "guns" else ARMS[config.arms][1]):
 		return
 	var g := Arsenal.gun(gun)
 	for h in list:
@@ -467,7 +476,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 			roster = d.roster
 			if units.has(d.uid):
 				units[d.uid].drop()
-			if fixed_gun(d.by) >= 0 and units.has(d.by):
+			if config.mode == "guns" and units.has(d.by):
 				units[d.by].rearm()
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])

@@ -81,7 +81,7 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 
@@ -89,6 +89,7 @@ static func choice_text(key: String, v: Variant) -> String:
 	match key:
 		"map": return "Map:  %s" % ArenaMatch.MAPS[v].title
 		"mode": return "Mode:  %s" % ArenaMatch.MODES[v]
+		"arms": return "Guns:  %s" % ArenaMatch.ARMS[v][0]
 		"fighters": return "Fighters:  %d" % v
 		"goal": return "First to:  %d" % v
 		"time": return "Starts at:  %s" % Climate.TIME_NAMES[v]

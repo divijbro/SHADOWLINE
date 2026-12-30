@@ -388,7 +388,9 @@ func _feed_list(ins: Vector4) -> void:
 func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 	var y := size.y * (0.5 if not Settings.is_touch() else 0.42) - 5 * 27.0
 	var x := size.x - ins.z if not Settings.is_touch() else ins.x + 250.0
-	var ladder: bool = p.arena.fixed_gun(p.uid) >= 0
+	if p.arena.config.arms != "all":
+		return
+	var ladder: bool = p.arena.config.mode == "guns"
 	for i in Arsenal.GUNS.size():
 		if ladder:
 			var step: bool = i == p.arena.roster[p.uid].step

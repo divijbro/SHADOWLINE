@@ -2,6 +2,7 @@ class_name Challenges
 extends RefCounted
 ## Three small goals for each match, picked by its seed. They pay coins and only count this device's player.
 
+# "free" goals need a free choice of guns.
 const ALL := [
 	{"id": "kills", "text": "Take down %d enemies", "need": 6, "pay": 30},
 	{"id": "heads", "text": "Land %d headshot takedowns", "need": 2, "pay": 30},
@@ -9,17 +10,17 @@ const ALL := [
 	{"id": "doubles", "text": "Take down two enemies within four seconds", "need": 1, "pay": 35},
 	{"id": "dealt", "text": "Deal %d damage", "need": 1500, "pay": 25},
 	{"id": "far", "text": "Take down an enemy more than 25 metres away", "need": 1, "pay": 30},
-	{"id": "frags", "text": "Take down an enemy with a grenade", "need": 1, "pay": 40, "not": "guns"},
+	{"id": "frags", "text": "Take down an enemy with a grenade", "need": 1, "pay": 40, "not": "guns", "free": true},
 	{"id": "kits", "text": "Pick up %d medical kits", "need": 2, "pay": 20},
-	{"id": "kinds", "text": "Get takedowns with %d different guns", "need": 3, "pay": 35},
+	{"id": "kinds", "text": "Get takedowns with %d different guns", "need": 3, "pay": 35, "free": true},
 	{"id": "slides", "text": "Take down an enemy during or just after a slide", "need": 1, "pay": 40},
 	{"id": "zones", "text": "Capture %d zones", "need": 3, "pay": 30, "only": "zones"},
 ]
 const COUNT := 3
 
 
-static func pick(mode: String, seed_: int) -> Array[Dictionary]:
-	var pool := ALL.filter(func(c: Dictionary) -> bool: return c.get("not", "") != mode and c.get("only", mode) == mode)
+static func pick(mode: String, arms: String, seed_: int) -> Array[Dictionary]:
+	var pool := ALL.filter(func(c: Dictionary) -> bool: return c.get("not", "") != mode and c.get("only", mode) == mode and (arms == "all" or not c.get("free", false)))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = seed_
 	var out: Array[Dictionary] = []

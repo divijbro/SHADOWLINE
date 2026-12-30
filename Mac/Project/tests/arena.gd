@@ -9,7 +9,7 @@ var _fails: Array[String] = []
 func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
-	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
 		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}

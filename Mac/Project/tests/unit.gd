@@ -409,7 +409,7 @@ func test_ranks() -> void:
 func test_challenges() -> void:
 	for mode: String in ArenaMatch.MODES:
 		for s in 40:
-			var got := Challenges.pick(mode, s)
+			var got := Challenges.pick(mode, "all", s)
 			var ids := {}
 			for c in got:
 				ids[c.id] = true
@@ -419,7 +419,7 @@ func test_challenges() -> void:
 					check(c.id != "zones", "no zone goal without zones")
 			if ids.size() != Challenges.COUNT:
 				check(false, "%s seed %d gives three different goals" % [mode, s])
-	equal(Challenges.pick("teams", 5), Challenges.pick("teams", 5), "one seed always gives the same goals")
+	equal(Challenges.pick("teams", "all", 5), Challenges.pick("teams", "all", 5), "one seed always gives the same goals")
 	var level := Level.new()
 	var m := ArenaMatch.new()
 	for c: Dictionary in Challenges.ALL:
@@ -431,6 +431,32 @@ func test_challenges() -> void:
 	equal(Challenges.reached(list, {"kinds": {1: true}}).size(), 0, "one gun is not two")
 	equal(Challenges.reached(list, {"kinds": {1: true, 2: true}}).size(), 1, "two guns are")
 	equal(Challenges.reached(list, {"kinds": {1: true, 2: true, 3: true}}).size(), 0, "a goal pays once")
+
+
+func test_one_gun_matches() -> void:
+	equal(ArenaMatch.checked({"arms": "nukes"}).arms, "all", "unknown gun rules allow everything")
+	equal(ArenaMatch.checked({"mode": "guns", "arms": "snipers"}).arms, "all", "a gun game keeps its own order")
+	for id: String in ArenaMatch.ARMS:
+		check(id == "all" or Arsenal.index_of(ArenaMatch.ARMS[id][1]) >= 0, id + " names a real gun")
+	for s in 30:
+		for c in Challenges.pick("teams", "snipers", s):
+			check(c.id not in ["frags", "kinds"], "goals can be reached with one gun")
+	await Game.start_match({"map": "arena_hall", "mode": "teams", "arms": "snipers", "fighters": 3, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var sniper := Arsenal.index_of("longline")
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+			equal(u.gun, sniper, "bots carry the sniper")
+	p.select(0)
+	equal([p.gun, p.grenades], [sniper, 0], "so does the player, without grenades")
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	m._safe.clear()
+	m.health[foe] = 50.0
+	m.units[foe].dead = false
+	m.strike(m.me, foe, 60.0, sniper, false, Vector3.ZERO)
+	equal([m.roster[m.me].kills, m.roster[m.me].step, p.gun], [1, 0, sniper], "a takedown scores and the gun stays")
 
 
 func test_career() -> void:
