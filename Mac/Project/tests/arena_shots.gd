@@ -48,12 +48,14 @@ func _ready() -> void:
 		await _idle(0.6)
 		await _shot("results")
 	elif set_name == "hold":
+		Settings.data.game.tips = false
 		await Game.start_match({"map": "arena_town", "mode": "waves", "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		await _idle(1.3)
 		await _shot("hold_intro")
 		await _idle(9.0)
 		await _shot("hold_wave")
 		var hm := Game.level.arena
+		hm.hold.number = Waves.HEAVY_EVERY
 		for u in hm.hold.attackers():
 			if hm.health.has(u):
 				hm.units[u].set_physics_process(false)

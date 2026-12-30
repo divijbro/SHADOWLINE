@@ -240,6 +240,8 @@ func _draw() -> void:
 		draw_rect(Rect2(ax - 160, ay - 6, 160 * (1.0 - p.reloading / g.reload), 5), UiKit.AMBER)
 	if _guns_left > 0.0 and not p.dead:
 		_gun_list(p, clampf(_guns_left * 2.0, 0.0, 1.0), ins)
+	if a.hold and not _down_for > 1.5:
+		_squad(a, Vector2(ins.x, _radar.position.y + (_radar.size.y + 14.0 if _radar.visible else 0.0) + (24.0 if Settings.data.graphics.show_fps else 0.0)))
 	_feed_list(ins)
 	if p.dead and not a.over:
 		put(self, Vector2(c.x, size.y * 0.30), "Down", 54, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.45)
@@ -276,6 +278,21 @@ func _intro(a: ArenaMatch, x: float, alpha: float) -> void:
 	put(self, Vector2(x, y + 34), goal_line(a.config), 21, Color(UiKit.INK, alpha * 0.95), HORIZONTAL_ALIGNMENT_CENTER, 900)
 	if a.teams() and not a.practice():
 		put(self, Vector2(x, y + 64), "Blue bands are your team, red bands are not", 19, Color(FighterBody.BLUE.lightened(0.35), alpha), HORIZONTAL_ALIGNMENT_CENTER, 900, 0.3)
+
+
+## In Hold out: how the rest of the squad is doing.
+func _squad(a: ArenaMatch, at: Vector2) -> void:
+	var y := at.y
+	for uid in a.roster:
+		if uid == a.me or a.attacker(uid) or not a.units.has(uid) or y > at.y + 170.0:
+			continue
+		var u: Node3D = a.units[uid]
+		draw_rect(Rect2(at.x, y, 140, 30), Color(0.012, 0.016, 0.022, 0.5))
+		put(self, Vector2(at.x + 8, y + 18), str(a.roster[uid].name) + ("   down" if u.dead else ""), 15, UiKit.DANGER if u.dead else UiKit.INK, HORIZONTAL_ALIGNMENT_LEFT, 126)
+		draw_rect(Rect2(at.x + 8, y + 23, 124, 3), Color(0, 0, 0, 0.5))
+		if not u.dead:
+			draw_rect(Rect2(at.x + 8, y + 23, 124.0 * clampf(u.health / Arsenal.HEALTH, 0.0, 1.0), 3), FighterBody.BLUE)
+		y += 34.0
 
 
 static func goal_line(c: Dictionary) -> String:

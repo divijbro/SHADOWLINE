@@ -121,6 +121,7 @@ func follow(d: Dictionary) -> void:
 		Events.streak.emit("Heavy attacker")
 	_seen_heavy = heavy
 	if _seen_held > was[1]:
+		Profile.career.waves = maxi(Profile.career.waves, held)
 		_m._earn(PAY)
 		Events.streak.emit("Wave %d held" % held)
 		Events.notice.emit("Next wave in %d seconds     +%d coins" % [roundi(REST), PAY] if held < _m.config.goal else "+%d coins" % PAY)

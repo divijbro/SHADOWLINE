@@ -5,7 +5,7 @@ extends RefCounted
 
 const TITLES := [[1, "Recruit"], [3, "Runner"], [6, "Regular"], [10, "Marksman"], [15, "Veteran"], [22, "Captain"], [30, "Ace"], [45, "Legend"]]
 const TOP := 99
-const FRESH := {"xp": 0, "kills": 0, "heads": 0, "matches": 0, "wins": 0, "streak": 0}
+const FRESH := {"xp": 0, "kills": 0, "heads": 0, "matches": 0, "wins": 0, "streak": 0, "waves": 0}
 
 
 ## Takedowns with one gun, the rank they earn with it, and the coins for reaching it.

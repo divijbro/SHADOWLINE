@@ -1499,7 +1499,7 @@ func test_hold_out() -> void:
 			break
 	equal(m.hold.held, 1, "the wave is held once all are down")
 	equal(m.roster[m.me].kills, Waves.size(1), "exactly that many came")
-	check(m.earned >= before + Waves.PAY, "it pays")
+	check(m.earned >= before + Waves.PAY and Profile.career.waves >= 1, "it pays, and the record remembers")
 	check(m.health.has(friend) and not m.units[friend].dead, "everyone stands again")
 	run.call(Waves.REST + 1.0)
 	equal(m.hold.number, 2, "then the next one")

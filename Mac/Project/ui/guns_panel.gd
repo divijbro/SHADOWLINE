@@ -16,7 +16,7 @@ func build_head(v: VBoxContainer) -> void:
 	var c := Profile.career
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 40)
-	for x in [["Matches", c.matches], ["Wins", c.wins], ["Takedowns", c.kills], ["Headshots", c.heads], ["Most in one life", c.streak]]:
+	for x in [["Matches", c.matches], ["Wins", c.wins], ["Takedowns", c.kills], ["Headshots", c.heads], ["Most in one life", c.streak], ["Most waves held", c.waves]]:
 		var box := UiKit.column(0)
 		box.add_child(UiKit.text(str(x[1]), 30, UiKit.INK, 0.4))
 		box.add_child(UiKit.text(x[0], 16, UiKit.DIM))

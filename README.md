@@ -8,7 +8,7 @@ A fast first-person arena shooter. Ten guns, all unlocked for everyone from the 
 |---|---|
 | ![The square of Old Town](Documentation/SCREENSHOTS/town_square.jpg) | ![A fuel barrel goes up](Documentation/SCREENSHOTS/match_fuel_barrel.jpg) |
 | ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![Through the sniper scope at Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg) |
-| ![Stillwater in the morning](Documentation/SCREENSHOTS/stillwater.jpg) | ![The practice range](Documentation/SCREENSHOTS/practice_range.jpg) |
+| ![Stillwater in the morning](Documentation/SCREENSHOTS/stillwater.jpg) | ![The heavy attacker of a fourth wave in Hold out](Documentation/SCREENSHOTS/hold_out.jpg) |
 | ![Crates on the harbour wall of Old Town](Documentation/SCREENSHOTS/town_harbour.jpg) | ![Inside the lodge at Switchyard](Documentation/SCREENSHOTS/lodge.jpg) |
 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
