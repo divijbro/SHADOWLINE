@@ -15,8 +15,8 @@ const DEFAULTS := {
 	"graphics": {"preset": "auto", "scale": 0.0, "fps_cap": -1, "vsync": true, "fullscreen": true, "brightness": 1.0, "adaptive": -1, "fov": 78.0, "show_fps": false,
 		"fx_textures": -1, "fx_aa": -1, "fx_shadows": -1, "fx_ao": -1, "fx_reflections": -1, "fx_haze": -1, "fx_bloom": -1, "fx_motion_blur": -1, "fx_dof": -1, "fx_sharpen": -1, "fx_grain": -1, "fx_surface": -1, "fx_gi": -1},
 	"audio": {"master": 0.85, "music": 0.65, "effects": 0.9, "ambience": 0.8, "interface": 0.7, "subtitles": true},
-	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "vibration": true, "touch_scale": 1.0, "head_bob": true},
-	"game": {"chat": true, "difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
+	"controls": {"mouse_mode": "auto", "sensitivity": 0.5, "pad_sensitivity": 0.5, "touch_sensitivity": 0.5, "invert_y": false, "toggle_sprint": false, "toggle_crouch": true, "toggle_aim": false, "aim_sensitivity": 0.5, "vibration": true, "touch_scale": 1.0, "head_bob": true},
+	"game": {"chat": true, "cross_style": 0, "cross_color": 0, "cross_size": 1.0, "cross_moves": true, "difficulty": 1, "name": "Player", "gun": 2, "address": "", "map": "arena_hall", "mode": "teams", "fighters": 8, "goal": 40, "minutes": 8, "skill": 1},
 }
 const ACTIONS := {
 	"move_forward": [KEY_W], "move_back": [KEY_S], "move_left": [KEY_A], "move_right": [KEY_D],

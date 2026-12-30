@@ -17,6 +17,7 @@ var _draw_time := 0.0
 var _held := false
 var _tap := 0.0
 var _climb := 0.0
+var scope_step := 0
 var _model: MeshInstance3D
 var _gloves: MeshInstance3D
 var _rng := RandomNumberGenerator.new()
@@ -61,7 +62,9 @@ func select(i: int) -> void:
 	_gloves.mesh = GunModel.hands(i)
 	var g := current()
 	aim_rest = Vector3(0, -GunModel.get_gun(i).sight * 0.82, -0.30)
-	aim_zoom = g.zoom
+	scope_step = 0
+	aim_zoom = zoom_for(g, scope_step)
+	_aim_latch = false
 	# Long guns sit closer, so the stock is at the shoulder and out of the picture.
 	hip_rest = Vector3(0.20, -0.20, -0.48) if g.id == "k7" else Vector3(0.175, -0.185, -0.31)
 	pace = g.speed
@@ -75,8 +78,33 @@ func grounded() -> bool:
 	return is_on_floor()
 
 
+## How far the view narrows when aiming. Scopes show the same picture whatever field of view the
+## player chose, and have a second step at twice the power.
+static func zoom_for(g: Dictionary, step: int) -> float:
+	var wide: float = Settings.data.graphics.fov
+	if g.get("scope", false):
+		return wide - (78.0 - g.zoom) / (1.0 + step)
+	return minf(g.zoom, wide * 0.5)
+
+
 func scoped() -> bool:
-	return aiming and current().get("scope", false) and cam.fov < Settings.data.graphics.fov - aim_zoom * 0.72
+	return aiming and current().get("scope", false) and cam.fov < Settings.data.graphics.fov * 0.62
+
+
+## True once the sights have come up to the eye.
+func sighted() -> bool:
+	return aiming and reloading <= 0.0 and cam.fov < Settings.data.graphics.fov - aim_zoom * 0.7
+
+
+func magnification() -> float:
+	return tan(deg_to_rad(39.0)) / tan(deg_to_rad(maxf(cam.fov, 1.0) * 0.5))
+
+
+func _step_scope(by: int) -> void:
+	var to := clampi(scope_step + by, 0, 1)
+	if to != scope_step:
+		scope_step = to
+		Audio.play("ui_hover", -10.0)
 
 
 func muzzle() -> Vector3:
@@ -118,6 +146,7 @@ func drop() -> void:
 	dead = true
 	health = 0.0
 	state = State.DOWN
+	_aim_latch = false
 	collision_layer = 0
 	set_tool_shown(false)
 
@@ -163,6 +192,15 @@ func _unhandled_input(event: InputEvent) -> void:
 			select(n)
 		elif event.physical_keycode == KEY_0:
 			select(9)
+	# While looking through a scope, the gun-change buttons and the wheel change its power instead.
+	if scoped() and (event.is_action_pressed("next_gun") or event.is_action_pressed("prev_gun")):
+		var wheel_up: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_WHEEL_UP
+		var wheel_down: bool = event is InputEventMouseButton and event.button_index == MOUSE_BUTTON_WHEEL_DOWN
+		if wheel_up or wheel_down:
+			_step_scope(1 if wheel_up else -1)
+		else:
+			_step_scope(1 if scope_step == 0 else -1)
+		return
 	if event.is_action_pressed("next_gun"):
 		select(gun + 1)
 	elif event.is_action_pressed("prev_gun"):
@@ -266,6 +304,7 @@ static func trace(who: CollisionObject3D, m: ArenaMatch, gun_i: int, from: Vecto
 
 
 func _process(delta: float) -> void:
+	aim_zoom = zoom_for(current(), scope_step)
 	super(delta)
 	# Recoil settles back most of the way once the trigger is released.
 	if _climb > 0.0 and _next_shot < 0.05:

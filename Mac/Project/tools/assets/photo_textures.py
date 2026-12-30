@@ -1,6 +1,6 @@
 """Builds the main surface textures from photographed CC0 materials (ambientCG and Poly Haven).
 
-Usage: python3 photo_textures.py SOURCE_DIR
+Usage: python3 photo_textures.py SOURCE_DIR [names]   (one set needs up to 10 GB of memory)
 SOURCE_DIR holds one folder per set, as listed in Documentation/THIRD_PARTY_ASSETS.md. Each set is
 relit to a neutral tone, combined with a second photograph for close-up detail, and packed like the
 generated textures: *_orm is occlusion (R), roughness (G), metallic (B). All results tile.
@@ -8,7 +8,8 @@ generated textures: *_orm is occlusion (R), roughness (G), metallic (B). All res
 import glob, os, sys
 import numpy as np
 from PIL import Image
-sys.argv, SRC = [sys.argv[0]], sys.argv[1]
+SRC, NAMES = sys.argv[1], sys.argv[2:]
+sys.argv = sys.argv[:1]
 import make_textures
 from make_textures import OUT, grid_line, spectral, step
 
@@ -41,6 +42,10 @@ def flatten(a, r=180, keep=0.35):
 
 
 def smoothness(folder):
+    """Roughness, whichever way the set stores it."""
+    r = load(folder, "_rough_", mode="L")
+    if r is not None:
+        return r
     f = glob.glob(f"{SRC}/{folder}/*MetallicSmoothness.png")
     f = [p for p in f if "wet" not in p]
     if f:
@@ -81,21 +86,24 @@ def detail(rgb, folder, k, amount):
 
 
 def concrete():
-    c = flatten(load("Concrete008", "Color"))
-    c = detail(c, "Concrete034", 2, 1.1)
+    # Cast panels with tie holes, with the board marks of a second wall laid over them.
+    c = flatten(load("concrete_wall_008", "diff"))
+    c = lum(c)[..., None] * np.ones(3) * 0.8 + c * 0.2
+    c = detail(c, "concrete_layers_02", 1, 0.8)
     big = spectral(N, 2.4, 201)
     stain = step(spectral(N, 1.8, 202, 2, None, (1.0, 7.0)), 0.55, 0.85)
-    c = (c - c.mean()) * 1.15 + 0.40 + ((big - 0.5) * 0.10)[..., None]
+    c = (c - c.mean()) * 1.3 + 0.40 + ((big - 0.5) * 0.10)[..., None]
     c *= np.array([1.0, 0.985, 0.955]) * (1 - stain[..., None] * np.array([0.13, 0.15, 0.18]))
-    n = add_normals(load("Concrete008", "NormalGL"), tile(load("Concrete034", "NormalGL"), 2), 0.8)
-    save("concrete", c, n, ao_of("Concrete008", lum(c)), np.clip(smoothness("Concrete008") * 0.5 + 0.42 - stain * 0.12, 0, 1))
+    n = add_normals(load("concrete_wall_008", "nor_gl"), load("concrete_layers_02", "nor_gl"), 0.6)
+    r = smoothness("concrete_wall_008")
+    save("concrete", c, n, ao_of("concrete_wall_008", lum(c)), np.clip((r - r.mean()) * 1.2 + 0.72 - stain * 0.12, 0, 1))
 
 
 def floor():
     c = flatten(load("large_floor_tiles_02", "diff"), keep=0.5)
-    c = detail(c, "Concrete034", 4, 0.7)
+    c = detail(c, "concrete_layers_02", 2, 0.7)
     c = (c - c.mean()) * 0.95 + 0.30
-    n = add_normals(load("large_floor_tiles_02", "nor_gl"), tile(load("Concrete034", "NormalGL"), 4), 0.5)
+    n = add_normals(load("large_floor_tiles_02", "nor_gl"), tile(load("concrete_layers_02", "nor_gl"), 2), 0.5)
     r = smoothness("large_floor_tiles_02")
     save("floor", c * np.array([1.0, 0.99, 0.97]), n, ao_of("large_floor_tiles_02", lum(c)), np.clip((r - r.mean()) * 1.3 + 0.56, 0.25, 0.95))
 
@@ -158,5 +166,5 @@ def fabric():
 
 
 if __name__ == "__main__":
-    for f in [globals()[n] for n in sys.argv[1:]] or [concrete, floor, metal_painted, metal_bare, rock, snow, ground, fabric]:
+    for f in [globals()[n] for n in NAMES] or [concrete, floor, metal_painted, metal_bare, rock, snow, ground, fabric]:
         f()

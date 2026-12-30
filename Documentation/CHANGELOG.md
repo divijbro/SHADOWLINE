@@ -8,11 +8,14 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Bots at four skill levels that fill empty places and give them up when people join
 - Two maps built for matches: Turbine Hall and Switchyard
 - Shared matches between any mix of platforms, hosted by one of the players, found on the local network or joined by address
-- Crosshair that shows real spread, hit markers, headshots, sniper scope
+- Crosshair that shows real spread and turns red over an enemy, with a choice of shape, colour and size
+- Every gun aims down its own sights. Red-dot sights have a lit reticle, and the two scopes have two zoom steps
+- Aim by holding or by pressing once, with its own look speed
+- Hit markers and headshots
 - Text chat in matches, with a limit on flooding and a switch to turn it off
 - Graphics upgrade:
   - Concrete, stone, rock, snow, gravel, metal, paint and cloth are now built from photographs
-  - A high-resolution texture mode (up to 4K) beside the 1K set used on 8 GB machines
+  - A high-resolution texture mode, with concrete, stone, rock and gravel at 4K from 4K photographs, beside the 1K set used on 8 GB machines
   - New fighters with clothing, armour and kit. Their feet stay planted when they move, and starts, stops, landings and falls blend
   - Reflection probes, lit clouds, distant haze, painted floor lines, pipes, cables and stones
   - Sharpening, motion blur, depth of field, FXAA and TAA, and a separate setting for every costly effect

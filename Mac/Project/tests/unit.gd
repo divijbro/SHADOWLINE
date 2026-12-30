@@ -583,6 +583,14 @@ func test_arsenal() -> void:
 		var ttk := Arsenal.time_to_kill(g, minf(g.best, g.near))
 		check(ttk < 1.3, "%s wins a fight at its own range in %.2f s" % [g.name, ttk])
 	equal(ids.size(), 10, "every gun is different")
+	var fov_was: float = Settings.data.graphics.fov
+	for wide in [60.0, 78.0, 105.0]:
+		Settings.data.graphics.fov = wide
+		for g in Arsenal.GUNS:
+			for step in 2:
+				var seen: float = wide - ArenaPlayer.zoom_for(g, step)
+				check(seen >= 8.9 and seen < wide, "%s aims to a sensible view from %d degrees" % [g.name, wide])
+	Settings.data.graphics.fov = fov_was
 	equal(Arsenal.gun(-1).id, "pulse", "stepping back from the first gun reaches the last")
 	equal(Arsenal.blast_at(Arsenal.GUNS[8], 5.0), 0.0, "a blast stops at its radius")
 	var rng := RandomNumberGenerator.new()

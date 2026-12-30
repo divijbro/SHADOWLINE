@@ -57,6 +57,7 @@ var _cool := 0.0
 var _hurt_wait := 0.0
 var _expose_wait := 0.0
 var _sprint_latch := false
+var _aim_latch := false
 var _coyote := 0.0
 var _last_mouse := Vector2(-1, -1)
 var _edge := Vector2.ZERO
@@ -185,7 +186,9 @@ static func edge_turn(pos: Vector2, size: Vector2) -> Vector2:
 
 func _look(by: Vector2) -> void:
 	if aiming:
-		by *= clampf(1.0 - aim_zoom / 90.0, 0.25, 0.85) * 0.72
+		# The view turns in step with the magnification, so a scope feels as steady as plain sights.
+		var wide: float = Settings.data.graphics.fov
+		by *= clampf((wide - aim_zoom) / wide, 0.08, 0.85) * 1.7 * maxf(Settings.data.controls.aim_sensitivity, 0.05)
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y * (-1.0 if Settings.data.controls.invert_y else 1.0), -1.45, 1.45)
 	_sway += Vector2(by.x, by.y) * 0.35
@@ -289,7 +292,13 @@ func _physics_process(delta: float) -> void:
 			_sprint_latch = false
 		if not Settings.data.controls.toggle_crouch:
 			_set_crouch(Input.is_action_pressed("crouch"))
-		aiming = armed and Input.is_action_pressed("focus")
+		if Settings.data.controls.toggle_aim:
+			if Input.is_action_just_pressed("focus"):
+				_aim_latch = not _aim_latch
+			_aim_latch = _aim_latch and armed and state != State.SPRINT
+			aiming = _aim_latch
+		else:
+			aiming = armed and Input.is_action_pressed("focus")
 		if Input.is_action_just_pressed("fire"):
 			fire()
 		if Input.is_action_just_pressed("decoy"):

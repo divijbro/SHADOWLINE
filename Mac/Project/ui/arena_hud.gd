@@ -14,6 +14,10 @@ var _notice_left := 0.0
 var _gap := 10.0
 var _guns_left := 0.0
 var _last_gun := -1
+var _on_foe := false
+
+const CROSS_COLORS := [Color(0.93, 0.95, 0.96), Color(0.35, 1.0, 0.45), Color(0.3, 0.95, 1.0), Color(1.0, 0.9, 0.25), Color(1.0, 0.45, 0.95)]
+const IRON_SIGHTS := ["k7", "breaker"]
 
 
 func _ready() -> void:
@@ -164,15 +168,50 @@ func _crosshair(p: ArenaPlayer, c: Vector2) -> void:
 			draw_line(c + d * r * 0.32, c + d * 9.0, Color(0, 0, 0, 0.8), 1.2)
 		for i in range(1, 4):
 			draw_line(c + Vector2(-7, i * r * 0.09), c + Vector2(7, i * r * 0.09), Color(0, 0, 0, 0.8), 1.2)
-		draw_circle(c, 1.8, UiKit.DANGER)
+		# The middle is lit, so it stays readable against dark walls.
+		for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+			draw_line(c + d * 6.0, c + d * 30.0, Color(1.0, 0.16, 0.10, 0.9), 1.6)
+		draw_circle(c, 2.6 if _on_foe else 1.9, Color(1.0, 0.16, 0.10))
+		put(self, c + Vector2(r * 0.62, r * 0.66), "%.0fx" % p.magnification(), 18, Color(UiKit.INK, 0.9), HORIZONTAL_ALIGNMENT_LEFT, 80)
 		return
-	var ink := Color(UiKit.INK, 0.95)
-	draw_circle(c, 2.0, ink)
-	if p.aiming and _gap < 9.0:
+	var g: Dictionary = Settings.data.game
+	var ink: Color = UiKit.DANGER if _on_foe else CROSS_COLORS[clampi(g.cross_color, 0, CROSS_COLORS.size() - 1)]
+	ink.a = 0.95
+	if p.sighted():
+		_reticle(p, c)
 		return
-	for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
-		draw_line(c + d * (_gap + 2.0), c + d * (_gap + 15.0), Color(0, 0, 0, 0.6), 5.0)
-		draw_line(c + d * (_gap + 3.0), c + d * (_gap + 14.0), ink, 2.6)
+	draw_crosshair(self, c, _gap if g.cross_moves else 8.0, ink, g.cross_style, g.cross_size)
+
+
+## Styles: 0 cross and dot, 1 cross, 2 dot, 3 circle and dot, 4 none.
+static func draw_crosshair(on: CanvasItem, c: Vector2, gap: float, ink: Color, style: int, k: float) -> void:
+	var dark := Color(0, 0, 0, 0.6)
+	if style in [0, 2, 3]:
+		on.draw_circle(c, 3.0 * k, dark)
+		on.draw_circle(c, 2.0 * k, ink)
+	if style in [0, 1]:
+		for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN, Vector2.UP]:
+			on.draw_line(c + d * (gap + 2.0), c + d * (gap + 3.0 + 12.0 * k), dark, 2.6 * k + 2.4)
+			on.draw_line(c + d * (gap + 3.0), c + d * (gap + 2.0 + 12.0 * k), ink, 2.6 * k)
+	elif style == 3:
+		var r := gap + 6.0 * k
+		on.draw_arc(c, r, 0, TAU, 48, dark, 2.0 * k + 2.4, true)
+		on.draw_arc(c, r, 0, TAU, 48, ink, 2.0 * k, true)
+
+
+## What the eye sees in the sights once the gun is up. Always dead centre, where the shot goes.
+func _reticle(p: ArenaPlayer, c: Vector2) -> void:
+	var lit := Color(1.0, 0.16, 0.10)
+	if p.current().id in IRON_SIGHTS:
+		draw_circle(c, 1.8, Color(lit, 0.9))
+		return
+	# A lit dot in a ring, with a soft bloom, like a red-dot sight.
+	draw_circle(c, 6.0, Color(lit, 0.16))
+	draw_circle(c, 2.4, Color(lit, 0.95))
+	draw_arc(c, 17.0, 0, TAU, 48, Color(lit, 0.18), 5.0, true)
+	draw_arc(c, 17.0, 0, TAU, 48, Color(lit, 0.85), 1.6, true)
+	for d in [Vector2.LEFT, Vector2.RIGHT, Vector2.DOWN]:
+		draw_line(c + d * 17.0, c + d * 23.0, Color(lit, 0.85), 1.6)
 
 
 func _score(a: ArenaMatch, x: float, y: float) -> void:
@@ -222,6 +261,7 @@ func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 
 ## Names float over team-mates always, and over an enemy only while the crosshair is on them.
 func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
+	_on_foe = false
 	for uid in a.units:
 		var u: Node3D = a.units[uid]
 		if uid == a.me or not is_instance_valid(u) or u.dead or not a.roster.has(uid):
@@ -238,4 +278,5 @@ func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 			var ray := PhysicsRayQueryParameters3D.create(p.cam.global_position, u.aim_point(), 1)
 			if not u.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 				continue
+			_on_foe = _on_foe or mid.distance_to(size / 2) < maxf(12.0, size.y * 0.45 / maxf(p.cam.global_position.distance_to(u.global_position) * tan(deg_to_rad(p.cam.fov * 0.5)), 0.5) * 0.6)
 		put(self, q, str(a.roster[uid].name), 16, Color(a.color_of(uid), 0.95 if foe else 0.7), HORIZONTAL_ALIGNMENT_CENTER, 200)

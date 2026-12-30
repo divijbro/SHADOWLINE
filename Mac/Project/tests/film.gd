@@ -1,0 +1,116 @@
+extends Node
+## Plays a match through the real controls, for recording a gameplay video. Aim is smoothed like a hand.
+## Run with --write-movie FILE.avi --fixed-fps 30.
+## Args: --tool=film --map=arena_yard --guns=2,7 --seconds=10 [--warm=4] [--seed=1]
+## Prints FILM START with the movie frame at which the useful part begins.
+
+var _held := {}
+
+
+func _ready() -> void:
+	var a := Settings.args
+	seed(int(a.get("seed", 1)))
+	await Game.start_match({"map": a.get("map", "arena_yard"), "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var guns: Array = Array(str(a.get("guns", "2")).split(",")).map(func(s): return int(s))
+	var seconds := float(a.get("seconds", 10))
+	var warm := float(a.get("warm", 4))
+	var t := -warm
+	var foe: Node3D = null
+	var seen := 0.0
+	var strafe := 1.0
+	var turn := 0.0
+	var dt := 1.0 / Engine.physics_ticks_per_second
+	var drawn := false
+	RenderingServer.render_loop_enabled = false
+	p.select(guns[0])
+	while t < seconds:
+		await get_tree().physics_frame
+		t += dt
+		# The take must not end early, so the player cannot be taken down while recording.
+		p.health = maxf(p.health, 60.0)
+		if t > -0.4 and not drawn:
+			drawn = true
+			RenderingServer.render_loop_enabled = true
+			print("FILM START ", Engine.get_process_frames())
+		var at := clampi(int(maxf(t, 0.0) / seconds * guns.size()), 0, guns.size() - 1)
+		if p.gun != guns[at]:
+			_hold("focus", false)
+			p.select(guns[at])
+			seen = 0.0
+		# Keep to one enemy while they are in view, otherwise take the nearest one that is.
+		if not is_instance_valid(foe) or foe.dead or not _clear(p, foe):
+			foe = null
+			var best := 1e9
+			for uid in m.units:
+				var u: Node3D = m.units[uid]
+				if u.dead or not m.enemies(m.me, uid) or not _clear(p, u):
+					continue
+				var d := p.global_position.distance_to(u.global_position)
+				if d < best:
+					best = d
+					foe = u
+			seen = 0.0
+		var goal := Vector3.INF
+		var look: Vector3
+		if foe:
+			seen += dt
+			look = foe.aim_point()
+		else:
+			goal = _nearest(m, p)
+			var path := NavigationServer3D.map_get_path(p.get_world_3d().navigation_map, p.global_position, goal, true)
+			goal = path[mini(1, path.size() - 1)] if path else goal
+			if path.size() > 2 and p.global_position.distance_to(goal) < 0.8:
+				goal = path[2]
+			look = goal + Vector3.UP * 1.5
+		var to := look - p.cam.global_position
+		var want_yaw := atan2(-to.x, -to.z)
+		var want_pitch := atan2(to.y, Vector2(to.x, to.z).length())
+		var off := wrapf(want_yaw - p.yaw, -PI, PI)
+		turn = lerpf(turn, clampf(off * 7.0, -3.4, 3.4), 1.0 - exp(-10.0 * dt))
+		p.yaw = wrapf(p.yaw + turn * dt, -PI, PI)
+		p.pitch = lerpf(p.pitch, want_pitch, 1.0 - exp(-7.0 * dt))
+		var near := foe != null and absf(off) < 0.4
+		var scope: bool = p.current().get("scope", false)
+		_hold("focus", near and seen > 0.25 and (scope or to.length() > 6.0))
+		var ready := near and absf(off) * to.length() < 0.5 and seen > (1.1 if scope else 0.55)
+		if p.current().auto:
+			_hold("fire", ready and fmod(seen, 0.9) < 0.6)
+		else:
+			_hold("fire", ready and fmod(seen, 0.5) < 0.1)
+		if randf() < dt * 0.9:
+			strafe = -strafe
+		_hold("move_forward", foe == null or to.length() > 16.0 and not scope)
+		_hold("sprint", foe == null and absf(off) < 0.5)
+		_hold("move_left", foe != null and strafe < 0.0 and not scope)
+		_hold("move_right", foe != null and strafe > 0.0 and not scope)
+		if p.ammo[p.gun] == 0 and p.reloading <= 0.0:
+			p.reload()
+	get_tree().quit()
+
+
+func _hold(action: String, on: bool) -> void:
+	if _held.get(action, false) == on:
+		return
+	_held[action] = on
+	if on:
+		Input.action_press(action)
+	else:
+		Input.action_release(action)
+
+
+func _clear(p: ArenaPlayer, u: Node3D) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(p.cam.global_position, u.aim_point(), 1)
+	return p.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+func _nearest(m: ArenaMatch, p: ArenaPlayer) -> Vector3:
+	var best := 1e9
+	var out := p.global_position
+	for uid in m.units:
+		var u: Node3D = m.units[uid]
+		if not u.dead and m.enemies(m.me, uid) and p.global_position.distance_to(u.global_position) < best:
+			best = p.global_position.distance_to(u.global_position)
+			out = u.global_position
+	return out

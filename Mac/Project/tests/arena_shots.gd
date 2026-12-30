@@ -57,7 +57,7 @@ func _guns() -> void:
 			u.stand_by()
 	p.invulnerable = true
 	p.place(Transform3D(Basis(Vector3.UP, 0.4), Vector3(13, 0.1, 25)))
-	for i in Arsenal.GUNS.size():
+	for i in [] if Settings.args.has("aim") else range(Arsenal.GUNS.size()):
 		p.select(i)
 		await _idle(0.8)
 		await _shot("gun_%d" % i)
@@ -68,7 +68,24 @@ func _guns() -> void:
 	p.select(7)
 	await _idle(0.8)
 	await _shot("aim_scope")
+	Input.parse_input_event(_press("next_gun"))
+	await _idle(0.8)
+	await _shot("aim_scope_far")
 	Input.action_release("focus")
+	await _idle(0.5)
+	p.select(2)
+	for k in [1, 3]:
+		Settings.data.game.cross_style = k
+		Settings.data.game.cross_color = k
+		await _idle(0.5)
+		await _shot("crosshair_%d" % k)
+
+
+func _press(action: String) -> InputEventAction:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = true
+	return e
 
 
 ## Follows the local fighter's eyes while standing where the action is, then looks at a bot up close.

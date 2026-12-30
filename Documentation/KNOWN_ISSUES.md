@@ -23,7 +23,7 @@
 - Very dark rooms can look close to black in the Compatibility renderer. Settings has a brightness control.
 - Baked light covers interior levels only. Outdoor scenes use the moon, sky and lamps.
 - Small objects such as fences can appear a moment late after a sudden camera move, because occlusion culling lags behind. Hillsides and other large scenery are exempt.
-- The high-resolution surfaces are composed from 1K photographs, with a second photograph for close-up grain. They are not 4K scans.
+- In the high-resolution set, paint, bare metal and cloth are still enlarged from 1K photographs. Concrete, stone, rock, gravel and snow come from 4K photographs.
 - There is no texture streaming and no thermal sensor support, because Godot 4.7 has neither.
 - English only. There is no spoken dialogue; radio lines are subtitles.
 - Godot prints warnings about leftover objects when the game quits. Nothing visible comes of it.
