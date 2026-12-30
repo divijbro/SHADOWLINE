@@ -197,6 +197,7 @@ func to_menu() -> void:
 	if _busy:
 		return
 	_busy = true
+	Settings.hold()
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
@@ -219,6 +220,7 @@ func to_menu() -> void:
 	mode = Mode.MENU
 	_process(0.0)
 	await _settle(first)
+	Settings.settle()
 	show_screen(MainMenu.new())
 	_busy = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
@@ -293,6 +295,7 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 	if _busy:
 		return
 	_busy = true
+	Settings.hold()
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
@@ -330,12 +333,12 @@ func _launch(m: Dictionary, checkpoint: Dictionary) -> void:
 		_hud.visible = true
 	_touch.bind(level.player)
 	mode = Mode.PLAYING
-	Settings.settle()
 	_busy = false
 	# Let shaders and shadow maps settle behind the fade.
 	await _settle(first)
 	if mode != Mode.PLAYING:
 		return
+	Settings.settle()
 	level.player.grab_mouse()
 	if not in_match():
 		_hud.title(mission.title, mission.place)

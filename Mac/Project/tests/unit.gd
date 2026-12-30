@@ -213,6 +213,10 @@ func test_adaptive_resolution() -> void:
 	Settings._calm = was[1]
 	Settings._retry = was[2]
 	Settings._too_much = was[3]
+	Settings.hold()
+	for i in 40:
+		Settings._process(0.5)
+	check(Settings._adapt_wait > 100.0 and Settings._frame_avg < 0.05, "loading leaves the resolution alone, however slow")
 	Settings._frame_avg = 0.4
 	Settings.settle()
 	Settings._process(0.3)

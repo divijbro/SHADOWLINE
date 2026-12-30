@@ -45,7 +45,7 @@ var dynamic_scale := 1.0
 var platform_profile: Dictionary = {}
 var last_device := "keys"
 var _frame_avg := 0.016
-var _adapt_wait := 0.0
+var _adapt_wait := INF  # endless while something is loading
 var _retry := 10.0  # seconds of calm before trying a size that was too much
 var _too_much := 9.0  # that size
 var _calm := 0.0
@@ -302,12 +302,17 @@ func _process(delta: float) -> void:
 	# The first second after a start is still settling.
 	if _adapt_wait > 2.0:
 		return
-	_frame_avg = lerpf(_frame_avg, delta, 0.04)
+	_frame_avg = lerpf(_frame_avg, minf(delta, 0.1), 0.04)
 	if _adapt_wait > 0.0 or not adaptive_on() or get_tree().paused:
 		return
 	_adapt_wait = 1.2
 	if adapt(_frame_avg, 1.0 / float(Engine.max_fps if Engine.max_fps > 0 else 60), 0.5 if active_name.begins_with("mobile") else 0.62):
 		get_viewport().scaling_3d_scale = maxf(render_scale() * dynamic_scale, 0.2)
+
+
+## Loading begins: leave the resolution alone until `settle`.
+func hold() -> void:
+	_adapt_wait = INF
 
 
 ## Play is starting. The slow frames of loading say nothing about how heavy the game is, so they are forgotten.
