@@ -10,17 +10,17 @@
 ## Version 2.0.0: memory by profile
 Measured on 30 December 2026 with `tests/bench.gd` on a cloud computer **without a graphics card**, OpenGL Compatibility renderer, 640 x 360, 30% 3D scale. Memory figures are useful. Frame rates from this machine say nothing about a real GPU, so they are not listed. **No frame rate has been measured for 2.0.0 on any real device**, and the 30 and 60 fps targets are unproven for it.
 
-| Preset | Textures used | Texture memory | All graphics memory | Engine memory | Triangles, indoor test | Triangles, 12 fighters |
-|---|---|---|---|---|---|---|
-| Mobile Low | Standard | 24 MB | 54 MB | 109 MB | 65 thousand | 336 thousand |
-| Desktop Medium | Standard | 283 MB | 315 MB | 110 MB | 403 thousand | 790 thousand |
-| Desktop High | High resolution | 586 MB | 615 MB | 110 MB | 1.17 million | not completed |
+| Preset | Textures used | Peak texture memory | Peak graphics memory | Engine memory | Triangles in the two maps, objects and buildings only |
+|---|---|---|---|---|---|
+| Mobile Low | Standard | 97 MB | 141 MB | 111 MB | 73 to 83 thousand at the lowest detail |
+| Desktop Medium | Standard | 133 MB | 176 MB | 112 MB | 306 to 369 thousand at full detail |
 
-- Engine memory is what Godot reports for itself. It is not the whole app: the driver, compiled shaders and system libraries come on top.
+- These runs include the realistic soldiers and the scanned objects.
+- Triangle totals leave out soldiers (about 14,000 each up close, 730 far away), terrain and trees, and shadows draw objects again.
+- Desktop Medium made up to 3,400 draw calls outdoors on this machine. That is the first thing to check on a weak computer.
+- Engine memory is what Godot reports for itself. The driver, compiled shaders and system libraries come on top.
 - Numbers rise with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
-- Triangle counts were taken just before large scenery was exempted from occlusion culling, so they are now somewhat higher.
-- These runs came before the realistic soldiers. Each soldier has about 14,000 triangles up close and 730 far away, and the uniforms add texture memory, so real figures are higher. They have not been measured again.
-- The Desktop High run was stopped by its time limit after the indoor test. Desktop Low, Mobile High and Ultra were not run.
+- Desktop High used 615 MB of graphics memory before the soldiers and scanned objects were added. It has not been measured since. Desktop Low, Mobile High and Ultra were not run.
 
 To repeat on a real device: `godot --path Mac/Project -- --tool=bench --preset=desktop_medium --out=FILE`.
 

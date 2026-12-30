@@ -29,6 +29,8 @@ const SURFACES := {
 	"ceramic": ["metal_painted", 0.9, Color(0.40, 0.21, 0.14), 0.3, 0.45, 0.0, 0.4],
 	"paper": ["metal_painted", 0.5, Color(0.95, 0.92, 0.82), 0.2, 1.6, 0.0, 0.2],
 }
+## Scanned objects (tools/assets/props.py) use their own picture as it is, unless a tint is given here.
+const SCANNED_TINT := {}
 const SNOWLESS := ["fabric", "fabric_orange", "paper", "copper", "floor", "armor", "armor_pale", "cloth_dark", "cloth_field"]
 
 
@@ -41,8 +43,13 @@ func _ready() -> void:
 
 func _materials() -> void:
 	var shader: Shader = load("res://assets/shaders/surface.gdshader")
-	for id in SURFACES:
-		var s: Array = SURFACES[id]
+	var surfaces := SURFACES.duplicate()
+	for f in DirAccess.get_files_at(TEX):
+		if f.begins_with("ph_") and f.ends_with("_albedo.webp"):
+			var id := f.trim_suffix("_albedo.webp")
+			surfaces[id] = [id, 1.0, SCANNED_TINT.get(id, Color.WHITE), 1.0, 1.0, 0.0, 0.25]
+	for id: String in surfaces:
+		var s: Array = surfaces[id]
 		for snow in ([0.0] if id in SNOWLESS else [0.0, 1.0]):
 			var m := ShaderMaterial.new()
 			m.shader = shader
@@ -57,6 +64,8 @@ func _materials() -> void:
 			m.set_shader_parameter("metal_add", s[5])
 			m.set_shader_parameter("grime", s[6])
 			m.set_shader_parameter("snow", snow)
+			if id.begins_with("ph_"):
+				m.set_shader_parameter("scanned", true)
 			_save(m, id + ("_snow" if snow > 0.0 else ""))
 	for c in [["grating", 0.5, 0.0, 0.35, 0.0], ["needles", 1.0, 0.012, 0.35, 0.25]]:
 		var m := ShaderMaterial.new()

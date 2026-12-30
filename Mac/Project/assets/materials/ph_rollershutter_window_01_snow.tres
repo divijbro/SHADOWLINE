@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_v6m30"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_rollershutter_window_01_albedo.webp" id="2_nqi64"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_kghu6"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_rollershutter_window_01_normal.webp" id="4_ihpuo"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_rollershutter_window_01_orm.webp" id="5_my5op"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_g5vvx"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_v6m30")
+shader_parameter/albedo_tex = ExtResource("2_nqi64")
+shader_parameter/normal_tex = ExtResource("4_ihpuo")
+shader_parameter/orm_tex = ExtResource("5_my5op")
+shader_parameter/macro_tex = ExtResource("3_kghu6")
+shader_parameter/snow_normal = ExtResource("6_g5vvx")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 1.0
+shader_parameter/carried = null
+shader_parameter/scanned = true

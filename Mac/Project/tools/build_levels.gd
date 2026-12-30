@@ -787,6 +787,17 @@ func _arena_hall() -> void:
 		b.piece("console", LevelBuilder.at(turn.call(0.9, 18.0), y + 90.0), "box", false, "metal")
 		b.piece("locker", LevelBuilder.at(turn.call(0.7, 6.0), y + 90.0), "box", false, "metal")
 		b.piece("locker", LevelBuilder.at(turn.call(0.7, 7.5), y + 90.0), "box", false, "metal")
+	# What a working plant leaves about: stores along the walls, ducts under the roof, barriers on the floor.
+	for m in [[1, 1], [-1, 1], [1, -1], [-1, -1]]:
+		var spot := func(x: float, z: float, up := 0.0, turn := 0.0) -> Transform3D:
+			return LevelBuilder.at(Vector3(24 + (x - 24) * m[0], up, 18 + (z - 18) * m[1]), turn * m[0] * m[1] + (0.0 if m[1] > 0 else 180.0))
+		for q in [["rack", 7.4, 0.6, 0.0], ["cart", 9.6, 1.0, 4.0], ["tool_chest", 6.4, 0.55, 0.0], ["barrier", 17.2, 12.3, 62.0], ["barrier_tall", 13.3, 16.0, 88.0], ["wood_case", 10.6, 14.2, 82.0], ["wood_case", 3.4, 10.7, 12.0], ["generator", 13.4, 0.9, 8.0], ["ammo_case", 18.0, 5.3, 35.0], ["extinguisher", 12.55, 5.0, 90.0], ["gas_tank", 21.3, 0.8, 0.0], ["hand_truck", 11.4, 7.6, 200.0]]:
+			b.piece(q[0], spot.call(q[1], q[2], 0.0, q[3]), "box", false, "metal")
+		b.piece("ammo_case", spot.call(5.0, 4.4, 1.17, 40.0), "box", false, "metal")
+		for z in [2.0, 5.6, 9.2]:
+			b.piece("duct", spot.call(9.4, z, 3.42), "")
+		for z in [10.1, 13.7]:
+			b.piece("duct", spot.call(13.1, z, 7.35), "")
 	# Painted walkways, worn by boots, and the small things people leave behind.
 	for s in [-1.0, 1.0]:
 		for z in [12.6, 23.4]:
@@ -831,6 +842,57 @@ func _arena_hall() -> void:
 
 
 # ------------------------------------------------------------------------------ arena: Switchyard
+
+## Cladding, doors, roof line and fittings for one control building, and the furniture along its inner walls.
+## Written for the west one; the east one is the same turned half way round the middle of the map.
+func _building_outside(b: LevelBuilder, s: float) -> void:
+	var world := Transform3D(Basis(Vector3.UP, 0.0 if s > 0 else PI), Vector3.ZERO)
+	var ways := {"2,0,E": "window", "2,2,E": "open", "2,3,E": "window", "2,4,E": "window", "0,0,N": "door", "1,0,N": "window", "0,4,S": "door", "1,4,S": "window", "0,2,W": "window"}
+	var wall := func(x: int, z: int, side: String) -> Transform3D:
+		return world * LevelBuilder.at(Vector3(-28, 0.12, -10) + Vector3((x + 0.5) * 4.0, 0, (z + 0.5) * 4.0) + LevelBuilder.DIRS[side] * 2.0, LevelBuilder.FACING[side])
+	for z in 5:
+		for x in 3:
+			for side in LevelBuilder.DIRS:
+				var v: Vector3 = LevelBuilder.DIRS[side]
+				if x + int(v.x) in range(3) and z + int(v.z) in range(5):
+					continue
+				var xf: Transform3D = wall.call(x, z, side)
+				var kind: String = ways.get("%d,%d,%s" % [x, z, side], "")
+				b.piece("facade" if kind == "" else "facade_" + kind, xf, "", true)
+				b.piece("roof_edge", xf, "", true)
+				if kind == "door":
+					b.on_wall("wall_light", xf, 1.6, 2.75, true)
+	for c in [Vector3(-28.17, 0.12, -10.17), Vector3(-15.83, 0.12, -10.17), Vector3(-28.17, 0.12, 10.17), Vector3(-15.83, 0.12, 10.17)]:
+		b.piece("facade_corner", world * LevelBuilder.at(c), "", true)
+	var east: Transform3D = wall.call(2, 1, "E")
+	b.on_wall("utility_box", east, -1.1, -0.12, true, 0.0, "box")
+	b.on_wall("utility_box_small", east, -0.2, -0.12, true, 0.0, "box")
+	b.on_wall("wall_light", east, 1.0, 3.1, true)
+	b.on_wall("downpipe", east, 1.7, 0.0, true)
+	b.on_wall("camera", wall.call(2, 3, "E"), -1.85, 3.5, true)
+	var north: Transform3D = wall.call(2, 0, "N")
+	b.on_wall("shutter_door", north, 0.4, -0.05, true, -0.04)
+	b.on_wall("downpipe", north, -1.6, 0.0, true)
+	b.on_wall("wall_light", north, 0.4, 3.15, true)
+	var south: Transform3D = wall.call(2, 4, "S")
+	b.on_wall("shutter_window", south, 0.1, 0.95, true, -0.06)
+	b.on_wall("downpipe", south, 1.6, 0.0, true)
+	b.on_wall("aircon", wall.call(0, 1, "W"), 0.9, 2.5, true)
+	b.on_wall("aircon", wall.call(0, 1, "W"), -0.4, 2.5, true)
+	b.on_wall("aircon", wall.call(0, 3, "W"), 0.6, 1.5, true)
+	b.on_wall("downpipe", wall.call(0, 0, "W"), 1.7, 0.0, true)
+	b.on_wall("downpipe", wall.call(0, 4, "W"), -1.7, 0.0, true)
+	for q in [["roof_vent", -25.5, -7.0, 0.0], ["roof_vent", -19.0, 1.5, 20.0], ["roof_vent", -25.0, 6.5, 0.0], ["roof_mast", -18.6, -7.2, 30.0]]:
+		b.piece(q[0], world * LevelBuilder.at(Vector3(q[1], 4.37, q[2]), q[3]), "", true)
+	for q in [[-21.6, -5.6, 90.0], [-20.4, -5.6, 90.0], [-22.0, 6.2, 0.0]]:
+		b.piece("aircon", world * LevelBuilder.at(Vector3(q[0], 4.82, q[1]), q[2]), "", true)
+	for z in [-2.2, 1.4]:
+		b.piece("duct", world * LevelBuilder.at(Vector3(-22.4, 4.8, z)), "", true)
+	# Inside.
+	for q in [["rack", 0, 0, "W", 0.9, 0.36], ["rack", 0, 0, "W", -0.1, 0.36], ["tool_chest", 0, 4, "W", -0.6, 0.3], ["rack", 0, 3, "W", 0.4, 0.36], ["locker", 0, 1, "W", -0.4, 0.3], ["desk", 2, 0, "N", 0.2, 0.5], ["cement_bag", 0, 4, "W", 0.6, 0.45], ["extinguisher", 2, 1, "E", -1.4, 0.3]]:
+		b.on_wall(q[0], wall.call(q[1], q[2], q[3]), q[4], 0.0, false, q[5], "box")
+	for z in [-7.0, -3.4, 0.2]:
+		b.piece("duct", world * LevelBuilder.at(Vector3(-22.6, 3.46, z)), "")
 
 func _arena_yard() -> void:
 	var b := LevelBuilder.new("arena_yard")
@@ -887,6 +949,7 @@ func _arena_yard() -> void:
 		b.grid(o, plan, {"A": {"roof_snow": true, "walls": ["wall", "wall_plain"]}, "B": {"roof_snow": true, "walls": ["wall_plain", "wall_panel"]}}, links)
 		for t in [[-26.0, -8.0], [-18.0, 0.0], [-26.0, 8.0]]:
 			b.tube(Vector3(t[0] * s, 3.55, t[1] * s), 90.0, {"color": Color(1.0, 0.8, 0.52) if s > 0 else Color(0.66, 0.86, 1.0), "energy": 3.6})
+		_building_outside(b, s)
 		# Yard cover: transformers down the middle, crates in the lanes.
 		put.call("transformer", -6.0, -5.0, 90.0)
 		put.call("transformer", -6.0, 5.5, 90.0)
@@ -898,6 +961,12 @@ func _arena_yard() -> void:
 		put.call("crate", -21.3, 18.7, 0.0, 1.2)
 		for c in [[-11.8, -13.2], [4.6, -20.6], [-25.2, -18.2], [-12.0, 13.4]]:
 			put.call("barrel", c[0], c[1])
+		for c in [["covered_car", -17.4, 16.2, 78.0], ["barrier", -9.6, -19.4, 8.0], ["barrier", -7.9, -19.3, -5.0], ["barrier_tall", 1.7, -8.2, 90.0], ["barrier_tall", 1.75, -9.9, 86.0],
+				["barrier", -2.3, 11.2, 74.0], ["barrier", 5.6, 22.8, 15.0], ["compressor", -14.6, 7.6, 4.0], ["generator", -14.9, -7.6, 100.0], ["wood_case", -8.3, -12.7, 24.0], ["wood_case", -20.2, 17.4, 80.0],
+				["ammo_case", -11.9, 21.9, -20.0], ["tyre", -14.7, 17.8, 30.0], ["gas_tank", -15.0, 9.2, 0.0], ["gas_tank", -15.1, 9.75, 50.0], ["cart", -29.6, 8.2, 88.0], ["hand_truck", -13.9, 20.2, 200.0]]:
+			put.call(c[0], c[1], c[2], c[3])
+		for c in [["ammo_case", -2.0, -11.5, 32.0], ["ammo_case", -24.0, -19.0, 4.0], ["wood_case", 14.0, -12.5, 14.0]]:
+			put.call(c[0], c[1], c[2], c[3], 1.17)
 		put.call("insulator", -12.0, -3.0, 90.0)
 		put.call("insulator", -12.0, 3.0, 90.0)
 		b.flood(y.call(-30.0 * s, -23.0 * s), 45.0 if s > 0 else -135.0, {"energy": 22.0, "reach": 36.0})

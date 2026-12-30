@@ -1,0 +1,26 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_2cj4o"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_concrete_road_barrier_02_albedo.webp" id="2_v3lkd"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_uc08o"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_concrete_road_barrier_02_normal.webp" id="4_fbk2k"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_concrete_road_barrier_02_orm.webp" id="5_bymex"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_si4ti"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2cj4o")
+shader_parameter/albedo_tex = ExtResource("2_v3lkd")
+shader_parameter/normal_tex = ExtResource("4_fbk2k")
+shader_parameter/orm_tex = ExtResource("5_bymex")
+shader_parameter/macro_tex = ExtResource("3_uc08o")
+shader_parameter/snow_normal = ExtResource("6_si4ti")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = true

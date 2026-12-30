@@ -23,3 +23,4 @@ shader_parameter/metal_add = 0.0
 shader_parameter/grime = 0.5
 shader_parameter/snow = 0.0
 shader_parameter/carried = null
+shader_parameter/scanned = null

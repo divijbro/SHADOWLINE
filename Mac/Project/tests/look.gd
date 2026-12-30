@@ -1,9 +1,11 @@
 extends Node
 ## Takes the same pictures every time, so two versions of the graphics can be compared side by side.
-## Args: --tool=look --out=FOLDER --set=hall|yard|menu  (with --fixed-fps 60 and --render-scale=1)
+## Args: --tool=look --out=FOLDER --set=hall|yard|cover|stores|menu  (with --fixed-fps 60 and --render-scale=1)
 
 const VIEWS := {
 	"hall": [[14, 1.7, 6, -60, 0], [22, 5.7, 18, -90, -8], [13, 1.7, 25, 23, 0]],
+	"cover": [[3.0, 1.7, -11.0, 330, -2], [-11.5, 1.7, -1.5, 75, 6], [-12.0, 1.7, 20.5, 52, -6], [-23.5, 1.7, -14.8, 200, 6], [-18.5, 1.7, 6.5, 40, 0], [-31.0, 1.7, -3.0, 235, 8]],
+	"stores": [[12.0, 1.7, 11.0, -40, -4], [10.0, 1.7, 4.0, 60, 0], [22.0, 1.7, 6.0, 110, 0]],
 	"yard": [[0, 1.9, 24, 0, 2], [-22, 1.9, -6, -90, 0], [10, 1.8, -14, 150, 3]],
 }
 var _out := ""
@@ -19,7 +21,7 @@ func _ready() -> void:
 		await _shot("menu")
 		get_tree().quit()
 		return
-	await Game.start_match({"map": "arena_" + set_name, "fighters": 4, "mode": "teams"})
+	await Game.start_match({"map": "arena_" + {"cover": "yard", "stores": "hall"}.get(set_name, set_name), "fighters": 4, "mode": "teams"})
 	Game._ui.visible = false
 	var p := Game.level.player
 	p.invulnerable = true

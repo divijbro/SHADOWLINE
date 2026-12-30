@@ -15,6 +15,8 @@ uniform float grime = 0.6;
 uniform float snow = 0.0;
 // Set on guns and fighters: dirt and texture stick to the object instead of sliding through it as it moves.
 uniform bool carried = false;
+// Set on scanned objects: their texture is one picture of the whole thing, so nothing may tile, slide or repeat it.
+uniform bool scanned = false;
 // Shader level of detail, set by the graphics preset. 0: plain. 1: breaks up tiling. 2: adds fine grain and depth.
 global uniform float surface_detail;
 global uniform float world_wet;
@@ -42,7 +44,7 @@ void fragment() {
 		uv = (n.x > n.y && n.x > n.z ? lpos.zy : n.y > n.z ? lpos.xz : lpos.xy) * uv_scale * 1.7;
 		at_p = lpos * 5.0 + 3.7;
 	}
-	float close = surface_detail > 1.5 ? smoothstep(7.0, 2.0, length(VERTEX)) : 0.0;
+	float close = surface_detail > 1.5 && !scanned ? smoothstep(7.0, 2.0, length(VERTEX)) : 0.0;
 	if (close > 0.01 && !carried) {
 		// Joints and pits sink away from the eye: one step of parallax read from the occlusion map.
 		vec2 slope = vec2(dot(VIEW, TANGENT), dot(VIEW, BINORMAL)) / max(dot(VIEW, NORMAL), 0.35);
@@ -56,14 +58,14 @@ void fragment() {
 		orm.b *= mix(0.25, 1.0, metal_add);
 	}
 	vec3 macro = texture(macro_tex, at_p.xz * 0.061 + at_p.y * vec2(0.043, 0.057)).rgb;
-	if (surface_detail > 0.5 && !carried) {
+	if (surface_detail > 0.5 && !carried && !scanned) {
 		// The same photograph, turned and much larger, shades the first copy so repeats do not line up.
 		// Read from a small mip, so only soft stains come through and never the joints.
 		float wide = textureLod(albedo_tex, uv * mat2(vec2(0.31, 0.17), vec2(-0.17, 0.31)) + 0.37, 5.0).g;
 		float mean = textureLod(albedo_tex, uv, 9.0).g;
 		alb *= clamp(1.0 + (wide / max(mean, 0.03) - 1.0) * 1.1, 0.6, 1.4);
 	}
-	alb *= mix(tint.rgb, vec3(1.0), orm.b * (1.0 - metal_add));
+	alb *= scanned ? tint.rgb : mix(tint.rgb, vec3(1.0), orm.b * (1.0 - metal_add));
 	float dirt = smoothstep(0.42, 0.95, macro.g) * grime * 0.6;
 	alb *= mix(vec3(1.0), vec3(0.60, 0.56, 0.51), dirt);
 	alb *= 0.86 + macro.r * 0.28;

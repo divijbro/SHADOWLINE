@@ -76,6 +76,13 @@ func piece(model: String, xf: Transform3D, collide := "box", outdoor := false, s
 		body(surface).add_child(c)
 
 
+## Fixes something to a wall piece, facing away from it. `along` runs along the wall and `out` is the gap.
+func on_wall(model: String, wall: Transform3D, along: float, height: float, outside := false, out := 0.0, collide := "") -> void:
+	var gap := 0.44 if outside else 0.0
+	var turn := Transform3D(Basis(Vector3.UP, PI if outside else 0.0), Vector3(along, height, -(gap + out) if outside else out))
+	piece(model, wall * turn, collide, outside, "metal")
+
+
 func body(surface: String) -> StaticBody3D:
 	if not _bodies.has(surface):
 		var b := StaticBody3D.new()

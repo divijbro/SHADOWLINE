@@ -461,6 +461,124 @@ def fence(k):
         k.cyl(.006, 4, (0, -.1 - i * .09, 2.95 + i * .1), "metal_bare", (0, R90, 0), 4)
 
 
+# ---------------------------------------------------------------- outside of buildings
+# These sit on the back of a wall piece: its outer face is at y = .3 and the outdoors is +Y.
+def _sheet(k, x0, x1, z0, z1, mat="paint_grey", y=.33, pitch=.2):
+    """Trapezoidal steel cladding."""
+    prof, x = [], x0
+    while x < x1 - 1e-4:
+        for dx, dy in ((0, 0), (.07, 0), (.095, .035), (.165, .035), (.19, 0)):
+            if x + dx < x1 - 1e-4:
+                prof.append((x + dx, y + dy))
+        x += pitch
+    prof.append((x1, y))
+    d = 0
+    for a, b in zip(prof, prof[1:]):
+        l = math.dist(a, b)
+        k.quad([(a[0], a[1], z0), (a[0], a[1], z1), (b[0], b[1], z1), (b[0], b[1], z0)], mat, ((d, z0), (d, z1), (d + l, z1), (d + l, z0)))
+        d += l
+
+
+def _flash(k, x, z, w, h, y=.36, d=.05, mat="metal_dark"):
+    k.box((w, d, h), (x, y, z), mat, bevel=.006)
+
+
+def _plinth(k, x0, x1):
+    k.box((x1 - x0, .14, .85), ((x0 + x1) / 2, .36, .125), "concrete", bevel=.025, world_uv=True)
+    _flash(k, (x0 + x1) / 2, .57, x1 - x0, .05, .39, .13)
+
+
+@asset
+def facade(k):
+    _plinth(k, -2, 2)
+    _sheet(k, -2, 2, .58, 3.95)
+    k.bolts([(x, .37, z) for x in (-1.868, -1.068, -.268, .532, 1.332) for z in (.8, 2.25, 3.7)], .014, rot=(R90, 0, 0))
+
+
+@asset
+def facade_window(k):
+    _plinth(k, -2, 2)
+    _sheet(k, -2, 2, .58, 1.02)
+    _sheet(k, -2, 2, 3.18, 3.95)
+    for a, b in ((-2, -1.74), (1.74, 2)):
+        _sheet(k, a, b, 1.02, 3.18)
+    for x in (-1.72, 1.72):
+        _flash(k, x, 2.1, .09, 2.2, .37, .12)
+    _flash(k, 0, 3.17, 3.6, .1, .39, .2)
+    k.box((3.7, .26, .045), (0, .42, 1.05), "metal_bare", (-.12, 0, 0), .006)
+    for x in (-.84, .84):
+        k.box((.02, .02, 1.95), (x, .3, 2.1), "metal_bare", bevel=0)
+
+
+@asset
+def facade_door(k):
+    for a, b in ((-2, -1.14), (1.14, 2)):
+        _plinth(k, a, b)
+        _sheet(k, a, b, .58, 3.95)
+    _sheet(k, -1.14, 1.14, 3.0, 3.95)
+    k.box((2.5, 1.0, .06), (0, .82, 3.22), "metal_dark", (-.08, 0, 0), .01)
+    k.box((2.5, .04, .12), (0, 1.31, 3.17), "paint_yellow", bevel=.01)
+    for x in (-1.1, 1.1):
+        k.tube([(x, .36, 3.75), (x, 1.2, 3.25)], .018, "metal_bare", 6)
+        k.box((.05, .8, .05), (x, .76, 3.2), "metal_dark", bevel=.006)
+    k.box((2.2, .9, .05), (0, .8, .0), "metal_dark", bevel=.01)
+
+
+@asset
+def facade_open(k):
+    """Vehicle opening: rolled-up shutter in its box, guide rails and yellow corner guards."""
+    k.box((4, .5, .62), (0, .3, 3.66), "paint_grey", bevel=.02)
+    for i in range(3):
+        k.box((3.9, .02, .012), (0, .555, 3.5 + i * .14), "metal_dark", bevel=0)
+    k.box((3.7, .05, .16), (0, .25, 3.28), "metal_bare", bevel=.01)
+    k.box((3.7, .07, .03), (0, .25, 3.19), "rubber", bevel=0)
+    for s in (-1, 1):
+        k.box((.09, .16, 3.4), (s * 1.93, .25, 1.7), "metal_dark", bevel=.01)
+        k.box((.16, .3, 1.1), (s * 1.95, .25, .55), "paint_yellow", bevel=.02)
+
+
+@asset
+def roof_edge(k):
+    """Parapet with a folded metal cap and a gutter below it."""
+    k.box((4, .24, .5), (0, .2, 4.2), "concrete", bevel=.02, world_uv=True)
+    k.box((4, .36, .05), (0, .2, 4.47), "metal_dark", bevel=.01)
+    k.box((4, .02, .1), (0, .375, 4.42), "metal_dark", bevel=0)
+    k.quad([(-2, .34, 3.9), (-2, .5, 3.9), (2, .5, 3.9), (2, .34, 3.9)], "metal_bare", ((0, 0), (0, .16), (4, .16), (4, 0)))
+    k.box((4, .012, .13), (0, .5, 3.955), "metal_bare", bevel=0)
+    for x in (-1.5, -.5, .5, 1.5):
+        k.box((.03, .17, .015), (x, .42, 4.015), "metal_bare", bevel=0)
+
+
+@asset
+def facade_corner(k):
+    """Covers the joint where two clad walls meet; centred on the building's corner."""
+    k.box((.5, .5, .87), (0, 0, .125), "concrete", bevel=.03, world_uv=True)
+    k.box((.42, .42, 3.4), (0, 0, 2.28), "metal_dark", bevel=.02)
+    k.box((.5, .5, .52), (0, 0, 4.21), "concrete", bevel=.02, world_uv=True)
+    k.box((.58, .58, .05), (0, 0, 4.48), "metal_dark", bevel=.01)
+
+
+@asset
+def roof_vent(k):
+    k.box((.7, .7, .3), (0, 0, .15), "metal_dark", bevel=.02)
+    k.lathe([(.26, .28), (.26, .62), (.3, .64), (.3, .66)], mat="metal_bare", seg=18)
+    k.lathe([(.4, .72), (.42, .74), (.3, .86), (.05, .92)], mat="metal_bare", seg=18)
+    for i in range(6):
+        a = i / 6 * 2 * math.pi
+        k.box((.02, .02, .14), (math.cos(a) * .28, math.sin(a) * .28, .7), "metal_dark", bevel=0)
+
+
+@asset
+def roof_mast(k):
+    k.box((.5, .5, .12), (0, 0, .06), "concrete", bevel=.02)
+    k.cyl(.035, 3.4, (0, 0, 1.8), "metal_bare", seg=8)
+    for z, l in ((2.2, .9), (2.7, .7), (3.1, .5)):
+        k.cyl(.012, l, (0, 0, z), "metal_bare", (0, R90, 0), 6)
+    k.lathe([(.02, 0), (.2, .05), (.32, .14), (.33, .15)], (0, -.08, 1.6), "paint_white", (R90, 0, 0), 20)
+    for a in (.5, 2.6, 4.7):
+        k.tube([(0, 0, 2.4), (math.cos(a) * 1.3, math.sin(a) * 1.3, .02)], .006, "metal_bare", 4)
+
+
 # ---------------------------------------------------------------- lights
 @asset
 def lamp_wall(k):
@@ -541,24 +659,68 @@ def turbine(k):
 
 @asset
 def transformer(k):
-    k.box((3.4, 2.2, .4), (0, 0, .2), "concrete", bevel=.05)
-    k.box((2.5, 1.4, 2.0), (0, 0, 1.45), "paint_grey", bevel=.05, seg=2)
-    k.box((2.7, 1.6, .12), (0, 0, 2.48), "paint_grey", bevel=.02)
+    """Oil-filled power transformer in its spill pit."""
+    for x, y, w, d in ((0, -1.02, 3.4, .16), (0, 1.02, 3.4, .16), (-1.62, 0, .16, 1.9), (1.62, 0, .16, 1.9)):
+        k.box((w, d, .42), (x, y, .19), "concrete", bevel=.03, world_uv=True)
+    k.box((3.1, 1.9, .3), (0, 0, .13), "rock", bevel=0)
+    for y in (-.4, .4):
+        k.box((3.0, .16, .2), (0, y, .36), "metal_dark", bevel=.01)
+    k.box((2.3, 1.12, 1.9), (0, 0, 1.4), "paint_grey", bevel=.05, seg=2)
+    k.box((2.5, 1.32, .06), (0, 0, 2.36), "paint_grey", bevel=.01)
+    k.box((2.5, 1.32, .06), (0, 0, 2.43), "paint_grey", bevel=.01)
+    k.bolts([(x * .2, s * .62, 2.47) for x in range(-6, 7) for s in (-1, 1)], .02)
+    for x in (-1.0, -.5, 0, .5, 1.0):
+        for s in (-1, 1):
+            k.box((.05, .06, 1.8), (x, s * .58, 1.4), "paint_grey", bevel=.006)
+    for z in (.62, 2.1):
+        for s in (-1, 1):
+            k.box((.06, 1.1, .06), (s * 1.17, 0, z), "paint_grey", bevel=.006)
+    # Radiator banks: thin fins between two header pipes, with shut-off valves and fans below.
     for s in (-1, 1):
-        for i in range(13):
-            k.box((.035, .42, 1.6), (-1.08 + i * .18, s * .93, 1.42), "paint_grey", bevel=.008)
-        for z in (.75, 2.1):
-            k.cyl(.05, 2.4, (0, s * .98, z), "paint_grey", (0, R90, 0), 10)
+        for bank in (-.62, .62):
+            for i in range(11):
+                k.box((.02, .32, 1.42), (bank - .5 + i * .1, s * .84, 1.4), "paint_grey", bevel=0)
+                k.box((.034, .05, 1.42), (bank - .5 + i * .1, s * .99, 1.4), "paint_grey", bevel=0)
+            for z in (.76, 2.04):
+                k.cyl(.05, 1.12, (bank, s * .84, z), "paint_grey", (0, R90, 0), 12, bevel=.01)
+                k.cyl(.04, .3, (bank, s * .68, z), "paint_grey", (R90, 0, 0), 10)
+                k.cyl(.075, .03, (bank, s * .64, z), "metal_bare", (R90, 0, 0), 12)
+            k.box((1.1, .3, .03), (bank, s * .84, .62), "metal_dark", bevel=.004)
+            for x in (-.27, .27):
+                k.lathe([(.14, -.05), (.17, -.05), (.17, .05), (.14, .05)], (bank + x, s * .84, .56), "metal_dark", seg=14, cap=False)
+                k.cyl(.04, .05, (bank + x, s * .84, .56), "metal_bare", seg=8)
     for x in (-.8, 0, .8):
+        k.cyl(.17, .1, (x, .14, 2.5), "paint_grey", seg=18, bevel=.015)
+        k.bolts([(x + math.cos(a * math.pi / 4) * .145, .14 + math.sin(a * math.pi / 4) * .145, 2.56) for a in range(8)], .012)
         prof = [(.10, 0)]
-        for i in range(7):
-            prof += [(.10, .06 + i * .12), (.19 - i * .008, .09 + i * .12), (.10, .13 + i * .12)]
-        k.lathe(prof + [(.05, .95), (.05, 1.15)], (x, .1, 2.52), "ceramic", seg=16)
-        k.cyl(.035, .3, (x, .1, 3.75), "metal_bare", seg=8)
-    k.cyl(.26, 1.7, (.2, -.35, 3.0), "paint_grey", (0, R90, 0), 18, bevel=.05)
+        for i in range(9):
+            w = .185 - i * .006 if i % 2 else .15 - i * .005
+            prof += [(.085, .05 + i * .1), (w, .085 + i * .1), (w - .01, .1 + i * .1), (.085, .12 + i * .1)]
+        k.lathe(prof + [(.06, .97), (.06, 1.06), (.04, 1.08)], (x, .14, 2.55), "ceramic", seg=12)
+        k.cyl(.028, .3, (x, .14, 3.72), "copper", seg=8)
+        k.box((.13, .05, .02), (x, .14, 3.8), "copper", bevel=.004)
+    for x in (-.55, -.25, .05):
+        prof = [(.05, 0)] + [q for i in range(4) for q in ((.04, .03 + i * .06), (.075, .05 + i * .06), (.04, .07 + i * .06))]
+        k.lathe(prof + [(.02, .28)], (x, -.12, 2.46), "ceramic", seg=12)
+    # Conservator tank with dished ends, level gauge and the pipe down to the main tank.
+    k.lathe([(.05, -.92), (.17, -.89), (.24, -.82), (.25, -.78), (.25, .78), (.24, .82), (.17, .89), (.05, .92)], (.2, -.42, 3.05), "paint_grey", (0, R90, 0), 20)
     for x in (-.4, .8):
-        k.box((.08, .3, .4), (x, -.35, 2.7), "metal_dark")
-    k.box((.6, .25, .8), (1.42, 0, 1.4), "paint_teal", bevel=.02)
+        k.box((.05, .36, .5), (x, -.42, 2.68), "paint_grey", bevel=.008)
+        k.lathe([(.255, -.03), (.265, -.03), (.265, .03), (.255, .03)], (x, -.42, 3.05), "metal_dark", (0, R90, 0), 20, cap=False)
+    k.cyl(.07, .03, (1.13, -.42, 3.05), "metal_bare", (0, R90, 0), 14, bevel=.006)
+    k.tube([(-.55, -.42, 2.86), (-.55, -.42, 2.62), (-.72, -.3, 2.55), (-.72, -.3, 2.44)], .035, "paint_grey", 8)
+    # Control cabinet with its conduits.
+    k.box((.32, .72, 1.0), (1.36, 0, 1.25), "paint_teal", bevel=.02)
+    k.box((.02, .64, .9), (1.525, 0, 1.25), "paint_teal", bevel=.008)
+    k.box((.03, .03, .14), (1.545, .24, 1.25), "metal_bare", bevel=.006)
+    k.box((.01, .2, .2), (1.538, -.1, 1.5), "paint_yellow", bevel=0)
+    for y in (-.24, -.12, .12, .24):
+        k.tube([(1.36, y, 1.75), (1.36, y, 2.2), (1.2, y, 2.3), (1.05, y, 2.46)], .018, "rubber", 6)
+        k.cyl(.02, .5, (1.36, y, .55), "metal_bare", seg=6)
+    for x in (-1.12, 1.12):
+        for s in (-1, 1):
+            k.box((.05, .16, .16), (x, s * .5, 2.52), "metal_dark", bevel=.02)
+    k.box((.04, .01, 1.5), (-1.17, .3, 1.0), "copper", bevel=0)
 
 
 @asset
@@ -722,21 +884,35 @@ def server_rack(k):
 
 @asset
 def crate(k):
-    k.box((1.2, 1.2, 1.1), (0, 0, .6), "paint_teal", bevel=.03)
-    for x in (-.55, .55):
-        for y in (-.55, .55):
-            k.box((.16, .16, 1.2), (x, y, .6), "metal_dark", bevel=.02)
+    """Hard transit case on skids: ribbed sides, a lid, latches, corner caps and folding handles."""
+    k.box((1.14, 1.14, .74), (0, 0, .50), "paint_teal", bevel=.035, seg=2)
+    k.box((1.14, 1.14, .24), (0, 0, 1.035), "paint_teal", bevel=.045, seg=2)
+    k.box((1.17, 1.17, .035), (0, 0, .895), "metal_bare", bevel=.008)
+    for y in (-.42, 0, .42):
+        k.box((1.1, .12, .1), (0, y, .065), "rubber", bevel=0)
+    for x in (-.545, .545):
+        for y in (-.545, .545):
+            for z, h in ((.17, .16), (.83, .08), (.96, .08), (1.11, .1)):
+                k.box((.13, .13, h), (x, y, z), "metal_dark", bevel=.025)
     for a in range(4):
-        r = Euler((0, 0, a * R90)).to_matrix()
-        k.box((.86, .05, .1), r @ Vector((0, -.61, .3)), "paint_teal", (0, 0, a * R90), .015)
-        k.box((.86, .05, .1), r @ Vector((0, -.61, .9)), "paint_teal", (0, 0, a * R90), .015)
-        k.box((.24, .05, .12), r @ Vector((0, -.62, .6)), "metal_bare", (0, 0, a * R90), .015)
-
-
-@asset
-def barrel(k):
-    k.lathe([(.27, 0), (.3, .02), (.3, .28), (.315, .3), (.3, .32), (.3, .58), (.315, .6), (.3, .62), (.3, .88), (.29, .9), (.27, .88)], mat="paint_orange", seg=24)
-    k.cyl(.035, .03, (.15, .06, .895), "metal_bare", seg=10)
+        M = Euler((0, 0, a * R90)).to_matrix()
+        at = lambda x, y, z: M @ Vector((x, y, z))
+        turn = (0, 0, a * R90)
+        for x in (-.36, -.12, .12, .36):
+            k.box((.075, .035, .56), at(x, -.578, .5), "paint_teal", turn, 0)
+        for x in (-.33, .33):
+            if a % 2 == 0:
+                k.box((.1, .03, .2), at(x, -.592, .9), "metal_dark", turn, 0)
+                k.box((.05, .035, .12), at(x, -.612, .91), "metal_bare", turn, 0)
+        if a % 2:
+            k.box((.36, .03, .2), at(0, -.594, .62), "metal_dark", turn, .012)
+            k.tube([at(-.12, -.6, .66), at(-.12, -.63, .6), at(.12, -.63, .6), at(.12, -.6, .66)], .013, "metal_bare", 6)
+        else:
+            k.box((.3, .012, .17), at(0, -.6, .55), "paper", turn, 0)
+            for i in range(4):
+                k.box((.22 - .05 * (i % 2), .004, .012), at(-.01, -.608, .6 - i * .032), "rubber", turn, 0)
+    for x in (-.3, .3):
+        k.box((.09, .9, .02), (x, 0, 1.16), "paint_teal", bevel=.008)
 
 
 @asset
@@ -789,25 +965,144 @@ def fan(k):
 
 @asset
 def snowcat(k):
-    """Line-crew tracked carrier the player arrives in."""
+    """Line-crew tracked carrier: glazed cab, rubber belts with steel cleats, blade and cargo bed."""
+    # Belt path in side view, as (y, z), going round five road wheels, an idler and a sprocket.
+    def arc(cy, cz, r, a0, a1, n):
+        return [(cy + math.cos(a0 + (a1 - a0) * i / n) * r, cz + math.sin(a0 + (a1 - a0) * i / n) * r) for i in range(n + 1)]
+    loop = arc(1.72, .56, .27, -.95, math.pi / 2, 7) + [(.6, .80), (-.6, .80)] + arc(-1.86, .53, .24, math.pi / 2, math.pi + .95, 7) + [(-1.42, .055), (1.42, .055)]
+    seg = [(a, b, math.dist(a, b)) for a, b in zip(loop, loop[1:] + loop[:1])]
+    total = sum(l for _, _, l in seg)
+    def along(d):
+        for a, b, l in seg:
+            if d <= l:
+                t = d / l
+                return a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, math.atan2(b[1] - a[1], b[0] - a[0])
+            d -= l
+        return *loop[0], 0
     for s in (-1, 1):
-        k.prism([(-2.1, .35), (-1.75, .05), (1.7, .05), (2.15, .4), (2.0, .85), (-1.9, .85)], .62, (s * 1.05, 0, 0), "rubber", (0, 0, R90), .06)
+        cx = s * 1.03
+        for a, b, l in seg:
+            k.box((.62, l + .02, .035), (cx, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2), "rubber", (math.atan2(b[1] - a[1], b[0] - a[0]), 0, 0), 0)
+        n = 52
+        for i in range(n):
+            y, z, t = along(total * i / n)
+            # Cleats stand on the outside of the belt.
+            k.box((.66, .045, .05), (cx, y + math.sin(t) * .035, z - math.cos(t) * .035), "metal_bare", (t, 0, 0), 0)
+            if i % 2:
+                k.box((.05, .05, .07), (cx, y - math.sin(t) * .04, z + math.cos(t) * .04), "metal_dark", (t, 0, 0), 0)
         for i in range(5):
-            k.cyl(.27, .66, (s * 1.05, -1.4 + i * .7, .4), "metal_dark", (0, R90, 0), 16, bevel=.03)
-    k.box((2.0, 4.3, .45), (0, 0, 1.05), "paint_orange", bevel=.06, seg=2)
-    k.prism([(-1.0, 1.25), (-.85, 2.0), (-.55, 2.6), (1.0, 2.6), (1.05, 1.25)], 1.85, (0, -.55, 0), "paint_orange", (0, 0, R90), .06)
-    k.box((1.6, .03, .66), (0, -1.36, 2.18), "glass_dark", (-.46, 0, 0), .01)
+            y = -1.3 + i * .65
+            for side in (-1, 1):
+                k.lathe([(.05, -.05), (.17, -.045), (.18, -.03), (.225, -.05), (.265, -.05), (.275, -.03), (.275, .03), (.265, .05), (.225, .05), (.18, .02), (.09, .0), (.09, .05), (.03, .06)][::1], (cx + side * .13, y, .35), "rubber", (0, R90 * side, 0), 16)
+                if side != s:
+                    continue
+                k.lathe([(.03, .064), (.085, .056), (.092, .02), (.175, .038), (.215, .055), (.215, .045)], (cx + side * .13, y, .35), "metal_bare", (0, R90 * side, 0), 16, cap=False)
+            k.cyl(.04, .4, (cx, y, .35), "metal_dark", (0, R90, 0), 8)
+            k.box((.07, .3, .07), (cx - s * .3, y + .12, .47), "metal_dark", (.5, 0, 0), .01)
+        for y, z, r in ((1.72, .56, .235), (-1.86, .53, .205)):
+            for side in (-1, 1):
+                k.lathe([(.05, -.03), (r * .7, -.03), (r, -.02), (r, .02), (r * .7, .03), (.07, .035), (.07, .07), (.02, .07)], (cx + side * .1, y, z), "metal_dark", (0, R90 * side, 0), 18)
+            for i in range(10):
+                a = i / 10 * 2 * math.pi
+                k.box((.26, .04, .05), (cx, y + math.cos(a) * r, z + math.sin(a) * r), "metal_bare", (a, 0, 0), 0)
+        # Mudguard with a turned-down lip, and the step beside the door.
+        k.prism([(-2.16, .74), (-2.02, .92), (-1.7, .98), (1.75, .98), (2.08, .86), (2.1, .80), (1.74, .935), (-1.68, .935), (-1.98, .88), (-2.12, .72)], .66, (cx, 0, 0), "paint_orange", (0, 0, R90), .004)
+        k.box((.02, 3.5, .07), (s * 1.36, .02, .93), "paint_orange", bevel=.006)
+        k.box((.2, .46, .03), (s * 1.27, -.5, .70), "metal_bare", bevel=.006)
+        for y in (-.71, -.29):
+            k.box((.03, .03, .26), (s * 1.34, y, .82), "metal_dark", bevel=.004)
+        k.box((.55, .015, .32), (cx, 2.13, .68), "rubber", (-.12, 0, 0), 0)
+    k.box((1.36, 3.9, .34), (0, 0, .72), "metal_dark", bevel=.04)
+    k.box((1.9, 4.05, .12), (0, .05, 1.03), "metal_dark", bevel=.015)
+    # Bonnet and lower cab. Doors are separate panels with a dark gap round them.
+    k.prism([(-2.06, 1.06), (-2.10, 1.42), (-1.98, 1.54), (-1.34, 1.64), (-1.34, 1.06)], 1.74, (0, 0, 0), "paint_orange", (0, 0, R90), .035)
+    k.prism([(-1.38, 1.06), (-1.38, 1.66), (-1.28, 1.72), (.52, 1.72), (.55, 1.66), (.55, 1.06)], 1.92, (0, 0, 0), "paint_orange", (0, 0, R90), .03)
+    k.box((1.1, .02, .26), (0, -2.095, 1.27), "metal_dark", (.1, 0, 0), .006)
+    for i in range(6):
+        k.box((1.06, .03, .014), (0, -2.106 + i * .004, 1.17 + i * .04), "metal_bare", (.1, 0, 0), 0)
+    k.box((.7, .4, .02), (0, -1.66, 1.605), "metal_dark", (.155, 0, 0), .004)
+    for i in range(5):
+        k.box((.64, .03, .02), (0, -1.8 + i * .07, 1.598 + i * .011), "paint_orange", (.5, 0, 0), 0)
+    # Glazing sits inside the pillars.
+    k.prism([(-1.24, 1.70), (-.90, 2.46), (.46, 2.46), (.50, 1.70)], 1.72, (0, 0, 0), "glass_dark", (0, 0, R90), 0)
     for s in (-1, 1):
-        k.box((.03, 1.1, .6), (s * .94, -.45, 2.15), "glass_dark", bevel=.01)
-        k.tube([(s * .9, -1.5, 1.5), (s * 1.25, -1.65, 1.95)], .02, "metal_dark", 6)
-        k.box((.05, .16, .26), (s * 1.27, -1.66, 2.05), "metal_dark")
-    k.box((1.9, 1.6, .1), (0, 1.3, 1.32), "metal_dark")
+        def bar(a, b, w=.075, d=.07, mat="paint_orange"):
+            a, b = Vector(a), Vector(b)
+            v = b - a
+            k.box((d, w, v.length + .03), (a + b) / 2, mat, (-math.atan2(v.y, v.z), 0, 0), .012)
+        x = s * .865
+        bar((x, -1.29, 1.70), (x, -.93, 2.50), .09, .1)
+        bar((x, -.12, 1.70), (x, -.12, 2.50), .10)
+        bar((x, .48, 1.70), (x, .46, 2.50), .10)
+        k.box((.07, 1.86, .07), (x, -.40, 1.735), "paint_orange", bevel=.012)
+        k.box((.012, .92, .60), (s * .958, -.66, 1.40), "rubber", bevel=0)
+        k.box((.02, .885, .565), (s * .962, -.66, 1.40), "paint_orange", bevel=.012)
+        k.box((.03, .16, .035), (s * .985, -.32, 1.56), "metal_dark", bevel=.01)
+        for z in (1.2, 1.6):
+            k.cyl(.018, .09, (s * .975, -1.11, z), "metal_dark", seg=8)
+        k.box((.012, .5, .36), (s * .962, .22, 1.36), "metal_dark", bevel=0)
+        for i in range(6):
+            k.box((.03, .46, .02), (s * .966, .22, 1.22 + i * .055), "paint_orange", (0, s * .6, 0), 0)
+        k.tube([(s * .97, -.04, 1.3), (s * 1.02, -.04, 1.36), (s * 1.0, -.06, 2.2), (s * .93, -.06, 2.3)], .014, "metal_bare", 7)
+        k.tube([(s * .9, -1.26, 1.82), (s * 1.12, -1.42, 1.95), (s * 1.2, -1.45, 2.3)], .016, "metal_dark", 7)
+        k.box((.2, .05, .34), (s * 1.2, -1.46, 2.12), "metal_dark", (0, 0, s * .15), .025, 2)
+        k.box((.165, .01, .29), (s * 1.197, -1.433, 2.12), "glass_dark", (0, 0, s * .15), 0)
+        # Headlamps in deep round housings.
+        k.lathe([(.075, .03), (.105, .02), (.115, -.05), (.115, -.09), (.10, -.10), (.095, -.06)], (s * .7, -2.09, 1.33), "metal_dark", (-R90, 0, 0), 18, cap=False)
+        k.box((.13, .04, .06), (s * .7, -2.11, 1.16), "paint_yellow", bevel=.012)
+    k.box((.05, .05, .84), (0, -1.085, 2.08), "metal_dark", (-.42, 0, 0), .01)
+    k.box((1.66, .07, .07), (0, -1.27, 1.735), "paint_orange", bevel=.012)
+    k.box((1.66, .07, .07), (0, .5, 1.735), "paint_orange", bevel=.012)
     for s in (-1, 1):
-        k.box((.06, 1.6, .5), (s * .95, 1.3, 1.55), "paint_orange", bevel=.015)
-    k.box((2.5, .1, .65), (0, -2.35, .55), "metal_bare", (-.25, 0, 0), .02)
+        k.tube([(s * .2, -1.27, 1.78), (s * .42, -1.17, 1.98), (s * .44, -1.05, 2.24)], .009, "rubber", 5)
+    k.prism([(-1.12, 2.46), (-1.08, 2.55), (-.9, 2.60), (.5, 2.60), (.58, 2.54), (.58, 2.46)], 1.88, (0, 0, 0), "paint_orange", (0, 0, R90), .03)
+    # Roof kit: light bar, hatch, beacon, aerial.
+    k.box((1.5, .05, .05), (0, -.86, 2.69), "metal_dark", bevel=.01)
+    for x in (-.7, .7):
+        k.box((.04, .05, .12), (x, -.86, 2.63), "metal_dark", bevel=.006)
+    for x in (-.55, -.19, .19, .55):
+        k.box((.22, .1, .15), (x, -.90, 2.74), "metal_dark", bevel=.025, seg=2)
+    k.box((.7, .62, .05), (.1, .05, 2.62), "paint_orange", bevel=.02)
+    k.box((.2, .03, .03), (.1, -.24, 2.66), "metal_bare", bevel=.008)
+    k.cyl(.07, .03, (-.6, .3, 2.61), "metal_dark", seg=14)
+    k.cyl(.008, 1.0, (.74, .42, 3.08), "rubber", (.12, 0, 0), 6)
+    k.cyl(.02, .1, (.74, .42, 2.63), "metal_dark", seg=8)
+    # Exhaust with a heat shield.
+    k.tube([(.78, .66, 1.1), (.78, .66, 2.55), (.78, .74, 2.68)], .045, "metal_bare", 12)
+    k.cyl(.075, .8, (.78, .66, 1.85), "metal_dark", seg=14)
+    # Cargo bed with stake sides, a strapped-down tarpaulin load and a spare road wheel.
+    k.box((1.92, 1.5, .06), (0, 1.36, 1.14), "metal_bare", bevel=.008)
+    for s in (-1, 1):
+        k.box((.05, 1.48, .13), (s * .94, 1.36, 1.24), "paint_orange", bevel=.01)
+        k.box((.04, 1.48, .1), (s * .94, 1.36, 1.55), "paint_orange", bevel=.01)
+        for y in (.68, 1.13, 1.58, 2.04):
+            k.box((.055, .05, .5), (s * .955, y, 1.39), "metal_dark", bevel=.008)
+        k.box((.1, .05, .16), (s * .78, 2.125, 1.02), "paint_red", bevel=.015)
+        k.box((.1, .05, .06), (s * .66, 2.125, 1.02), "paint_yellow", bevel=.01)
+    k.box((1.9, .05, .13), (0, 2.08, 1.24), "paint_orange", bevel=.01)
+    k.box((1.9, .04, .1), (0, 2.08, 1.55), "paint_orange", bevel=.01)
+    k.box((1.3, .86, .5), (-.12, 1.42, 1.42), "cloth_field", bevel=.12, seg=3)
+    k.box((.9, .7, .2), (-.18, 1.40, 1.70), "cloth_field", (0, .04, 0), .09, 3)
+    for y in (1.18, 1.62):
+        k.box((1.34, .045, .52), (-.12, y, 1.425), "rubber", bevel=.1)
+    k.lathe([(.03, -.05), (.17, -.045), (.225, -.05), (.275, -.03), (.275, .03), (.225, .05), (.17, .03), (.03, .05)], (.72, 1.0, 1.45), "rubber", (0, R90, 0), 20)
+    # Snow blade: curved face, ribs, cutting edge, push arms and two rams.
+    blade = [(-2.42 - .16 * (1 - (2 * t - 1) ** 2) * -1 - .10, .16 + .74 * t) for t in [i / 8 for i in range(9)]]
+    k.prism(blade + [(y + .035, z) for y, z in blade[::-1]], 2.66, (0, 0, 0), "paint_orange", (0, 0, R90), 0)
+    k.box((2.68, .03, .12), (0, -2.50, .14), "metal_bare", (.35, 0, 0), .004)
+    for x in (-1.2, -.6, 0, .6, 1.2):
+        k.box((.035, .09, .6), (x, -2.31, .52), "metal_dark", bevel=.006)
+    k.box((2.6, .07, .07), (0, -2.29, .84), "metal_dark", bevel=.01)
+    for s in (-1, 1):
+        k.box((.1, .55, .1), (s * .5, -2.05, .52), "metal_dark", (.12, 0, 0), .015)
+        k.cyl(.05, .3, (s * .3, -2.02, .84), "metal_dark", (R90 - .5, 0, 0), 12, bevel=.008)
+        k.cyl(.026, .3, (s * .3, -2.18, .755), "metal_bare", (R90 - .5, 0, 0), 10)
     k.node("glow")
-    for x in (-.7, -.25, .25, .7):
-        k.cyl(.1, .08, (x, -1.45 if abs(x) < .5 else -2.17, 2.72 if abs(x) < .5 else 1.12), "glow_lamp", (R90, 0, 0), 14)
+    for s in (-1, 1):
+        k.cyl(.095, .03, (s * .7, -2.145, 1.33), "glow_lamp", (R90, 0, 0), 18, bevel=.01)
+    for x in (-.55, -.19, .19, .55):
+        k.box((.185, .012, .115), (x, -.952, 2.74), "glow_lamp", bevel=.004)
+    k.lathe([(.055, 0), (.055, .08), (.04, .11), (.01, .12)], (-.6, .3, 2.625), "glow_state", seg=14)
 
 
 @asset
