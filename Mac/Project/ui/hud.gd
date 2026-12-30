@@ -12,6 +12,7 @@ var _notice: Label
 var _title: Label
 var _place: Label
 var _save: Label
+var _corner: Control
 var _fps: Label
 var _sub_left := 0.0
 var _notice_left := 0.0
@@ -42,6 +43,9 @@ func _ready() -> void:
 	tr.size_flags_vertical = SIZE_SHRINK_BEGIN
 	tr.mouse_filter = MOUSE_FILTER_IGNORE
 	m.add_child(tr)
+	# Clears the pause button on touch screens.
+	_corner = UiKit.gap(72)
+	tr.add_child(_corner)
 	_save = UiKit.shadowed(UiKit.text("", 18, UiKit.INK))
 	_save.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_save.modulate.a = 0.0
@@ -119,6 +123,7 @@ func _on_radio(who: String, text: String, seconds: float) -> void:
 
 
 func _on_saved(ok: bool) -> void:
+	_corner.visible = Settings.is_touch()
 	_save.text = "Checkpoint saved" if ok else "Could not save. Check free storage."
 	_save.add_theme_color_override("font_color", UiKit.INK if ok else UiKit.DANGER)
 	var t := create_tween()

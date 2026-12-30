@@ -14,6 +14,10 @@ uniform float metal_add = 0.0;
 uniform float grime = 0.6;
 uniform float snow = 0.0;
 global uniform float world_wet;
+global uniform float baked_strength;
+global uniform vec3 baked_origin;
+global uniform vec3 baked_extent;
+global uniform sampler3D baked_light : filter_linear, repeat_disable;
 varying vec3 wpos;
 varying vec3 wnrm;
 
@@ -45,6 +49,10 @@ void fragment() {
 		rough = mix(rough, 0.72, cover);
 		metal = mix(metal, 0.0, cover);
 		nm = mix(nm, texture(snow_normal, wpos.xz * 0.35).rgb, cover);
+	}
+	if (baked_strength > 0.0) {
+		vec3 at = (wpos + wnrm * 0.7 - baked_origin) / baked_extent;
+		EMISSION = alb * texture(baked_light, at).rgb * baked_strength * orm.r * (1.0 - metal * 0.6);
 	}
 	ALBEDO = alb;
 	ROUGHNESS = rough;

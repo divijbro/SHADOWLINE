@@ -13,6 +13,7 @@ config/custom_user_dir_name="SHADOWLINE"
 boot_splash/bg_color=Color(0.016, 0.02, 0.027, 1)
 boot_splash/show_image=false
 run/low_processor_mode=false
+config/quit_on_go_back=false
 
 [audio]
 
@@ -86,7 +87,19 @@ world_wet={
 "type": "float",
 "value": 0.0
 }
-world_time_scale={
+baked_strength={
 "type": "float",
-"value": 1.0
+"value": 0.0
+}
+baked_origin={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+baked_extent={
+"type": "vec3",
+"value": Vector3(1, 1, 1)
+}
+baked_light={
+"type": "sampler3D",
+"value": ""
 }

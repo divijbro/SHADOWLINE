@@ -18,6 +18,7 @@ var _fade: ColorRect
 var _post: ColorRect
 var _hurt := 0.0
 var _menu_time := 0.0
+var _busy := false
 
 
 func _ready() -> void:
@@ -99,6 +100,9 @@ func clear_screen() -> void:
 
 func _load(path: String) -> PackedScene:
 	var began := Time.get_ticks_msec()
+	# The headless renderer's storage is not thread-safe, so tests load on the main thread.
+	if DisplayServer.get_name() == "headless":
+		return load(path)
 	ResourceLoader.load_threaded_request(path, "", true)
 	var progress := []
 	while ResourceLoader.load_threaded_get_status(path, progress) == ResourceLoader.THREAD_LOAD_IN_PROGRESS:
@@ -119,6 +123,9 @@ func _swap(scene: PackedScene) -> void:
 
 
 func to_menu() -> void:
+	if _busy:
+		return
+	_busy = true
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
@@ -137,6 +144,7 @@ func to_menu() -> void:
 	mode = Mode.MENU
 	_process(0.0)
 	show_screen(MainMenu.new())
+	_busy = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	await fade(0.0, 1.0)
 
@@ -153,6 +161,10 @@ func continue_game() -> void:
 
 
 func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
+	# A second click on a menu button must not start a second load.
+	if _busy:
+		return
+	_busy = true
 	mode = Mode.LOADING
 	get_tree().paused = false
 	await fade(1.0)
@@ -182,6 +194,7 @@ func start_mission(i: int, checkpoint: Dictionary = {}) -> void:
 	_hud.visible = true
 	_touch.bind(level.player)
 	mode = Mode.PLAYING
+	_busy = false
 	# Let shaders and shadow maps settle behind the fade.
 	for f in 6:
 		await get_tree().process_frame
@@ -215,7 +228,10 @@ func resume() -> void:
 func retry() -> void:
 	var i := int(SaveGame.state.mission)
 	SaveGame.read()
-	continue_game() if int(SaveGame.state.mission) == i else start_mission(i)
+	if int(SaveGame.state.mission) == i:
+		await continue_game()
+	else:
+		await start_mission(i)
 
 
 func _on_down() -> void:
@@ -314,6 +330,7 @@ func _process(delta: float) -> void:
 	if _host == null:
 		return
 	_touch.visible = mode == Mode.PLAYING and Settings.is_touch()
+	_hud.modulate.a = 0.0 if mode == Mode.PAUSED or _screen is DownScreen else 1.0
 	if _post:
 		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED] and Settings.active_name != "mobile_low"
 		var hidden := 0.0
