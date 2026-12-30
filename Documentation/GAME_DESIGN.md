@@ -21,7 +21,7 @@ A quick, readable gunfight where nobody has an advantage they did not earn in th
 | Trident Burst | Burst rifle | 28 | 15 | 27 | 32 to 70 m |
 | Breaker 12 | Shotgun | 15 x 9 | 1.25 | 7 | 7 to 20 m |
 | Avalanche LMG | Light machine gun | 22 | 11.5 | 80 | 30 to 70 m |
-| Ridgeline DMR | Marksman rifle | 63 | 3.6 | 12 | 50 to 100 m |
+| Ridgeline DMR | Marksman rifle | 63 | 3.1 | 12 | 50 to 100 m |
 | Longline Sniper | Sniper rifle | 130 | 0.85 | 5 | 120 to 200 m |
 | Sluice Launcher | Rocket launcher | 135 | 0.9 | 2 | 1 to 5 m |
 | Arc Lance | Energy beam | 10 | 20 | 100 | 16 to 26 m |

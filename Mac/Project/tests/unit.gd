@@ -731,6 +731,19 @@ func test_aiming_help() -> void:
 	Settings.last_device = device
 
 
+## Seconds to take down a full-health fighter with body shots that all land, at the gun's best distance.
+func test_gun_balance() -> void:
+	for g in Arsenal.GUNS:
+		var each: float = g.damage * g.get("pellets", 1)
+		var shots := ceili(Arsenal.HEALTH / each)
+		check(shots <= g.mag, "%s can do it with one magazine" % g.name)
+		check(shots >= 2, "%s never does it in one shot" % g.name)
+		var t: float = (shots - 1) / g.rate
+		if g.get("burst", 0):
+			t += floorf((shots - 1.0) / g.burst) * maxf(g.gap - 1.0 / g.rate, 0.0)
+		check(t >= 0.75 and t <= 1.4, "%s takes %.2f s, in line with the others" % [g.name, t])
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):
