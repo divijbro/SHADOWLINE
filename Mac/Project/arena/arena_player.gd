@@ -361,6 +361,14 @@ static func is_head(from: Vector3, dir: Vector3, at: Vector3) -> bool:
 
 
 func _process(delta: float) -> void:
+	# Once down, the view turns to whoever did it.
+	if dead and arena and arena.fallen and is_instance_valid(arena.units.get(arena.fallen.by)):
+		var by: Node3D = arena.units[arena.fallen.by]
+		if not by.dead:
+			var to: Vector3 = by.aim_point() - cam.global_position
+			var k := 1.0 - exp(-5.0 * delta)
+			yaw = lerp_angle(yaw, atan2(-to.x, -to.z), k)
+			pitch = lerpf(pitch, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.2, 1.2), k)
 	aim_zoom = zoom_for(current(), scope_step)
 	super(delta)
 	# Recoil settles back most of the way once the trigger is released.

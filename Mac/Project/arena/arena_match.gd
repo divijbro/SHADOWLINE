@@ -49,6 +49,7 @@ var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
 var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "assists": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0}
 var goals: Array[Dictionary] = []
+var fallen := {}  # who took this device's player down last: by, gun, head, left (their health), far
 var fx: GunFx
 var zones: Array[Vector3] = []
 var owners: Array = []  # per zone: NOBODY, 0 or 1
@@ -439,7 +440,7 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 		roster[to_uid].step = maxi(roster[to_uid].step - 1, 0)
 		roster[to_uid].kills = maxi(roster[to_uid].kills - 1, 0)
 	var helped := share.keys().filter(func(u): return u != from_uid and u != to_uid and share[u] >= ASSIST)
-	Net.event.rpc("down", {"uid": to_uid, "by": from_uid, "gun": gun, "head": head, "helped": helped, "roster": roster})
+	Net.event.rpc("down", {"uid": to_uid, "by": from_uid, "gun": gun, "head": head, "helped": helped, "left": health.get(from_uid, 0.0), "roster": roster})
 	_check_end()
 
 
@@ -529,6 +530,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				_level.player.landed(d.head, d.hp <= 0.0, d.amount, d.uid)
 		"down":
 			roster = d.roster
+			if d.uid == me:
+				fallen = {}
 			if units.has(d.uid):
 				units[d.uid].drop(d.gun)
 			if config.mode == "guns" and units.has(d.by):
@@ -561,7 +564,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 				_earn(Wardrobe.PAY.assist)
 				Events.notice.emit("Assist on %s" % roster[d.uid].name + ("" if practice() else "     +%d coins" % Wardrobe.PAY.assist))
 			elif d.uid == me and not self_made:
-				Events.notice.emit("%s got you with the %s" % [roster[d.by].name, Arsenal.gun(d.gun).name])
+				var by: Node3D = units.get(d.by)
+				fallen = {"by": d.by, "gun": d.gun, "head": d.head, "left": float(d.get("left", 0.0)), "far": by.global_position.distance_to(units[me].global_position) if by and units.has(me) else -1.0}
 		"zones":
 			_follow_zones(d)
 		"fuel":

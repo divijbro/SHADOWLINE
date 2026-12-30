@@ -17,6 +17,7 @@ var _guns_left := 0.0
 var _last_gun := -1
 var _on_foe := false
 var _lag := Arsenal.HEALTH  # the pale part of the health bar, which drains after a hit
+var _down_for := 0.0  # seconds since going down
 var _dealt := 0.0  # damage in the current run of hits
 var _dealt_left := 0.0
 var _radar := Radar.new()
@@ -114,6 +115,7 @@ func _process(delta: float) -> void:
 		_last_gun = p.gun
 		_guns_left = 2.2
 	_guns_left -= delta
+	_down_for = _down_for + delta if p.dead else 0.0
 	_coach.run(delta, p, level.arena)
 	# The gap matches the real spread, so the crosshair tells the truth.
 	var per_degree := size.y / maxf(p.cam.fov, 1.0)
@@ -216,8 +218,14 @@ func _draw() -> void:
 	_feed_list(ins)
 	if p.dead and not a.over:
 		put(self, Vector2(c.x, size.y * 0.30), "Down", 54, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.45)
-		put(self, Vector2(c.x, size.y * 0.30 + 36), "Back in a moment", 20, UiKit.DIM, HORIZONTAL_ALIGNMENT_CENTER, 600)
-	if p.dead or Input.is_action_pressed("scores"):
+		var how := "Back in a moment"
+		if a.fallen and a.roster.has(a.fallen.by):
+			how = "%s, %s%s%s.  They had %d health left" % [a.roster[a.fallen.by].name, Arsenal.gun(a.fallen.gun).name, ", headshot" if a.fallen.head else "", ", %d m" % roundi(a.fallen.far) if a.fallen.far >= 0.0 else "", ceili(a.fallen.left)]
+			if a.fallen.left <= 0.0:
+				how = how.get_slice(".  ", 0)
+		put(self, Vector2(c.x, size.y * 0.30 + 36), how, 20, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 900)
+	# The table waits a moment, so it does not cover the view of whoever got you.
+	if _down_for > 1.5 or Input.is_action_pressed("scores"):
 		var h := 34.0 * (a.roster.size() + 1)
 		var at := Vector2(c.x - 310, size.y * 0.37)
 		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 44 + 28 * a.goals.size())), Color(0.012, 0.016, 0.022, 0.72))

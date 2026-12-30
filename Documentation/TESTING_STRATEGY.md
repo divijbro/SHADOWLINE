@@ -9,7 +9,7 @@ APP="$PWD/Mac/Build/output/app/SHADOWLINE.app/Contents/MacOS/SHADOWLINE" Mac/Tes
 ## What runs
 | Test | What it proves |
 |---|---|
-| `unit` | 2,040 checks: the sky, sun, weather and how far each weather lets a fighter see, that every machine gets the same sky, graphics profiles, gun data and models, match rules, spawn points, refusal of impossible or malformed network messages, saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
+| `unit` | 2,045 checks: the sky, sun, weather and how far each weather lets a fighter see, that every machine gets the same sky, graphics profiles, gun data and models, match rules, spawn points, refusal of impossible or malformed network messages, saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
 | `playthrough` (one per mission) | A bot walks each mission from start to end with the real controller, navigation and interaction ray, reloads from a checkpoint half way, and must finish. Mission 4 must reach the ending. |
 | `arena` (one per map) | A 90-second match between bots and an automated player. Bots must keep moving, takedowns must be counted, and nobody may leave the map |
 | `menus` | Real key and mouse events go through the pause menu, settings and photo mode, and leave the match |

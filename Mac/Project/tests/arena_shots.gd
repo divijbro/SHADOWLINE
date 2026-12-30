@@ -54,6 +54,11 @@ func _ready() -> void:
 			p.pull()
 			await _idle(0.15)
 		await _shot("practice")
+		Game.level.arena._safe.clear()
+		Game.level.arena.health[bot.uid] = 84.0
+		Game.level.arena.strike(bot.uid, p.uid, 999.0, 2, true, bot.global_position)
+		await _idle(0.9)
+		await _shot("fallen")
 	else:
 		await Game.start_match({"map": "arena_yard" if set_name == "yard" else "arena_hall", "mode": "teams", "fighters": 10, "goal": 60, "minutes": 8, "skill": 1})
 		if set_name == "head":

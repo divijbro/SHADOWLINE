@@ -583,6 +583,31 @@ func test_practice_range() -> void:
 	check(Profile.coins == coins and m.earned == 0 and Profile.career.kills == kills, "practice pays nothing and is not counted")
 
 
+func test_who_got_you() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 4, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	var foe: int = m.units.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	for u in m.units.values():
+		if u is Fighter:
+			u.stand_by()
+	m.units[foe].global_position = p.global_position + Basis(Vector3.UP, p.yaw) * Vector3(6.0, 0, 0)
+	m._safe.clear()
+	m.health[foe] = 84.0
+	m.strike(foe, m.me, 999.0, 2, true, m.units[foe].global_position)
+	check(p.dead and m.fallen.by == foe and m.fallen.gun == 2 and m.fallen.head, "the match remembers who and how")
+	equal(m.fallen.left, 84.0, "and how much health they had left")
+	check(absf(m.fallen.far - 6.0) < 0.5, "and from how far")
+	for i in 90:
+		await get_tree().process_frame
+	var to: Vector3 = m.units[foe].aim_point() - p.cam.global_position
+	check((Basis(Vector3.UP, p.yaw) * Vector3.FORWARD).dot(Vector3(to.x, 0, to.z).normalized()) > 0.95, "the view turns to them")
+	m._spawn(m.me)
+	m._safe.clear()
+	m.strike(m.me, m.me, 999.0, 2, false, p.global_position)
+	check(p.dead and m.fallen.is_empty(), "nobody is blamed for your own mistake")
+
+
 func test_bot_kinds() -> void:
 	var sides := [[], []]
 	for id in range(2, 10):
