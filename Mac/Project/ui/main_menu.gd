@@ -24,6 +24,8 @@ func _ready() -> void:
 	var space := UiKit.gap(0)
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(space)
+	rows.add_child(Career.badge())
+	rows.add_child(UiKit.gap(8))
 	_col = UiKit.column(2)
 	_col.custom_minimum_size.x = 420
 	_col.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

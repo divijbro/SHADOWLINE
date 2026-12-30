@@ -1,14 +1,18 @@
 extends Node
 ## Short staged shots of single features, for a demo video. Everything shown is the real game: only the
 ## camera path, the targets' places and the clock are arranged.
-## Run with --write-movie FILE.avi --fixed-fps 30. Args: --tool=demo --shot=day|water|scope|guns|hall|locker
+## Run with --write-movie FILE.avi --fixed-fps 30. Args: --tool=demo --shot=town|fight|frag|kit|day|water|scope|guns|hall|locker
 ## Prints FILM START with the movie frame at which the useful part begins.
 
 const START := {
+	"town": {"map": "arena_town", "time": "morning", "weather": "clear"},
+	"fight": {"map": "arena_town", "time": "midday", "weather": "clear"},
+	"frag": {"map": "arena_town", "time": "midday", "weather": "clear"},
+	"kit": {"map": "arena_town", "time": "golden", "weather": "clear"},
 	"day": {"map": "arena_lake", "time": "morning", "weather": "cloudy"},
 	"water": {"map": "arena_lake", "time": "golden", "weather": "clear"},
 	"scope": {"map": "arena_yard", "time": "golden", "weather": "clear"},
-	"guns": {"map": "arena_lake", "time": "morning", "weather": "clear"},
+	"guns": {"map": "arena_town", "time": "golden", "weather": "clear"},
 	"hall": {"map": "arena_hall", "time": "midday", "weather": "clear"},
 }
 const DT := 1.0 / 60.0
@@ -66,6 +70,112 @@ func _step(i: int) -> void:
 	await get_tree().physics_frame
 
 
+## Enemies placed for a shot, facing the player.
+func _foes(places: Array) -> Array[Fighter]:
+	var out: Array[Fighter] = []
+	for u in _m.units.values():
+		if u is Fighter and _m.enemies(_m.me, u.uid) and out.size() < places.size():
+			var at: Vector3 = places[out.size()]
+			u.dead = false
+			u._to = at
+			u.global_position = at
+			u._to_yaw = atan2(at.x - _p.global_position.x, at.z - _p.global_position.z) + PI
+			u.set_physics_process(true)
+			u.show()
+			_m.health[u.uid] = Arsenal.HEALTH
+			_m._safe[u.uid] = 0.0
+			out.append(u)
+	return out
+
+
+func _look_at(to: Vector3, ease_in: float) -> void:
+	var d := to - _p.cam.global_position
+	_p.yaw = lerp_angle(_p.yaw, atan2(-d.x, -d.z), ease_in)
+	_p.pitch = lerpf(_p.pitch, atan2(d.y, Vector2(d.x, d.z).length()), ease_in)
+
+
+## Takes everyone else out of the way of a shot.
+func _alone() -> void:
+	for u in _m.units.values():
+		if u is Fighter:
+			u.set_physics_process(false)
+			u.hide()
+			u.global_position = Vector3(0, -60, 0)
+			u._to = u.global_position
+
+
+## Down a street at a run, then a slide.
+func _town() -> void:
+	_alone()
+	_put(Vector3(-30, 1.25, 23.0), -3, 2)
+	_p.select(1)
+	await _roll()
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 190:
+		if i == 84:
+			Input.action_press("crouch")
+		if i == 88:
+			Input.action_release("crouch")
+		await _step(i)
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+
+
+## Two enemies one after the other: damage numbers, their health bars and the call-out.
+func _fight() -> void:
+	_put(Vector3(-9, 1.25, 20.0), -40, 0)
+	_p.select(2)
+	var foes := _foes([Vector3(-4.5, 1.2, 9.5), Vector3(-9.0, 1.2, 7.5)])
+	await _roll()
+	Input.action_press("focus")
+	for i in 210:
+		var foe: Fighter = foes[0] if not foes[0].dead else foes[1]
+		for k in 2:
+			foes[k]._to.x += (0.9 if (i / 50 + k) % 2 == 0 else -0.9) * DT
+		if not foe.dead:
+			_look_at(foe.aim_point(), 0.14)
+		if foe.dead:
+			Input.action_release("fire")
+			Input.action_release("focus")
+		elif i > 22:
+			Input.action_press("fire")
+		await _step(i)
+
+
+## One grenade for two enemies.
+func _frag() -> void:
+	_put(Vector3(-9, 1.25, 21.0), -20, 4)
+	_p.select(2)
+	var foes := _foes([Vector3(-7.4, 1.2, 9.4), Vector3(-9.2, 1.2, 8.4)])
+	for f in foes:
+		_m.health[f.uid] = 150.0  # already hurt, as after a burst
+	var spot := (foes[0]._to + foes[1]._to) * 0.5
+	await _roll()
+	for i in 210:
+		_look_at(spot + Vector3.UP * 1.0, 0.1)
+		if i == 6:
+			_p.throw_decoy()
+		await _step(i)
+
+
+## Hurt, onto a medical kit, and the bar fills.
+func _kit() -> void:
+	_alone()
+	_put(Vector3(0.2, 4.25, -19.0), 180, -2)
+	_p.select(6)
+	_m.health[_m.me] = 70.0
+	_p.health = 70.0
+	await _roll()
+	Input.action_press("move_forward")
+	for i in 130:
+		if _m.health[_m.me] < 80.0:
+			_m._calm[_m.me] = 0.0
+		if i == 95:
+			Input.action_release("move_forward")
+		await _step(i)
+
+
 ## A whole day in three seconds.
 func _day() -> void:
 	_put(Vector3(-6, 1.04, -6.0), 16, 3)
@@ -108,7 +218,9 @@ func _scope() -> void:
 	_put(Vector3(0, 0.3, 24), 0, 0)
 	_p.select(7)
 	foe.dead = false
-	foe._to = Vector3(1.0, 0.1, -14.0)
+	_m.health[foe.uid] = 200.0  # already hurt
+	_m._safe[foe.uid] = 0.0
+	foe._to = Vector3(0.4, 0.1, 3.0)
 	foe.global_position = foe._to
 	foe._to_yaw = PI + 0.5
 	foe.set_physics_process(true)
@@ -135,7 +247,8 @@ func _scope() -> void:
 
 ## All ten guns, one after another.
 func _guns() -> void:
-	_put(Vector3(-22.5, 0.6, -9.0), -80, 1)
+	_alone()
+	_put(Vector3(0, 4.25, -20), 180, 3)
 	_p.select(0)
 	await _roll()
 	for i in 150:

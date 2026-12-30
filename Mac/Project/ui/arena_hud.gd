@@ -20,6 +20,7 @@ var _lag := Arsenal.HEALTH  # the pale part of the health bar, which drains afte
 var _dealt := 0.0  # damage in the current run of hits
 var _dealt_left := 0.0
 var _radar := Radar.new()
+var _dealt_to := 0
 var _streak := ""
 var _streak_left := 0.0
 var _struck := {}  # uid -> seconds their health stays visible
@@ -61,7 +62,9 @@ func bind(l: Level) -> void:
 		if _feed.size() > 5:
 			_feed.pop_back())
 	(l.player as ArenaPlayer).hit_marker.connect(func(head: bool, kill: bool, amount: float, whom: int):
-		_dealt = (_dealt if _dealt_left > 0.0 else 0.0) + amount
+		# Hits add up on one enemy. Another enemy starts a new count.
+		_dealt = (_dealt if _dealt_left > 0.0 and whom == _dealt_to else 0.0) + amount
+		_dealt_to = whom
 		_dealt_left = 1.1
 		_struck[whom] = 2.5
 		_mark = 1.0

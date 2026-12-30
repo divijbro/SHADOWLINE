@@ -40,6 +40,9 @@ var over := false
 var winner := ""
 var me := 0
 var earned := 0  # coins this device's player made in this match
+var levels := 0  # the level reached during this match, or 0
+## What this device's player did, for the final screen.
+var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0}
 var fx: GunFx
 var zones: Array[Vector3] = []
 var owners: Array = []  # per zone: NOBODY, 0 or 1
@@ -450,6 +453,10 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"hurt":
 			if units.has(d.uid):
 				units[d.uid].take(d.hp, d.amount, d.from)
+			if d.uid == me:
+				mine.taken += d.amount
+			elif d.by == me:
+				mine.dealt += d.amount
 			if d.by == me and d.uid != me and _level.player:
 				_level.player.landed(d.head, d.hp <= 0.0, d.amount, d.uid)
 		"down":
@@ -462,6 +469,11 @@ func on_event(kind: String, d: Dictionary) -> void:
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])
 			if d.by == me and d.uid != me:
 				_streak()
+				mine.heads += int(d.head)
+				mine.streak = maxi(mine.streak, roster[me].streak)
+				Profile.career.kills += 1
+				Profile.career.heads += int(d.head)
+				Profile.career.streak = maxi(Profile.career.streak, roster[me].streak)
 				var pay := Wardrobe.reward(d.head, roster[me].streak)
 				_earn(pay)
 				Events.notice.emit("%s %s     +%d coins" % ["Headshot on" if d.head else "You took down", roster[d.uid].name, pay])
@@ -483,6 +495,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 			roster = d.roster
 			winner = d.winner
 			over = true
+			Profile.career.matches += 1
+			Profile.career.wins += int(did_win())
 			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0))
 			for u in units.values():
 				u.stand_by()
@@ -587,7 +601,11 @@ func _run_zones(delta: float) -> void:
 
 func _earn(n: int) -> void:
 	earned += n
-	Profile.earn(n)
+	var got := Profile.play(n)
+	if got:
+		levels = got
+		earned += Career.bonus(got)
+		Events.streak.emit("Level %d" % got)
 
 
 func on_snap(s: PackedFloat32Array) -> void:
@@ -616,6 +634,9 @@ static func pack(u: Node3D) -> PackedFloat32Array:
 
 ## Called by whoever pulled the trigger, for their own shots.
 func fired(uid: int, gun: int, from: Vector3, ends: PackedVector3Array, claims: Array) -> void:
+	if uid == me and gun != Arsenal.FRAG_ID and not Arsenal.gun(gun).get("projectile", false):
+		mine.shots += 1
+		mine.hits += int(not claims.is_empty())
 	show_shot(uid, gun, from, ends)
 	if Net.online:
 		if Net.is_host():

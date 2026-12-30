@@ -406,6 +406,28 @@ func test_ranks() -> void:
 	equal(Profile.grade({"time": 9999.0, "spotted": 20, "downs": 9}, 300.0), {"score": 0, "rank": "C"}, "never below zero")
 
 
+func test_career() -> void:
+	var keep := [Profile.path, Profile.coins, Profile.career]
+	Profile.path = "user://unit_career.cfg"
+	Profile.coins = 0
+	Profile.career = Career.FRESH.duplicate()
+	for n in range(1, Career.TOP):
+		equal([Career.level(Career.start(n)), Career.level(Career.start(n + 1) - 1)], [n, n], "level %d covers its whole range" % n)
+	equal(Profile.play(Career.start(2) - 1), 0, "no level before its time")
+	equal(Profile.play(1), 2, "a level is reached")
+	equal(Profile.coins, Career.start(2) + Career.bonus(2), "and pays its bonus once")
+	equal(Career.progress(Profile.career.xp), 0.0, "a new level starts empty")
+	Profile.read()
+	equal(Profile.career.xp, Career.start(2), "the level survives a reload")
+	equal(Career.checked({"xp": -5, "kills": "many", "wins": INF}), Career.FRESH, "damaged numbers start again")
+	equal(Career.checked(null), Career.FRESH, "a missing career starts fresh")
+	equal(Career.level(99999999), Career.TOP, "levels stop at the top")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.coins = keep[1]
+	Profile.career = keep[2]
+
+
 func test_wardrobe() -> void:
 	var keep := [Profile.path, Profile.coins, Profile.owned, Profile.worn]
 	Profile.path = "user://unit_locker.cfg"

@@ -20,6 +20,12 @@ func _ready() -> void:
 	if a.teams():
 		var mine: int = a.roster[a.me].team if a.roster.has(a.me) else 0
 		v.add_child(UiKit.text("Your team %d     Their team %d" % [a.team_score(mine), a.team_score(1 - mine)], 24, UiKit.AMBER))
+	var did := a.mine
+	var parts := ["Accuracy %d%%" % roundi(100.0 * did.hits / did.shots) if did.shots else "No shots", "Damage dealt %d" % did.dealt, "Damage taken %d" % did.taken, "Headshots %d" % did.heads, "Best streak %d" % did.streak]
+	v.add_child(UiKit.text("     ".join(parts), 20, UiKit.INK))
+	if a.levels:
+		v.add_child(UiKit.text("You reached level %d" % a.levels, 26, UiKit.AMBER, 0.3))
+	v.add_child(Career.badge(640))
 	v.add_child(UiKit.text("You earned %d coins.  You have %d." % [a.earned, Profile.coins], 20, UiKit.DIM))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
 	var table := Control.new()

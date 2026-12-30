@@ -18,7 +18,9 @@ func _init() -> void:
 func build_head(v: VBoxContainer) -> void:
 	_purse = UiKit.text("", 26, UiKit.AMBER, 0.2)
 	v.add_child(_purse)
-	_say = UiKit.text("Earn coins by playing: 10 for each takedown, 5 more for a headshot, 20 for finishing a match and 50 for winning.", 18, UiKit.DIM)
+	var c := Profile.career
+	v.add_child(UiKit.text("Level %d %s.  %d takedowns, %d headshots, %d matches, %d won, best streak %d." % [Career.level(c.xp), Career.title(Career.level(c.xp)), c.kills, c.heads, c.matches, c.wins, c.streak], 18, UiKit.INK))
+	_say = UiKit.text("Earn coins by playing: 10 for each takedown, 5 more for a headshot, 20 for finishing a match and 50 for winning. Each new level pays a bonus.", 18, UiKit.DIM)
 	v.add_child(UiKit.wrap(_say, 700))
 	_say.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 
