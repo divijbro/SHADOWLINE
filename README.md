@@ -29,10 +29,11 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
 - Team deathmatch and free for all, for up to 12 fighters
 - Bots at four skill levels, which fill every empty place
-- Two maps: Turbine Hall indoors, Switchyard outdoors
+- Three maps: Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake
+- Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
 - Matches shared between Mac, iPad, Windows and Android, on one network or by address
 - Keyboard and mouse, controller or touch
-- Six graphics presets, chosen automatically for your hardware
+- Seven graphics profiles, chosen automatically for your hardware
 - No account, advertising or tracking
 
 Playing over the internet needs the host to open UDP port 47810 on their router. There is no matchmaking server yet. See [KNOWN_ISSUES](Documentation/KNOWN_ISSUES.md).

@@ -10,7 +10,7 @@
 7. Automated tests, benchmarks, and builds for four platforms
 
 ## Done for 2.0.0, not yet released
-Ten guns, bots, two match modes, two maps, and shared matches across platforms.
+Ten guns, bots, two match modes, three maps, shared matches across platforms, day and night, and eight kinds of weather.
 
 ## Next, in order of value
 1. **Build and run 2.0.0 on the Mac,** then publish it for all four platforms.

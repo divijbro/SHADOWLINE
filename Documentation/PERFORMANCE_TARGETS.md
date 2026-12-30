@@ -4,23 +4,50 @@
 | Device class | Preset | Target |
 |---|---|---|
 | Minimum specification, 8 GB laptop, older phone | Mobile Low, Desktop Low | 30 fps |
-| Capable phone or tablet | Mobile High | 60 fps |
+| Capable phone or tablet | Mobile Medium, Mobile High | 60 fps |
 | Capable desktop | Desktop Medium and up | 60 fps or more |
 
-## Version 2.0.0: memory by profile
-Measured on 30 December 2026 with `tests/bench.gd` on a cloud computer **without a graphics card**, OpenGL Compatibility renderer, 640 x 360, 30% 3D scale. Memory figures are useful. Frame rates from this machine say nothing about a real GPU, so they are not listed. **No frame rate has been measured for 2.0.0 on any real device**, and the 30 and 60 fps targets are unproven for it.
+## Version 2.0.0: seventeen scenes on every profile
+Measured on 30 December 2026 with `tests/bench.gd` (`--tool=bench`) on a cloud computer **without a graphics card**, drawing in software: OpenGL Compatibility renderer, 640 x 360, 50% 3D scale. **No frame rate has been measured for 2.0.0 on any real device, so the 30 and 60 fps targets are unproven.** The times below only compare one profile with another. A real graphics card is hundreds of times faster and has different weak spots.
 
-| Preset | Textures used | Peak texture memory | Peak graphics memory | Engine memory | Triangles in the two maps, objects and buildings only |
-|---|---|---|---|---|---|
-| Mobile Low | Standard | 97 MB | 141 MB | 111 MB | 73 to 83 thousand at the lowest detail |
-| Desktop Medium | Standard | 133 MB | 176 MB | 112 MB | 306 to 369 thousand at full detail |
+### Memory, work and loading
+| Profile | Scenes run | Peak graphics memory | Engine memory | Most draw calls | Most triangles | Longest load, software |
+|---|---|---|---|---|---|---|
+| Mobile Low | 17 of 17 | 148 MB | 118 MB | 1,003 | 0.7 million | 19 s |
+| Mobile Medium | 17 of 17 | 181 MB | 119 MB | 1,604 | 1.1 million | 25 s |
+| Mobile High | 17 of 17 | 184 MB | 119 MB | 2,169 | 1.7 million | 68 s |
+| Desktop Low | 17 of 17 | 182 MB | 119 MB | 2,234 | 1.6 million | 56 s |
+| Desktop Medium | 17 of 17 | 185 MB | 120 MB | 3,358 | 2.9 million | 61 s |
+| Desktop High | 3 of 17 | 647 MB | 118 MB | 5,244 | 3.5 million | 275 s |
+| Desktop Ultra | 0 of 17 | not measured | not measured | not measured | not measured | not measured |
 
-- These runs include the realistic soldiers and the scanned objects.
-- Triangle totals leave out soldiers (about 14,000 each up close, 730 far away), terrain and trees, and shadows draw objects again.
-- Desktop Medium made up to 3,400 draw calls outdoors on this machine. That is the first thing to check on a weak computer.
-- Engine memory is what Godot reports for itself. The driver, compiled shaders and system libraries come on top.
-- Numbers rise with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
-- Desktop High used 615 MB of graphics memory before the soldiers and scanned objects were added. It has not been measured since. Desktop Low, Mobile High and Ultra were not run.
+### Median time for one frame, in milliseconds, software drawing
+| Scene | Mobile Low | Mobile Medium | Mobile High | Desktop Low | Desktop Medium | Desktop High |
+|---|---|---|---|---|---|---|
+| day | 174 | 344 | 1,026 | 1,207 | 1,448 | 9,527 |
+| sunset | 107 | 351 | 608 | 894 | 944 | 15,742 |
+| night | 202 | 407 | 918 | 1,201 | 2,497 | 16,887 |
+| rain | 169 | 275 | 740 | 1,255 | 1,735 | not run |
+| storm | 173 | 416 | 878 | 1,381 | 6,416 | not run |
+| fog | 277 | 350 | 2,808 | 1,500 | 2,282 | not run |
+| water | 68 | 159 | 253 | 491 | 366 | not run |
+| underwater | 60 | 101 | 183 | 319 | 300 | not run |
+| vegetation | 92 | 316 | 972 | 1,478 | 1,171 | not run |
+| outdoor | 121 | 229 | 693 | 949 | 1,062 | not run |
+| shadows | 143 | 249 | 638 | 1,191 | 812 | not run |
+| indoor | 56 | 75 | 193 | 242 | 498 | not run |
+| lighting | 87 | 72 | 296 | 286 | 418 | not run |
+| materials | 94 | 106 | 297 | 363 | 567 | not run |
+| transparent | 74 | 110 | 324 | 394 | 337 | not run |
+| particles | 86 | 105 | 273 | 456 | 472 | not run |
+| characters | 128 | 120 | 416 | 546 | 765 | not run |
+
+- High was stopped after three scenes and Ultra never finished one, because each frame took 10 seconds or more without a graphics card.
+- Several runs shared the machine, so differences below about a third mean nothing. Frame evenness was recorded but is not listed: most uneven runs were the first frames compiling shaders.
+- Draw calls and triangles include shadow passes. Fighters and foliage move, so counts vary between runs of the same scene.
+- **The main risk for weak computers is the lakeside map:** up to 3,400 draw calls on Desktop Medium and 1,000 on Mobile Low. Distant trees are flat pictures, which brought the count down a great deal, but this still needs checking on a real phone.
+- Engine memory is what Godot reports for itself. The driver, compiled shaders and system libraries come on top. Memory also rises with screen resolution, and the Mobile and Forward+ renderers use more than Compatibility.
+- The Mobile and Forward+ renderers were run through a software Vulkan driver to check their pictures, not their speed.
 
 To repeat on a real device: `godot --path Mac/Project -- --tool=bench --preset=desktop_medium --out=FILE`.
 

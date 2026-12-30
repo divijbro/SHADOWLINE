@@ -164,6 +164,10 @@ static func at(p: Dictionary, t: float, turn := 0.0) -> Dictionary:
 	# An overcast sky is one large soft lamp: shadows go, but the ground stays readable.
 	s.lift *= lerpf(1.0, 1.42, veil) * lerpf(1.0, 0.88, w.grey)
 	s.glow_k *= 1.0 - veil * 0.85
+	# Cloud takes the moon away too. The land keeps enough light to play in, whatever the weather.
+	var gloom: float = veil * (1.0 - smoothstep(-0.05, 0.28, sun.y))
+	s.lift *= 1.0 + gloom * 1.7
+	s.fog = s.fog * (1.0 + gloom * 1.1)
 	s.power *= 1.0 - veil * 0.93
 	var moon := moon_at(hour, turn)
 	var night: float = 1.0 - smoothstep(-0.20, -0.04, sun.y)

@@ -259,7 +259,9 @@ func apply_quality() -> void:
 		_snow.amount_ratio = clampf(q.particles / 1.5, 0.1, 1.0)
 	for g in get_tree().get_nodes_in_group("detail"):
 		if g.has_meta("range"):
-			g.visibility_range_end = g.get_meta("range") * q.distance
+			g.visibility_range_end = g.get_meta("range") * (1.0 if g.has_meta("from") else q.distance)
+			if g.has_meta("from"):
+				g.visibility_range_begin = g.get_meta("from") * q.distance
 
 
 func _make_particles() -> void:

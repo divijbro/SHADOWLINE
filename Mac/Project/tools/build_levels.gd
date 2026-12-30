@@ -1183,9 +1183,10 @@ func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
 			continue
 		# Beyond about ninety metres a picture of a tree looks the same as the tree, for 4 triangles in place of 1,000.
 		(far if d < 80.0 else cards[i % 2]).append(put.call(x, z, b.rng.randf_range(0.9, 1.7)))
-	b.scatter("tree_0", big, 170.0)
-	b.scatter("tree_1", small, 130.0)
-	b.scatter("tree_far", far, 200.0, false, false)
+	# Each cell of trees turns into pictures of the same trees further away. How far depends on the preset.
+	for t in [["tree_0", big, 72.0, 0], ["tree_1", small, 66.0, 1], ["tree_far", far, 90.0, 0]]:
+		b.scatter(t[0], t[1], t[2], false, t[0] != "tree_far")
+		b.scatter("tree_card_%d" % t[3], t[1], 600.0, false, false, "", t[2])
 	for k in 2:
 		b.scatter("tree_card_%d" % k, cards[k], 600.0, false, false)
 	var stones := [[], [], []]
@@ -1212,7 +1213,7 @@ func _lake_plants(b: LevelBuilder, h: Callable, path: Callable) -> void:
 		if _shore(x, z) < 1.6 or houses.call(x, z, 0.6) > 0.0 or path.call(x, z) > 0.1 or _noise.get_noise_2d(x * 3.0, z * 3.0 + 40.0) < 0.10:
 			continue
 		ferns.append(put.call(x, z, b.rng.randf_range(0.5, 1.0) * (0.7 if absf(x) < 33.0 and z < 27.0 else 1.2), 0.12, 0.04))
-	b.scatter("fern", ferns, 42.0, false, false)
+	b.scatter("fern", ferns, 34.0, false, false)
 	var grass := []
 	for i in 15000:
 		var x := b.rng.randf_range(-42.0, 42.0)

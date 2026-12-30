@@ -295,7 +295,7 @@ func cable(a: Vector3, b: Vector3, sag: float, r := 0.035) -> void:
 
 
 ## Many copies of one model in MultiMeshes, split into cells so distance culling works.
-func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true, group := "") -> void:
+func scatter(model: String, list: Array, reach: float, outdoor := true, shadows := true, group := "", from := 0.0) -> void:
 	outdoor = outdoor and snowy
 	var cells := {}
 	for xf in list:
@@ -331,6 +331,9 @@ func scatter(model: String, list: Array, reach: float, outdoor := true, shadows 
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if shadows else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.set_meta("range", reach)
 		mi.visibility_range_end = reach
+		if from > 0.0:
+			mi.set_meta("from", from)
+			mi.visibility_range_begin = from
 		mi.visibility_range_end_margin = 8.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		mi.add_to_group("detail", true)

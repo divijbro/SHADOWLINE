@@ -13,6 +13,7 @@
 
 ## Not tested
 - Version 2.0.0 has run only on Linux with software rendering, never on a Mac, PC, tablet or phone.
+- The High and Ultra profiles have not been seen in pictures on the Forward+ renderer. Low, with water, mist and shadows turned up, was seen there in software.
 - Windows, Android, iPad hardware, Intel Macs, 8 GB machines and virtual machines have not run the game.
 - **iPad simulator:** not run. Godot 4.7.2 ships its simulator library for Intel only, so an Apple silicon simulator cannot use it. An Intel simulator build compiles, but running it needed a permission click on the Mac that was not given while the owner was away.
 - No person has played the whole campaign, so difficulty and length are unproven. The bot's direct route takes about four minutes of play. A careful first run will take longer.
