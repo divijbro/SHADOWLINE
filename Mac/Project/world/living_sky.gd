@@ -273,7 +273,7 @@ func step(delta: float) -> void:
 	if _shafts:
 		_shafts.set_shader_parameter("sun_dir", key)
 		_shafts.set_shader_parameter("color", key_color)
-		_shafts.set_shader_parameter("strength", key_power * ((0.09 if level.indoor else 0.17) if by_day else 0.30) * (1.0 + s.mist * 0.5 + s.dawn * 0.6))
+		_shafts.set_shader_parameter("strength", key_power * (0.09 if by_day else 0.30) * (1.0 + s.mist * 0.5 + s.dawn * 0.6))
 	if level.indoor and level.env.volumetric_fog_emission_energy > 0.05:
 		# Deeper shade between the lamps, and lamps that look warm against it.
 		level.env.volumetric_fog_emission_energy = 0.05

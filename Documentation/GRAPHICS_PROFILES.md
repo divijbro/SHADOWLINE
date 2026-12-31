@@ -38,7 +38,7 @@ The shared table is in `Mac/Project/core/settings.gd`. Each platform folder has 
 
 | Platform | What differs | Usual profile |
 |---|---|---|
-| Mac | Low uses 2x MSAA in place of FXAA, which Apple GPUs do cheaply | Medium on M-series, High on Pro, Ultra on Max and Ultra |
+| Mac | Low uses 2x MSAA in place of FXAA, which Apple GPUs do cheaply | Medium on M1 to M4, High on M5 with 12 GB or more and on every Pro, Ultra on Max and Ultra |
 | Windows | Nothing | Low with integrated graphics; Medium, High or Ultra with a card |
 | iPad | Mobile High: 75% scale, 75% grass | Mobile High, or Mobile Medium and Low on older models |
 | Android | Mobile High: 5 cloud steps, 50% grass | By memory and cores |

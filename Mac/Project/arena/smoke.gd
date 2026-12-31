@@ -37,6 +37,10 @@ func _ready() -> void:
 		mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 		mat.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
 		mat.billboard_keep_scale = true
+		if Settings.active.surface >= 1 and Settings.hardware.get("has_rd", false):
+			# Melts into the ground and walls instead of ending in a line.
+			mat.proximity_fade_enabled = true
+			mat.proximity_fade_distance = 0.9
 		var n := MeshInstance3D.new()
 		n.mesh = q
 		# Some are mirrored, so that no two beside each other look alike.
@@ -110,5 +114,5 @@ func _draw_cloud() -> void:
 func color() -> Color:
 	var sky: LivingSky = arena._level.living
 	if sky == null or sky.state.is_empty() or sky.level.indoor:
-		return Color(0.60, 0.59, 0.57)
+		return Color(0.82, 0.81, 0.79)
 	return (sky.state.fog as Color).lerp(Color.WHITE, 0.6) * lerpf(1.1, 0.6, sky.state.night)

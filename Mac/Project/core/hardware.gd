@@ -66,9 +66,13 @@ static func recommend(hw: Dictionary) -> String:
 const PIXELS := {"mobile_low": 0.65e6, "mobile_medium": 1.1e6, "mobile_high": 2.1e6, "desktop_low": 1.3e6, "desktop_medium": 2.3e6, "desktop_high": 5.0e6, "desktop_ultra": 9.0e6}
 
 
-static func fitting_scale(preset: String, scale: float, window: Vector2i) -> float:
+static func fitting_scale(preset: String, scale: float, window: Vector2i, gpu := "") -> float:
 	var full := maxf(float(window.x) * window.y, 1.0)
-	return clampf(minf(scale, sqrt(PIXELS[preset] / full)), 0.35, 1.0)
+	var most: float = PIXELS[preset]
+	# The screen of a MacBook has twice the pixels of the 1080p that High was measured with.
+	if gpu.to_lower().contains("apple m") and not ["pro", "max", "ultra"].any(func(k): return gpu.to_lower().contains(k)):
+		most = minf(most, 2.6e6)
+	return clampf(minf(scale, sqrt(most / full)), 0.35, 1.0)
 
 
 ## 0 low, 1 medium, 2 high, 3 ultra.
@@ -77,7 +81,8 @@ static func gpu_tier(hw: Dictionary) -> int:
 	if gpu.contains("apple m"):
 		if gpu.contains("max") or gpu.contains("ultra"):
 			return 3
-		return 2 if gpu.contains("pro") else 1
+		# High holds 60 frames a second on an M5 at 1080p for a whole match. Older plain ones were not measured.
+		return 2 if gpu.contains("pro") or int(gpu.get_slice("apple m", 1)) >= 5 else 1
 	var number := _model_number(gpu)
 	if gpu.contains("rtx"):
 		return 3 if number % 100 >= 70 or number >= 4060 else 2

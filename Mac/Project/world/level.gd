@@ -283,13 +283,14 @@ func apply_quality() -> void:
 		# Shadow maps of different sharpness melt into each other instead of meeting in a line.
 		_sun.directional_shadow_blend_splits = q.shadow_quality >= 4
 		_sun.directional_shadow_fade_start = 0.72
-		if q.shadow_quality >= 3:
-			_sun.directional_shadow_split_1 = 0.07
-			_sun.directional_shadow_split_2 = 0.19
-			_sun.directional_shadow_split_3 = 0.46
-			# Finer maps need less of a gap, so shadows start right where things touch the ground.
-			_sun.shadow_bias = 0.06
-			_sun.shadow_normal_bias = 1.8
+		# Finer maps need less of a gap, so shadows start right where things touch the ground. Both cases are set,
+		# because the level can change during a match.
+		var fine: bool = q.shadow_quality >= 3
+		_sun.directional_shadow_split_1 = 0.07 if fine else 0.1
+		_sun.directional_shadow_split_2 = 0.19 if fine else 0.2
+		_sun.directional_shadow_split_3 = 0.46 if fine else 0.5
+		_sun.shadow_bias = 0.06 if fine else 0.12
+		_sun.shadow_normal_bias = 1.8 if fine else 3.0
 	if _snow:
 		_snow.amount_ratio = clampf(q.particles / 1.5, 0.1, 1.0)
 	for g in get_tree().get_nodes_in_group("detail"):

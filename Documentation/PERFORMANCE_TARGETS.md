@@ -161,6 +161,10 @@ High now leaves out what could hardly be seen: screen-space reflections outdoors
 | Stillwater, plants close by | 51.8 fps | 105.4 fps |
 | Stillwater in rain | 57.6 fps | 77.4 fps |
 
+A whole 8-minute match on Stillwater with 45e9e08, High, 1080p, 8 fighters, automatic resolution on, without a frame limit: 73.5 frames a second on average, 95% of frames within 16.7 ms. 14 of 480 seconds were under 60, all after the first five and a half minutes, when the computer was warm. The slowest second had 49. Resolution stayed at 1.00 until then, and between 0.84 and 1.00 afterwards.
+
+Smoke costs 0.1 to 0.2 ms seen from 8 metres, about 1 ms from inside one cloud, and 2.5 to 5 ms with three clouds round the camera.
+
 ## Measured results, version 1.0.1 (before the graphics upgrade)
 **Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery at 14%. Version 1.0.1 built app, 1920 x 1080 window, 30 December 2026.
 

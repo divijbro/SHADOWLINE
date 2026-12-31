@@ -30,12 +30,12 @@ at = [np.clip((y + wy * 0.16 + 1) / 2 * (N - 1), 0, N - 1), np.clip((x + wx * 0.
 rough = map_coordinates(rough, at, order=1)
 r = np.hypot(x, y)
 dome = np.sqrt(np.clip(1 - r * r, 0, 1))
-h = gaussian_filter(dome * 0.9 + rough * 0.30, 7.0)
+h = gaussian_filter(dome * 0.9 + rough * 0.26, 11.0)
 gy, gx = np.gradient(h, 2 / N)
 n = np.dstack([-gx, -gy, np.full_like(h, 2.6)])
 n /= np.linalg.norm(n, axis=2, keepdims=True)
 light = np.array([-0.35, -0.75, 0.6])
-shade = 0.62 + 0.36 * np.clip(n @ (light / np.linalg.norm(light)), -0.3, 1) + 0.07 * rough
+shade = 0.70 + 0.28 * np.clip(n @ (light / np.linalg.norm(light)), -0.3, 1) + 0.07 * rough
 edge = np.clip((0.80 - r + rough * 0.22 + wx * 0.16) / 0.34, 0, 1)
 alpha = edge * edge * (3 - 2 * edge) * np.clip((0.99 - r) / 0.1, 0, 1)
 g = np.clip(shade, 0, 1) * 255

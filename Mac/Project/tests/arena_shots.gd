@@ -236,9 +236,8 @@ func _head() -> void:
 	p.invulnerable = true
 	p.place(Transform3D(Basis(Vector3.UP, 0.4), Vector3(13, 0.1, 25)))
 	await _idle(0.3)
-	foe._to = p.global_position + Basis(Vector3.UP, 0.4) * Vector3(0, 0, -5.0)
-	foe.global_position = foe._to
-	foe._to_yaw = 0.4 + PI
+	foe.global_position = p.global_position + Basis(Vector3.UP, 0.4) * Vector3(0, 0, -5.0)
+	foe.yaw = 0.4 + PI
 	foe.set_physics_process(true)
 	foe.show()
 	p.select(2)

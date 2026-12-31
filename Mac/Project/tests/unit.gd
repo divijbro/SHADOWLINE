@@ -229,6 +229,7 @@ func test_adaptive_resolution() -> void:
 
 func test_scale_fits_the_screen() -> void:
 	equal(Hardware.fitting_scale("desktop_high", 1.0, Vector2i(1920, 1080)), 1.0, "1080p on High is drawn in full")
+	check(Hardware.fitting_scale("desktop_high", 1.0, Vector2i(2560, 1664), "Apple M5") < 0.8 and Hardware.fitting_scale("desktop_high", 1.0, Vector2i(2560, 1664), "Apple M5 Pro") == 1.0, "a MacBook Air draws a little smaller than its sharp screen, a Pro does not")
 	check(Hardware.fitting_scale("desktop_low", 0.75, Vector2i(3840, 2160)) < 0.5, "4K on Low is drawn smaller")
 	check(Hardware.fitting_scale("mobile_high", 0.8, Vector2i(2732, 2048)) < 0.7, "a large tablet is held to the budget")
 	for p in Settings.PRESETS:
@@ -256,7 +257,7 @@ func _hw(gpu: String, cores := 8, mem := 16384, extra := {}) -> Dictionary:
 
 func test_hardware_recommendation() -> void:
 	for row in [
-		[_hw("Apple M1", 8, 8192), "desktop_medium"], [_hw("Apple M5", 10, 16384), "desktop_medium"], [_hw("Apple M3 Max", 14, 36864), "desktop_ultra"],
+		[_hw("Apple M1", 8, 8192), "desktop_medium"], [_hw("Apple M4", 10, 16384), "desktop_medium"], [_hw("Apple M5", 10, 16384), "desktop_high"], [_hw("Apple M5", 10, 8192), "desktop_medium"], [_hw("Apple M4 Pro", 14, 24576), "desktop_high"], [_hw("Apple M3 Max", 14, 36864), "desktop_ultra"],
 		[_hw("NVIDIA GeForce RTX 4090", 24, 65536), "desktop_ultra"], [_hw("NVIDIA GeForce GTX 1650", 8, 16384), "desktop_medium"],
 		[_hw("Intel(R) UHD Graphics 620", 8, 8192), "desktop_low"], [_hw("Intel(R) Iris(R) Xe Graphics", 8, 16384), "desktop_low"],
 		[_hw("NVIDIA GeForce RTX 4090", 2, 65536), "desktop_low"], [_hw("NVIDIA GeForce RTX 4090", 24, 4096), "desktop_low"],

@@ -15,12 +15,18 @@ const START := {
 	"water": {"map": "arena_lake", "time": "golden", "weather": "clear"},
 	"scope": {"map": "arena_yard", "time": "golden", "weather": "clear"},
 	"guns": {"map": "arena_town", "time": "golden", "weather": "clear"},
+	"smoke": {"map": "arena_town", "time": "morning", "weather": "clear"},
+	"port": {"map": "arena_port", "time": "golden", "weather": "clear"},
+	"yard": {"map": "arena_yard", "time": "morning", "weather": "clear"},
+	"windows": {"map": "arena_hall", "time": "golden", "weather": "clear"},
+	"vote": {"map": "arena_town", "time": "golden", "weather": "clear"},
 	"hall": {"map": "arena_hall", "time": "midday", "weather": "clear"},
 }
 const DT := 1.0 / 60.0
 var _t := 0.0
 var _p: ArenaPlayer
 var _m: ArenaMatch
+var _spots := {}  # fighter -> [place, yaw], told to them every step as if it came over the network
 
 
 func _ready() -> void:
@@ -70,7 +76,18 @@ func _wait(s: float) -> void:
 func _step(i: int) -> void:
 	if Settings.args.has("still"):
 		RenderingServer.render_loop_enabled = i % 30 < 6
+	for f in _spots:
+		if not f.dead:
+			f.follow(_spots[f][0], _spots[f][1], 0.0, 0, f.gun, f._clock)
 	await get_tree().physics_frame
+
+
+func _stand(f: Fighter, at: Vector3, face: float) -> void:
+	f._glide.clear()
+	f.global_position = at
+	f.yaw = face
+	f.reset_physics_interpolation()
+	_spots[f] = [at, face]
 
 
 ## Enemies placed for a shot, facing the player.
@@ -80,9 +97,7 @@ func _foes(places: Array) -> Array[Fighter]:
 		if u is Fighter and _m.enemies(_m.me, u.uid) and out.size() < places.size():
 			var at: Vector3 = places[out.size()]
 			u.dead = false
-			u._to = at
-			u.global_position = at
-			u._to_yaw = atan2(at.x - _p.global_position.x, at.z - _p.global_position.z)
+			_stand(u, at, atan2(at.x - _p.global_position.x, at.z - _p.global_position.z))
 			u.set_physics_process(true)
 			u.show()
 			_m.health[u.uid] = Arsenal.HEALTH
@@ -104,7 +119,6 @@ func _alone() -> void:
 			u.set_physics_process(false)
 			u.hide()
 			u.global_position = Vector3(0, -60, 0)
-			u._to = u.global_position
 
 
 ## Down a street at a run, then a slide.
@@ -135,7 +149,7 @@ func _fight() -> void:
 	for i in 210:
 		var foe: Fighter = foes[0] if not foes[0].dead else foes[1]
 		for k in 2:
-			foes[k]._to.x += (0.9 if (i / 50 + k) % 2 == 0 else -0.9) * DT
+			_spots[foes[k]][0].x += (0.9 if (i / 50 + k) % 2 == 0 else -0.9) * DT
 		if not foe.dead:
 			_look_at(foe.aim_point(), 0.14)
 		if foe.dead:
@@ -153,7 +167,7 @@ func _frag() -> void:
 	var foes := _foes([Vector3(-7.2, 1.2, 22.6), Vector3(-9.2, 1.2, 23.9)])
 	for f in foes:
 		_m.health[f.uid] = 150.0  # already hurt, as after a burst
-	var spot := (foes[0]._to + foes[1]._to) * 0.5
+	var spot: Vector3 = (_spots[foes[0]][0] + _spots[foes[1]][0]) * 0.5
 	await _roll()
 	for i in 210:
 		_look_at(spot + Vector3.UP * 1.0, 0.1)
@@ -170,7 +184,7 @@ func _strike() -> void:
 	await _roll()
 	for i in 130:
 		if not foe.dead:
-			_look_at(foe._to + Vector3.UP * 1.35, 0.1)
+			_look_at(foe.global_position + Vector3.UP * 1.35, 0.1)
 		if i in [14, 64]:
 			_p.strike()
 		await _step(i)
@@ -258,9 +272,7 @@ func _scope() -> void:
 	foe.dead = false
 	_m.health[foe.uid] = 200.0  # already hurt
 	_m._safe[foe.uid] = 0.0
-	foe._to = Vector3(0.4, 0.1, 3.0)
-	foe.global_position = foe._to
-	foe._to_yaw = PI + 0.5
+	_stand(foe, Vector3(0.4, 0.1, 3.0), PI + 0.5)
 	foe.set_physics_process(true)
 	foe.show()
 	await _roll()
@@ -305,6 +317,73 @@ func _hall() -> void:
 	await _roll()
 	for i in 125:
 		_p.yaw -= deg_to_rad(9.0) * DT
+		await _step(i)
+
+
+## Smoke between you and two enemies, and round the side of it.
+func _smoke() -> void:
+	_put(Vector3(5.5, 1.25, 23.6), 90, 0)
+	_p.select(2)
+	var foes := _foes([Vector3(-4.6, 1.2, 22.6), Vector3(-5.8, 1.2, 24.2)])
+	await _roll()
+	for i in 230:
+		_look_at((foes[0].global_position + foes[1].global_position) * 0.5 + Vector3.UP * (1.2 if i > 60 else -1.6 if i > 24 else 1.2), 0.08)
+		if i == 48:
+			_p.throw_smoke()
+		await _step(i)
+
+
+## Along the quay towards the crane and the ship.
+func _port() -> void:
+	_alone()
+	_put(Vector3(-30, 0.2, 17.0), -80, 6)
+	_p.select(3)
+	await _roll()
+	Input.action_press("move_forward")
+	Input.action_press("sprint")
+	for i in 210:
+		_p.yaw += deg_to_rad(8.0) * DT
+		await _step(i)
+	Input.action_release("sprint")
+	Input.action_release("move_forward")
+
+
+func _yard() -> void:
+	_alone()
+	_put(Vector3(-22, 0.2, -6), -90, 0)
+	_p.select(6)
+	await _roll()
+	Input.action_press("move_forward")
+	for i in 150:
+		if i == 62:
+			Input.action_release("move_forward")
+		_p.yaw += deg_to_rad(14.0) * DT
+		await _step(i)
+	Input.action_release("move_forward")
+
+
+func _windows() -> void:
+	_alone()
+	_put(Vector3(21.0, 4.1, 17.4), 214, 6)
+	_p.select(3)
+	await _roll()
+	for i in 150:
+		_p.yaw -= deg_to_rad(10.0) * DT
+		await _step(i)
+
+
+## The end of a match, and a vote for the next map.
+func _vote() -> void:
+	_put(Vector3(0, 4.25, -20), 180, 3)
+	for u in _m.roster:
+		_m.roster[u].kills = 7 + u if _m.enemies(_m.me, u) else 14 + u
+	await _roll()
+	for i in 20:
+		await _step(i)
+	Net.event.rpc("over", {"roster": _m.roster, "winner": "team%d" % _m.roster[_m.me].team, "awards": {}})
+	for i in 130:
+		if i == 60:
+			(Game._screen as MatchScreen)._vote("arena_port")
 		await _step(i)
 
 

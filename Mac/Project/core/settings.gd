@@ -7,7 +7,7 @@ const PRESETS := {
 	"mobile_medium": {"scale": 0.7, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 1024, "shadow_quality": 0, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 0, "ssao": false, "ssil": false, "ssr": false, "ssr_out": false, "sdfgi": false, "volumetric": false, "glow": false, "lod": 4.0, "distance": 0.65, "particles": 0.45, "anisotropy": 2, "fxaa": false, "smaa": false, "sharpen": 0.2, "surface": 1, "sharp_textures": false, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 45, "adaptive": true, "clouds": 4, "water": 0, "shafts": true, "grass": 0.35, "rays": 0},
 	"mobile_high": {"scale": 0.8, "upscaler": 0, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "ssr_out": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.6, "anisotropy": 2, "fxaa": false, "smaa": false, "sharpen": 0.15, "surface": 1, "sharp_textures": false, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 60, "adaptive": true, "clouds": 6, "water": 0, "shafts": true, "grass": 0.6, "rays": 0},
 	"desktop_low": {"scale": 0.75, "upscaler": 1, "msaa": 0, "taa": false, "shadow_size": 2048, "shadow_quality": 1, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 1, "ssao": false, "ssil": false, "ssr": false, "ssr_out": false, "sdfgi": false, "volumetric": false, "glow": true, "lod": 2.0, "distance": 0.8, "particles": 0.5, "anisotropy": 2, "fxaa": true, "smaa": false, "sharpen": 0.25, "surface": 1, "sharp_textures": false, "hd_textures": false, "probes": true, "dof": false, "motion_blur": false, "grain": false, "fps_cap": 0, "adaptive": true, "clouds": 5, "water": 0, "shafts": true, "grass": 0.5, "rays": 0},
-	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 2, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 2, "ssao": true, "ssil": false, "ssr": false, "ssr_out": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 2, "fxaa": false, "smaa": false, "sharpen": 0.25, "surface": 1, "sharp_textures": false, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": true, "clouds": 8, "water": 1, "shafts": true, "grass": 0.75, "rays": 8},
+	"desktop_medium": {"scale": 0.77, "upscaler": 1, "msaa": 1, "taa": false, "shadow_size": 2048, "shadow_quality": 3, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 2, "ssao": true, "ssil": false, "ssr": false, "ssr_out": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.0, "particles": 1.0, "anisotropy": 2, "fxaa": false, "smaa": false, "sharpen": 0.25, "surface": 1, "sharp_textures": false, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": true, "clouds": 8, "water": 1, "shafts": true, "grass": 0.75, "rays": 8},
 	"desktop_high": {"scale": 1.0, "upscaler": 0, "msaa": 0, "taa": false, "shadow_size": 4096, "shadow_quality": 3, "sun_shadows": true, "sun_disc": false, "lamp_shadows": 4, "ssao": true, "ssil": false, "ssr": true, "ssr_out": false, "sdfgi": false, "volumetric": true, "glow": true, "lod": 1.0, "distance": 1.25, "particles": 1.0, "anisotropy": 2, "fxaa": false, "smaa": true, "sharpen": 0.2, "surface": 2, "sharp_textures": true, "hd_textures": false, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": true, "clouds": 12, "water": 1, "shafts": true, "grass": 1.0, "rays": 14},
 	"desktop_ultra": {"scale": 1.0, "upscaler": 0, "msaa": 2, "taa": false, "shadow_size": 8192, "shadow_quality": 4, "sun_shadows": true, "sun_disc": true, "lamp_shadows": 10, "ssao": true, "ssil": true, "ssr": true, "ssr_out": true, "sdfgi": true, "volumetric": true, "glow": true, "lod": 0.5, "distance": 1.6, "particles": 1.5, "anisotropy": 4, "fxaa": false, "smaa": true, "sharpen": 0.2, "surface": 2, "sharp_textures": true, "hd_textures": true, "probes": true, "dof": true, "motion_blur": false, "grain": true, "fps_cap": 0, "adaptive": false, "clouds": 18, "water": 1, "shafts": true, "grass": 1.0, "rays": 22},
 }
@@ -159,7 +159,7 @@ func render_scale() -> float:
 	if safe_mode() or Hardware.is_virtual(hardware):
 		return 0.4
 	var w := DisplayServer.window_get_size() if DisplayServer.get_name() != "headless" else Vector2i(1280, 720)
-	return Hardware.fitting_scale(active_name, active.scale, w)
+	return Hardware.fitting_scale(active_name, active.scale, w, str(hardware.get("gpu", "")))
 
 
 func uses_absolute_mouse() -> bool:
@@ -236,7 +236,7 @@ static func _apply_choices(a: Dictionary, g: Dictionary) -> void:
 	if g.fx_upscaler >= 0:
 		a.upscaler = clampi(g.fx_upscaler, 0, UPSCALERS.size() - 1)
 	if g.fx_shadows >= 0:
-		var s: Array = [[1024, 0, false, 0], [2048, 1, true, 1], [2048, 2, true, 2], [4096, 3, true, 4], [8192, 4, true, 8]][clampi(g.fx_shadows, 0, 4)]
+		var s: Array = [[1024, 0, false, 0], [2048, 1, true, 1], [2048, 3, true, 2], [4096, 3, true, 4], [8192, 4, true, 8]][clampi(g.fx_shadows, 0, 4)]
 		a.shadow_size = s[0]
 		a.shadow_quality = s[1]
 		a.sun_shadows = s[2]
