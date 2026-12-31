@@ -63,7 +63,7 @@ func chat(raw: String) -> void:
 		return
 	var uid := arena().uid_of(multiplayer.get_remote_sender_id())
 	var text := clean_text(raw)
-	if uid < 0 or text == "" or not may_talk(uid, Time.get_ticks_msec() / 1000.0):
+	if uid <= 0 or text == "" or not may_talk(uid, Time.get_ticks_msec() / 1000.0):
 		return
 	_relay(uid, text)
 

@@ -1455,6 +1455,28 @@ func test_strike_claims() -> void:
 	equal(m.health[foe], Arsenal.HEALTH - 130.0, "accepts an honest one, and not two in a row")
 
 
+func test_muting() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	var a := m._enlist("Sam", 50, false)
+	var b := m._enlist("sam", 51, false)
+	equal([m.roster[a].name, m.roster[b].name], ["Sam", "sam 2"], "two people with one name are told apart")
+	var box: ChatBox = Game._chat
+	box._lines.clear()
+	box._send("/mute SAM")
+	equal(box._lines.size(), 1, "muting answers, and is not sent to anybody")
+	Net.chatted.emit("Sam", "one", Color.WHITE)
+	Net.chatted.emit("sam 2", "two", Color.WHITE)
+	equal(box._lines.map(func(l): return l[1]).slice(1), ["two"], "only that person goes quiet")
+	box._send("/unmute sam")
+	Net.chatted.emit("Sam", "three", Color.WHITE)
+	equal(box._lines[-1][1], "three", "and can be heard again")
+	box._send("/mute nobody")
+	check(box.muted.is_empty(), "a name that is not here mutes nobody")
+	await Game.to_menu()
+
+
 func test_hold_out() -> void:
 	var c := ArenaMatch.checked({"mode": "waves", "waves": 2, "goal": 60})
 	equal([c.goal, c.fighters], [2, Net.MAX_PLAYERS], "Hold out counts waves")

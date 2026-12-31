@@ -24,6 +24,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Footsteps on boards and on grass have their own sounds, and shots into wood, grass and snow throw dust of the right colour without sparks. The grass at Stillwater used to sound like snow
 - Each match opens with the map's name, what wins, and which colour your team wears
 - Loading no longer lowers the resolution of the match that follows it
+- Chat: `/mute Name` hides one person's messages. Two people with the same name are told apart with a number
 - Awards at the end of a match, such as Sharpshooter, Long shot and Team player, shown beside each name
 - Close strike: press V, R3 or the strike button to hit someone within arm's reach. Two hits take them down
 - Sliding: press crouch while sprinting

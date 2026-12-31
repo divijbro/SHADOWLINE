@@ -315,6 +315,12 @@ func ranking() -> Array:
 func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	var uid := _next
 	_next += 1
+	# Two people may have picked the same name, and everybody has to be told apart.
+	var plain := who
+	var again := 2
+	while roster.values().any(func(r): return str(r.name).to_lower() == who.to_lower()):
+		who = "%s %d" % [plain.left(13), again]
+		again += 1
 	var count := [0, 0]
 	for r in roster.values():
 		count[r.team] += 1

@@ -5,6 +5,7 @@ extends Control
 const SHOWN := 7
 const FADE := 9.0
 var level: Level
+var muted := {}  # names in lower case. Lasts until the game closes
 var _lines: Array = []  # [name, text, color, seconds]
 var _entry: LineEdit
 var _button: Button
@@ -15,7 +16,7 @@ func _ready() -> void:
 	mouse_filter = MOUSE_FILTER_IGNORE
 	_entry = LineEdit.new()
 	_entry.max_length = Net.CHAT_LENGTH
-	_entry.placeholder_text = "Message everyone"
+	_entry.placeholder_text = "Message everyone, or /mute a name"
 	_entry.add_theme_font_size_override("font_size", 20)
 	_entry.visible = false
 	_entry.context_menu_enabled = false
@@ -23,7 +24,9 @@ func _ready() -> void:
 	add_child(_entry)
 	_button = UiKit.button("Chat", open, 20)
 	add_child(_button)
-	Net.chatted.connect(add_line)
+	Net.chatted.connect(func(who: String, text: String, tone: Color):
+		if not muted.has(who.to_lower()):
+			add_line(who, text, tone))
 
 
 func bind(l: Level) -> void:
@@ -57,8 +60,26 @@ func close() -> void:
 
 
 func _send(text: String) -> void:
-	Net.say(text)
+	if not _command(text.strip_edges()):
+		Net.say(text)
 	close()
+
+
+## "/mute Name" hides what that person writes, on this device only. "/unmute Name" shows it again.
+func _command(text: String) -> bool:
+	var word := text.get_slice(" ", 0).to_lower()
+	if word not in ["/mute", "/unmute"]:
+		return false
+	var who := text.substr(word.length()).strip_edges()
+	var here := level.arena.roster.values().filter(func(r): return not r.bot and str(r.name).to_lower() == who.to_lower()) if is_instance_valid(level) and level.arena else []
+	if word == "/unmute":
+		add_line("Chat", "You will see %s again" % who if muted.erase(who.to_lower()) else "Nobody called %s is muted" % who, UiKit.AMBER)
+	elif here:
+		muted[who.to_lower()] = true
+		add_line("Chat", "%s is muted. Type /unmute %s to undo it" % [here[0].name, here[0].name], UiKit.AMBER)
+	else:
+		add_line("Chat", "Type /mute and the name of someone in this match", UiKit.AMBER)
+	return true
 
 
 func add_line(who: String, text: String, tone: Color) -> void:
