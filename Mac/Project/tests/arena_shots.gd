@@ -144,6 +144,21 @@ func _ready() -> void:
 				rm.strike(rm.me, u, 999.0, 0, false, Vector3.ZERO)
 		await _idle(0.6)
 		await _shot("rounds_won")
+	elif set_name == "star":
+		Settings.data.game.tips = false
+		for map: String in ["arena_town", "arena_hall", "arena_yard", "arena_lake", "arena_port"]:
+			await Game.start_match({"map": map, "mode": "teams", "fighters": 8, "seed": 7, "day": 0, "time": "golden", "weather": "clear"})
+			await _idle(1.0)
+			var sm := Game.level.arena
+			var who: int = sm.me if map == "arena_town" else sm.roster.keys()[2]
+			sm.roster[who].kills = 14
+			sm.roster[who].deaths = 5
+			Net.event.rpc("over", {"roster": sm.roster, "winner": "team%d" % sm.roster[who].team, "awards": {who: "Sharpshooter, 6 headshots"}})
+			await _idle(2.0)
+			await _shot("star_" + map)
+			if map == "arena_town":
+				await _idle(4.0)
+				await _shot("star_results")
 	elif set_name == "vote":
 		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 12, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var vm := Game.level.arena

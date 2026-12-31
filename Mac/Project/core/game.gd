@@ -296,7 +296,19 @@ func match_over() -> void:
 	get_tree().paused = false
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	Audio.play("checkpoint", 0.0)
-	show_screen(MatchScreen.new())
+	var star := level.arena.star()
+	if star and (not Settings.args.has("tool") or Settings.args.has("star")):
+		show_star(star)
+	else:
+		show_screen(MatchScreen.new())
+
+
+## Tool runs go straight to the results, unless they ask with --star.
+func show_star(uid: int) -> void:
+	_arena_hud.visible = false
+	_touch.visible = false
+	level.add_child(StarTurn.new(level.arena, uid))
+	show_screen(StarScreen.new(level.arena, uid))
 
 
 func surviving() -> bool:
@@ -554,7 +566,7 @@ func _process(delta: float) -> void:
 	_chat.visible = in_match() and mode == Mode.PLAYING
 	_hud.modulate.a = 0.0 if mode in [Mode.PAUSED, Mode.PHOTO] or _screen is SurvivalScreen or _screen is DownScreen else 1.0
 	if _post:
-		_post.visible = mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] and (Settings.active_name != "mobile_low" or (is_instance_valid(level) and level.living and level.living.under > 0.0))
+		_post.visible = (mode in [Mode.PLAYING, Mode.DOWN, Mode.MENU, Mode.PAUSED, Mode.PHOTO] or _screen is StarScreen) and (Settings.active_name != "mobile_low" or (is_instance_valid(level) and level.living and level.living.under > 0.0))
 		var hidden := 0.0
 		var hurt := 0.0
 		if is_instance_valid(level) and is_instance_valid(level.player):

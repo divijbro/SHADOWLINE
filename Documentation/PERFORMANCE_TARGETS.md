@@ -163,7 +163,7 @@ High now leaves out what could hardly be seen: screen-space reflections outdoors
 
 A whole 8-minute match on Stillwater with 45e9e08, High, 1080p, 8 fighters, automatic resolution on, without a frame limit: 73.5 frames a second on average, 95% of frames within 16.7 ms. 14 of 480 seconds were under 60, all after the first five and a half minutes, when the computer was warm. The slowest second had 49. Resolution stayed at 1.00 until then, and between 0.84 and 1.00 afterwards.
 
-A whole 8-minute match in Old Town with ad8ff31, High, sized for the MacBook's own screen (2560x1664), held at 60, automatic resolution on, without a window: 60.0 frames a second on average, 17 seconds with 59 frames and none with fewer. The resolution stayed at 0.78 of full throughout. 95% of frames came within 20.5 ms, so they were not perfectly evenly spaced.
+A whole 8-minute match in Old Town with ad8ff31, High, sized for the MacBook's own screen (2560x1664), held at 60, automatic resolution on, without a window: 60.0 frames a second on average, 17 seconds with 59 frames and none with fewer. The resolution stayed at 0.78 of full throughout. 95% of frames came within 20.5 ms, so they were not perfectly evenly spaced. The frame limit causes that, not the drawing: with 317b387 the same view was even without a limit (11 to 14 ms) and just as uneven with the 3D picture off. Short sleeps end late on this Mac when nothing is on screen. A run in a window with vsync has not been measured.
 
 Smoke costs 0.1 to 0.2 ms seen from 8 metres, about 1 ms from inside one cloud, and 2.5 to 5 ms with three clouds round the camera.
 

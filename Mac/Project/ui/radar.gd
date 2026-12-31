@@ -58,9 +58,16 @@ func _process(_delta: float) -> void:
 		queue_redraw()
 
 
+## Whose surroundings to show: this player's, or those of the teammate they are watching.
+func eyes() -> Node3D:
+	var p := level.player as ArenaPlayer
+	var f: Node3D = level.arena.units.get(p.watching) if p and p.watching and level.arena else null
+	return f if is_instance_valid(f) else level.player
+
+
 ## Where a point in the world lies on the radar.
 func spot(p: Vector3) -> Vector2:
-	var me := level.player
+	var me := eyes()
 	var to := Vector2(p.x - me.global_position.x, p.z - me.global_position.z)
 	return size * 0.5 + to.rotated(me.yaw) * (size.x * 0.5 / REACH)
 
@@ -69,7 +76,7 @@ func _draw() -> void:
 	if not is_instance_valid(level) or level.arena == null or not is_instance_valid(level.player):
 		return
 	var a := level.arena
-	var me := level.player
+	var me := eyes()
 	var k := size.x * 0.5 / REACH
 	draw_rect(Rect2(Vector2.ZERO, size), Color(0.012, 0.016, 0.022, 0.62))
 	if _ground:

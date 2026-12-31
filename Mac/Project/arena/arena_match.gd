@@ -673,6 +673,14 @@ func _verdict() -> String:
 	return "draw" if r.size() > 1 and standing(r[0]) == standing(r[1]) else "uid%d" % r[0]
 
 
+## The player of the match: the best of the winning side. 0 when nobody earned it.
+func star() -> int:
+	if practice():
+		return 0
+	var best := listed().filter(func(u): return units.has(u) and (hold != null or not teams() or winner == "draw" or winner == "team%d" % roster[u].team))
+	return best[0] if best and roster[best[0]].kills > 0 else 0
+
+
 func did_win() -> bool:
 	return winner == "uid%d" % me or (roster.has(me) and winner == "team%d" % roster[me].team)
 

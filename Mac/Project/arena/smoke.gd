@@ -7,7 +7,7 @@ const LIFE := 11.0
 const GROW := 1.1
 const THIN := 2.2  # the last seconds, while it fades
 const REACH := 3.3
-const DEEP := 1.5  # metres of smoke that nobody can see through
+const DEEP := 1.8  # metres of smoke that hide somebody. Measured in pictures: at 1.5 part of a fighter still shows
 
 var arena: ArenaMatch
 var age := 0.0

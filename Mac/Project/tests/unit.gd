@@ -1779,6 +1779,33 @@ func test_showdown() -> void:
 	await Game.to_menu()
 
 
+func test_star() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 6, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	equal(m.star(), 0, "nobody is the star of a match without takedowns")
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	m.roster[foe].kills = 9
+	m.roster[m.me].kills = 4
+	m.winner = "team%d" % m.roster[m.me].team
+	equal(m.star(), m.me, "the star comes from the side that won")
+	m.winner = "draw"
+	equal(m.star(), foe, "or is the best of all after a draw")
+	m.over = true
+	Game.mode = Game.Mode.DEBRIEF
+	Game.show_star(foe)
+	await get_tree().process_frame
+	var turn: StarTurn = Game.level.find_children("*", "StarTurn", false, false)[0]
+	check(turn.cam.current, "the camera goes to them")
+	var world := Game.level.get_world_3d().direct_space_state
+	check(world.intersect_ray(PhysicsRayQueryParameters3D.create(turn.cam.global_position, turn.global_position + Vector3.UP * 1.3, 1)).is_empty(), "with nothing in the way")
+	(Game._screen as StarScreen)._left = 0.01
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(Game._screen is MatchScreen, "and then the results come")
+	await Game.to_menu()
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena
