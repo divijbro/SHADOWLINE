@@ -29,7 +29,7 @@ func _ready() -> void:
 	var feed := []
 	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
 	var heard := []
-	var together := 0.0
+	var side_by_side := 0.0
 	Net.chatted.connect(func(who: String, text: String, _tone: Color): heard.append(who + ": " + text))
 	var seconds := float(a.get("seconds", 60))
 	var t := 0.0
@@ -40,6 +40,7 @@ func _ready() -> void:
 	var worst_y := 0.0
 	var upstairs := 0.0
 	var alive := 0.001
+	var together := 0.0
 	var next := 0.0
 	var claims := 0
 	var moved := 0.0
@@ -67,6 +68,8 @@ func _ready() -> void:
 			if uid != m.me:
 				upstairs += dt if u.global_position.y > 2.3 else 0.0
 				alive += dt
+				if m.teams() and m.units.values().any(func(o): return o != u and not o.dead and not m.enemies(uid, o.uid) and o.global_position.distance_to(u.global_position) < 9.0):
+					side_by_side += dt
 			if last.has(uid):
 				var d: float = Vector2(u.global_position.x - last[uid].x, u.global_position.z - last[uid].z).length()
 				walked[uid] = walked.get(uid, 0.0) + (d if d < 1.0 else 0.0)
@@ -113,6 +116,8 @@ func _ready() -> void:
 	if m.over:
 		print("OVER %s, awards %s" % [m.winner, m.awards])
 	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
+	if m.teams():
+		print("bots spent %d%% of their time within 9 m of someone on their side" % roundi(100.0 * side_by_side / maxf(alive, 0.01)))
 	print("bots spent %d%% of their time above 2.3 m" % roundi(100.0 * upstairs / alive))
 	if m._witness.believed + m._witness.refused > 0:
 		print("shots from other devices: %d believed, %d refused" % [m._witness.believed, m._witness.refused])
