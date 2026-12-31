@@ -266,7 +266,8 @@ func apply_quality() -> void:
 	var rd: bool = Settings.hardware.get("method", "") == "forward_plus"
 	env.ssao_enabled = q.ssao and rd
 	env.ssil_enabled = q.ssil and rd
-	env.ssr_enabled = q.ssr and rd
+	# Dry ground outdoors has next to nothing to mirror. The sky switches this on when it rains.
+	env.ssr_enabled = q.ssr and rd and (q.ssr_dry or living == null or indoor)
 	env.sdfgi_enabled = q.sdfgi and rd
 	env.volumetric_fog_enabled = q.volumetric and rd and fog_volumetric > 0.0
 	env.glow_enabled = q.glow

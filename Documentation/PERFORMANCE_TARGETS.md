@@ -132,6 +132,27 @@ Measured on 30 December 2026 with `tests/bench.gd` (`--tool=bench`) on a cloud c
 
 To repeat on a real device: `godot --path Mac/Project -- --tool=bench --preset=desktop_medium --out=FILE`.
 
+## What each effect costs on High
+Measured on the MacBook with Apple M5 at 1920 x 1080 without a window, on version 11070bf, 31 December 2026. Each number is the time per frame saved by the change, in milliseconds.
+
+| Change | Stillwater by day | Switchyard with long shadows | Old Town |
+|---|---|---|---|
+| Whole frame, for scale | 12.95 | 15.99 | 9.61 |
+| No sun shadows | 2.45 | 4.54 | 1.84 |
+| Shadow map 2048 instead of 4096 | 1.11 | 2.23 | 0.71 |
+| No screen-space reflections | 1.08 | 1.26 | 1.23 |
+| Slanted textures at 4x instead of 16x | 0.97 | 0.94 | 0.15 |
+| Simplest surfaces | 0.72 | 1.05 | 0.51 |
+| No SMAA | 0.79 | 0.78 | 0.32 |
+| No bloom | 0.82 | 0.52 | 0.57 |
+| No volumetric fog | 0.56 | 0.46 | 0.42 |
+| No ambient occlusion | 0.33 | 0.42 | 0.38 |
+| No sun shafts on screen | 0.10 | 1.07 | 0 |
+
+Grain, clouds, grass, window shafts, particles and detail distance cost 0.3 ms or less.
+
+High now leaves out what could hardly be seen: reflections on dry ground outdoors, slanted textures beyond 4x, and sun shafts too faint to notice.
+
 ## Measured results, version 1.0.1 (before the graphics upgrade)
 **Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery at 14%. Version 1.0.1 built app, 1920 x 1080 window, 30 December 2026.
 

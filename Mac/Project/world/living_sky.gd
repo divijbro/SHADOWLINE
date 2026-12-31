@@ -316,7 +316,11 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	sun.light_energy = key_power
 	sun.visible = key_power > 0.004
 	# Low sun and thin cloud both soften shadows.
-	sun.light_angular_distance = lerpf(0.6, 2.4, smoothstep(0.3, 0.9, s.cover))
+	# A sun with a size makes shadows softer the further they fall, but it costs time and leaves speckles on rough
+	# ground. Without it every edge is equally soft.
+	var veil := smoothstep(0.3, 0.9, s.cover)
+	sun.light_angular_distance = lerpf(0.6, 2.4, veil) if Settings.active.sun_disc else 0.0
+	sun.shadow_blur = 1.4 if Settings.active.sun_disc else lerpf(1.2, 2.6, veil)
 	sun.light_volumetric_fog_energy = 0.22 + s.dawn * 0.30 + s.mist * 0.2
 	env.ambient_light_color = s.ambient.lerp(Color(0.78, 0.86, 1.0), flash * 0.7)
 	env.ambient_light_energy = s.lift * level.ambient_scale * (1.0 + flash * 2.6) * (1.15 if Settings.hardware.get("method", "") != "forward_plus" else 1.0)
@@ -336,6 +340,10 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	var low: float = 1.0 - smoothstep(0.03, 0.14, absf(s.sun_dir.y - 0.02))
 	env.adjustment_saturation = 1.24 - s.grey * 0.18 - maxf(s.night * 0.30, low * 0.26)
 	env.tonemap_exposure = level.exposure * s.expose * Settings.data.graphics.brightness * (0.62 if gl else 1.0)
+	if Settings.active.ssr and not Settings.active.ssr_dry and not level.indoor and Settings.hardware.get("method", "") == "forward_plus":
+		var wet: float = s.wet * (1.0 - level.cold)
+		if env.ssr_enabled != (wet > (0.03 if env.ssr_enabled else 0.08)):
+			env.ssr_enabled = not env.ssr_enabled
 	RenderingServer.global_shader_parameter_set("cloud_now", Vector4(_drift.x, _drift.y, 1.0 - s.cover, 0.42 * smoothstep(0.1, 0.4, s.cover) * (1.0 - smoothstep(0.8, 0.98, s.cover)) * clampf(key_power * 0.5, 0.0, 1.0) if Settings.active.surface >= 1 else 0.0))
 	RenderingServer.global_shader_parameter_set("rain_now", Vector4(s.rain * (1.0 - level.cold), smoothstep(0.35, 1.0, s.wet) * (1.0 - level.cold), maxf(clock, 0.001), s.wet * (1.0 - level.cold * 0.75)))
 
@@ -499,7 +507,14 @@ func rays(cam: Camera3D) -> Dictionary:
 	var at := cam.unproject_position(cam.global_position + dir * 500.0) / get_viewport().get_visible_rect().size
 	var k: float = smoothstep(0.15, 0.55, ahead) * (1.0 - smoothstep(0.55, 0.95, state.cover) * 0.8) * (1.0 - state.grey)
 	var low: float = 1.0 - smoothstep(0.35, 0.85, state.sun_dir.y) * 0.65
-	return {"at": at, "color": state.sun * clampf(state.power * 0.8, 0.0, 1.0) * k * low * (0.75 + state.dawn * 0.35) if by_day else Color(0.45, 0.55, 0.9) * k * 0.25 * state.moon}
+	var color: Color = state.sun * clampf(state.power * 0.8, 0.0, 1.0) * k * low * (0.75 + state.dawn * 0.35) if by_day else Color(0.45, 0.55, 0.9) * k * 0.25 * state.moon
+	# The brightest any point of the picture can get, by the same falloff as in post.gdshader. Too faint to see is
+	# not worth its time, about a millisecond on a laptop.
+	var near := 1.0 - smoothstep(0.1, 1.1, ((at - at.clamp(Vector2.ZERO, Vector2.ONE)) * Vector2(1.6, 1.0)).length())
+	var most := maxf(color.r, maxf(color.g, color.b)) * near * near
+	if most < 0.02:
+		return {}
+	return {"at": at, "color": color * smoothstep(0.02, 0.05, most)}
 
 
 func _exit_tree() -> void:

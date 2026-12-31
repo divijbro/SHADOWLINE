@@ -1502,6 +1502,22 @@ func test_even_movement() -> void:
 		check(behind < 0.05 + 0.09 + line[0] * 1.3, "and they are shown %.0f ms late at most" % (behind * 1000.0))
 
 
+func test_faint_sun_rays_are_skipped() -> void:
+	await Game.start_match({"map": "arena_lake", "mode": "teams", "fighters": 2, "minutes": 5, "day": 0, "seed": 7, "time": "golden", "weather": "clear"})
+	var sky := Game.level.living
+	await get_tree().process_frame
+	var cam := Camera3D.new()
+	Game.level.add_child(cam)
+	cam.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	cam.global_position = Vector3(0, 6, 0)
+	var sun: Vector3 = sky.state.sun_dir
+	cam.look_at(cam.global_position + sun)
+	check(not sky.rays(cam).is_empty(), "looking at a low sun shows its rays")
+	cam.look_at(cam.global_position + sun.rotated(Vector3.UP, deg_to_rad(78.0)))
+	check(sky.rays(cam).is_empty(), "far to the side they are too faint to work out")
+	check(Settings.PRESETS.desktop_high.ssr and not Settings.PRESETS.desktop_high.ssr_dry and Settings.PRESETS.desktop_ultra.ssr_dry, "High mirrors wet ground only, Ultra all of it")
+
+
 func test_addresses() -> void:
 	equal(Net.split_address(" 192.168.1.20 "), ["192.168.1.20", Net.PORT], "an address alone uses the game's port")
 	equal(Net.split_address("play.example.com:5000"), ["play.example.com", 5000], "an address can name another")
