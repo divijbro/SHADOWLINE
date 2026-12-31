@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.0.0, not yet released
+## 2.0.0, 31 December 2026
 SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Their files and tests stay in the project.
 
 - Coins, earned only by playing: 10 for a takedown, 5 more for a headshot or a streak of three, 20 for finishing a match and 50 for winning. There is no way to pay with money

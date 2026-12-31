@@ -16,14 +16,14 @@ A fast first-person arena shooter. Ten guns, all unlocked for everyone from the 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
 
 ## Play
-Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0, described here, is not published yet: the downloads there are the earlier story game.
+Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0 is the multiplayer game described here. The 1.0.0 downloads are the earlier story game.
 
 | Platform | File | Tested |
 |---|---|---|
-| macOS | `SHADOWLINE-2.0.0-macOS.zip` | Test build starts on an Apple M5 and passes an automated match, without a window. Not played by a person yet |
-| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | x86_64 test build made. It plays matches under Wine on Linux, and has never run on real Windows |
-| Android | `SHADOWLINE-2.0.0-Android.apk` | Test build made, never run on a device |
-| iPad | `SHADOWLINE-2.0.0-iPad-Xcode.zip` | 2.0.0 not yet built. You must sign it in Xcode |
+| macOS | `SHADOWLINE-2.0.0-macOS.zip` | Starts on an Apple M5 and passes an automated match, without a window. No hand testing recorded |
+| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | The x86_64 test build plays matches under Wine on Linux. Neither has run on real Windows |
+| Android | `SHADOWLINE-2.0.0-Android.apk` | Built and signed, never run on a device |
+| iPad | `SHADOWLINE-2.0.0-iPad-Xcode.zip` | Xcode project, never run on an iPad. You must sign it in Xcode |
 
 The builds are not signed by Apple or Microsoft, so expect a warning on first launch. Each download explains what to do. The first launch also takes longer while graphics are prepared.
 
