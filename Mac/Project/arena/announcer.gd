@@ -22,6 +22,11 @@ func run(delta: float, m: ArenaMatch) -> Array:
 			_said[m.hold.number] = true
 			return ["You are the last one standing", false]
 		return []
+	if m.rounds and not m.rounds.resting and not _said.has(m.rounds.number) and not m.units[m.me].dead:
+		var ours: int = m.roster[m.me].team
+		if m.rounds.up(ours) == 1 and m.rounds.up(1 - ours) > 0 and m.rounds.left < Rounds.LONG - 3.0 and m.roster.values().filter(func(r): return r.team == ours).size() > 1:
+			_said[m.rounds.number] = true
+			return ["You are the last one standing", false]
 	var s := m.scores()
 	var goal: int = m.config.goal
 	var close := maxi(roundi(goal * 0.1), 1)

@@ -13,7 +13,7 @@ const PORT := 47810
 const FIND_PORT := 47811
 const MAX_PLAYERS := 12
 const HEADER := "SHADOWLINE"
-const SPEECH := 4  # goes up whenever the messages change, so that builds which cannot understand each other say so
+const SPEECH := 5  # goes up whenever the messages change, so that builds which cannot understand each other say so
 
 var online := false
 var config: Dictionary = {}

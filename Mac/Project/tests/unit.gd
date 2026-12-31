@@ -1717,6 +1717,68 @@ func test_host_leaving() -> void:
 	check(Net.near("172.20.1.1") and not Net.near("172.40.1.1") and not Net.near("81.2.69.160"), "only home addresses are passed on")
 
 
+func test_showdown() -> void:
+	equal(Rounds.verdict([2, 1], [10.0, 500.0]), 0, "more people up takes the round")
+	equal(Rounds.verdict([2, 2], [300.0, 420.0]), 1, "then more health")
+	equal(Rounds.verdict([0, 0], [0.0, 0.0]), -1, "and nobody, when all went down together")
+	var c := ArenaMatch.checked({"mode": "rounds", "rounds": 2, "goal": 60})
+	equal(c.goal, 2, "rounds are the goal")
+	check(MainMenu.choices_for("rounds").has("rounds") and not MainMenu.choices_for("rounds").has("goal") and not MainMenu.choices_for("teams").has("rounds"), "the menu asks what matters")
+	await Game.start_match({"map": "arena_yard", "mode": "rounds", "rounds": 2, "fighters": 6, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	var ours: int = m.roster[m.me].team
+	equal([m.rounds.number, m.rounds.up(0), m.rounds.up(1)], [1, 3, 3], "everybody starts the first round")
+	var ends := [m.rounds.end_of(0), m.rounds.end_of(1)]
+	for u in m.units:
+		check(m.units[u].global_position.distance_to(ends[m.roster[u].team]) < m.units[u].global_position.distance_to(ends[1 - m.roster[u].team]), "%s starts at the right end" % m.roster[u].name)
+	var foes: Array = m.roster.keys().filter(func(u): return m.enemies(m.me, u))
+	var coins := m.earned
+	for u in foes:
+		m._safe.erase(u)
+		m.strike(m.me, u, 999.0, 0, false, Vector3.ZERO)
+	check(m._due.is_empty(), "nobody comes back during a round")
+	m.rounds.run(0.1)
+	equal([m.points[ours], m.rounds.resting, m.over], [1, true, false], "the last side standing takes the round")
+	check(m.earned >= coins + Rounds.PAY, "and is paid for it")
+	m._safe.erase(m.me)
+	m.strike(foes[0], m.me, 999.0, 0, false, Vector3.ZERO)
+	check(m.health.has(m.me), "nobody goes down between rounds")
+	m.rounds.run(Rounds.REST + 0.1)
+	equal([m.rounds.number, m.rounds.up(0), m.rounds.up(1)], [2, 3, 3], "then everybody is back")
+	equal(m.rounds.end_of(0), ends[1], "at the other end")
+	# Somebody who comes late watches first.
+	m.rounds.left = Rounds.LONG - Rounds.LATE - 1.0
+	m.admit(50, "Sam")
+	var sam := m.uid_of(50)
+	check(not m.health.has(sam), "who joins late waits for the next round")
+	m._safe.erase(m.me)
+	m.strike(foes[1], m.me, 999.0, 0, false, Vector3.ZERO)
+	var p := Game.level.player as ArenaPlayer
+	var until := Time.get_ticks_msec() + 9000
+	while not p.watching and Time.get_ticks_msec() < until:
+		await get_tree().process_frame
+	check(p.watching and not m.enemies(m.me, p.watching) and not m.units[p.watching].dead, "once down, the view follows a teammate")
+	for u in m.health.keys():
+		if u != p.watching and not m.enemies(m.me, u):
+			m._safe.erase(u)
+			m.strike(foes[1], u, 999.0, 0, false, Vector3.ZERO)
+	m.rounds.left = 0.05
+	m.rounds.run(0.1)
+	equal(m.points[1 - ours], 1, "when time is up, the side with more people up takes it")
+	m.rounds.run(Rounds.REST + 0.1)
+	check(m.health.has(sam), "and the late one is in")
+	await get_tree().process_frame
+	equal(p.watching, 0, "with the view back in one's own eyes")
+	for u in m.roster.keys():
+		if m.enemies(m.me, u):
+			m._safe.erase(u)
+			m.strike(m.me, u, 999.0, 0, false, Vector3.ZERO)
+	m.rounds.run(0.1)
+	check(m.over and m.did_win(), "enough rounds win the match")
+	await Game.to_menu()
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena

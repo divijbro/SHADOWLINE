@@ -228,7 +228,46 @@ func _draw() -> void:
 		hy = ins.y + 56.0
 		ax = ins.x + 415.0
 		ay = ins.y + 76.0
-	_health(p, Vector2(hx, hy), 250.0 if touch else 340.0)
+	if not p.watching:
+		_own(p, a, Vector2(hx, hy), ax, ay, touch)
+	if _guns_left > 0.0 and not p.dead:
+		_gun_list(p, clampf(_guns_left * 2.0, 0.0, 1.0), ins)
+	if (a.hold or a.rounds) and (a.rounds or not _down_for > 1.5):
+		_squad(a, Vector2(ins.x, _radar.position.y + (_radar.size.y + 14.0 if _radar.visible else 0.0) + (24.0 if Settings.data.graphics.show_fps else 0.0)))
+	_feed_list(ins)
+	if p.dead and not a.over and a.rounds and (p.watching or a.fallen.is_empty()):
+		put(self, Vector2(c.x, size.y * 0.80), "Watching %s" % a.roster[p.watching].name if p.watching and a.roster.has(p.watching) else "You are in from the next round", 26, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.4)
+		if p.watching:
+			put(self, Vector2(c.x, size.y * 0.80 + 28), "Fire for the next one.  You are back when the round ends", 18, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 700)
+	elif p.dead and not a.over:
+		put(self, Vector2(c.x, size.y * 0.30), "Down", 54, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.45)
+		var how := "Back in a moment"
+		if a.fallen and a.roster.has(a.fallen.by):
+			how = "%s, %s%s%s.  They had %d health left" % [a.roster[a.fallen.by].name, Arsenal.gun(a.fallen.gun).name, ", headshot" if a.fallen.head else "", ", %d m" % roundi(a.fallen.far) if a.fallen.far >= 0.0 else "", ceili(a.fallen.left)]
+			if a.fallen.left <= 0.0:
+				how = how.get_slice(".  ", 0)
+		if a.hold or a.flags:
+			how += ".  Back in %d" % maxi(ceili(a.respawn() - _down_for), 1)
+		put(self, Vector2(c.x, size.y * 0.30 + 36), how, 20, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 900)
+	# The table waits a moment, so it does not cover the view of whoever got you.
+	if _down_for > 1.5 and a.rounds == null or Input.is_action_pressed("scores"):
+		var h := 34.0 * (a.listed().size() + 1)
+		var at := Vector2(c.x - 310, size.y * 0.37)
+		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 44 + 28 * a.goals.size())), Color(0.012, 0.016, 0.022, 0.72))
+		draw_scores(self, a, at, 620.0)
+		for i in a.goals.size():
+			var goal := a.goals[i]
+			var row := at + Vector2(0, h + 24 + 28 * i)
+			var tone := UiKit.AMBER if goal.done else UiKit.INK
+			put(self, row, Challenges.text(goal), 18, tone, HORIZONTAL_ALIGNMENT_LEFT, 460)
+			put(self, row + Vector2(620, 0), "Done, +%d coins" % goal.pay if goal.done else "%d / %d     %d coins" % [Challenges.progress(goal, a.mine), goal.need, goal.pay], 18, tone, HORIZONTAL_ALIGNMENT_RIGHT, 200)
+	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
+		put(self, Vector2(ins.x, ins.y + 14 + (_radar.size.y + 10.0 if _radar.visible and not touch else 0.0)), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
+
+
+## This player's health, gun and grenades.
+func _own(p: ArenaPlayer, a: ArenaMatch, at_health: Vector2, ax: float, ay: float, touch: bool) -> void:
+	_health(p, at_health, 250.0 if touch else 340.0)
 	var g := p.current()
 	var left := p.ammo[p.gun]
 	put(self, Vector2(ax, ay - 16), "Reloading" if p.reloading > 0.0 else "%d / %d" % [left, g.mag], 26 if p.reloading > 0.0 else 38, UiKit.DANGER if left <= g.mag * 0.25 and p.reloading <= 0.0 else UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 300)
@@ -247,35 +286,6 @@ func _draw() -> void:
 	if p.reloading > 0.0:
 		draw_rect(Rect2(ax - 160, ay - 6, 160, 5), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(ax - 160, ay - 6, 160 * (1.0 - p.reloading / g.reload), 5), UiKit.AMBER)
-	if _guns_left > 0.0 and not p.dead:
-		_gun_list(p, clampf(_guns_left * 2.0, 0.0, 1.0), ins)
-	if a.hold and not _down_for > 1.5:
-		_squad(a, Vector2(ins.x, _radar.position.y + (_radar.size.y + 14.0 if _radar.visible else 0.0) + (24.0 if Settings.data.graphics.show_fps else 0.0)))
-	_feed_list(ins)
-	if p.dead and not a.over:
-		put(self, Vector2(c.x, size.y * 0.30), "Down", 54, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.45)
-		var how := "Back in a moment"
-		if a.fallen and a.roster.has(a.fallen.by):
-			how = "%s, %s%s%s.  They had %d health left" % [a.roster[a.fallen.by].name, Arsenal.gun(a.fallen.gun).name, ", headshot" if a.fallen.head else "", ", %d m" % roundi(a.fallen.far) if a.fallen.far >= 0.0 else "", ceili(a.fallen.left)]
-			if a.fallen.left <= 0.0:
-				how = how.get_slice(".  ", 0)
-		if a.hold or a.flags:
-			how += ".  Back in %d" % maxi(ceili(a.respawn() - _down_for), 1)
-		put(self, Vector2(c.x, size.y * 0.30 + 36), how, 20, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 900)
-	# The table waits a moment, so it does not cover the view of whoever got you.
-	if _down_for > 1.5 or Input.is_action_pressed("scores"):
-		var h := 34.0 * (a.listed().size() + 1)
-		var at := Vector2(c.x - 310, size.y * 0.37)
-		draw_rect(Rect2(at - Vector2(20, 12), Vector2(660, h + 44 + 28 * a.goals.size())), Color(0.012, 0.016, 0.022, 0.72))
-		draw_scores(self, a, at, 620.0)
-		for i in a.goals.size():
-			var goal := a.goals[i]
-			var row := at + Vector2(0, h + 24 + 28 * i)
-			var tone := UiKit.AMBER if goal.done else UiKit.INK
-			put(self, row, Challenges.text(goal), 18, tone, HORIZONTAL_ALIGNMENT_LEFT, 460)
-			put(self, row + Vector2(620, 0), "Done, +%d coins" % goal.pay if goal.done else "%d / %d     %d coins" % [Challenges.progress(goal, a.mine), goal.need, goal.pay], 18, tone, HORIZONTAL_ALIGNMENT_RIGHT, 200)
-	if Settings.data.graphics.show_fps or Settings.args.has("show-fps"):
-		put(self, Vector2(ins.x, ins.y + 14 + (_radar.size.y + 10.0 if _radar.visible and not touch else 0.0)), "%d fps   graphics memory %d MB   memory %d MB" % [Engine.get_frames_per_second(), RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576, OS.get_static_memory_usage() / 1048576], 16, UiKit.DIM)
 
 
 ## The first seconds: where this is, what wins, and which side you are on.
@@ -289,11 +299,11 @@ func _intro(a: ArenaMatch, x: float, alpha: float) -> void:
 		put(self, Vector2(x, y + 64), "Blue bands are your team, red bands are not", 19, Color(FighterBody.BLUE.lightened(0.35), alpha), HORIZONTAL_ALIGNMENT_CENTER, 900, 0.3)
 
 
-## In Hold out: how the rest of the squad is doing.
+## In Hold out and Showdown: how the rest of the squad is doing.
 func _squad(a: ArenaMatch, at: Vector2) -> void:
 	var y := at.y
 	for uid in a.roster:
-		if uid == a.me or a.attacker(uid) or not a.units.has(uid) or y > at.y + 170.0:
+		if uid == a.me or a.enemies(a.me, uid) or not a.units.has(uid) or y > at.y + 170.0:
 			continue
 		var u: Node3D = a.units[uid]
 		draw_rect(Rect2(at.x, y, 140, 30), Color(0.012, 0.016, 0.022, 0.5))
@@ -309,6 +319,7 @@ static func goal_line(c: Dictionary) -> String:
 		"practice": return "Practice range. Nobody shoots back"
 		"guns": return "Gun game. First through all ten guns wins"
 		"waves": return "Hold out together for %d waves" % c.goal
+		"rounds": return "Showdown. One life a round, first to %d rounds" % c.goal
 		"flags": return "Capture the flag. First to %d" % c.goal
 		"zones": return "Zones. Hold them, first to %d points" % c.goal
 	return "%s. First to %d takedowns" % [ArenaMatch.MODES[c.mode], c.goal]
@@ -441,8 +452,8 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 		put(self, Vector2(x, y + 24), "Wave %d of %d" % [maxi(w.number, 1), a.config.goal], 24, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 300, 0.4)
 		put(self, Vector2(x, y + 50), ("Next wave in %d" if w.number else "First wave in %d") % ceili(w.rest) if w.rest > 0.0 else "%d left" % w.left, 20, UiKit.AMBER if w.rest > 0.0 else FighterBody.RED.lightened(0.25), HORIZONTAL_ALIGNMENT_CENTER, 300, 0.3)
 		return
-	var t := maxi(ceili(a.time_left), 0)
-	put(self, Vector2(x, y + 24), "%d:%02d" % [t / 60, t % 60], 26, UiKit.INK if t > 30 else UiKit.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 120)
+	var t := maxi(ceili(a.rounds.left if a.rounds else a.time_left), 0)
+	put(self, Vector2(x, y + 24), "%d:%02d" % [t / 60, t % 60], 26, UiKit.AMBER if a.rounds and a.rounds.resting else UiKit.INK if t > (15 if a.rounds else 30) else UiKit.DANGER, HORIZONTAL_ALIGNMENT_CENTER, 120)
 	if not a.roster.has(a.me):
 		return
 	var both := a.scores()
@@ -453,6 +464,12 @@ func _score(a: ArenaMatch, x: float, y: float) -> void:
 		draw_rect(Rect2(left, y + 38, w, 5), Color(0, 0, 0, 0.5))
 		var fill := w * clampf(float(s[1]) / a.config.goal, 0.0, 1.0)
 		draw_rect(Rect2(left if s[0] > 0 else left + w - fill, y + 38, fill, 5), s[2])
+		# One mark for each fighter, filled while they are up.
+		if a.rounds:
+			var side: int = a.roster[a.me].team if s[0] < 0 else 1 - a.roster[a.me].team
+			var up := a.rounds.up(side)
+			for i in a.roster.values().filter(func(r): return r.team == side).size():
+				draw_circle(Vector2(x + s[0] * (68.0 + i * 15.0), y + 56), 4.5, s[2] if i < up else Color(0, 0, 0, 0.55))
 
 
 ## Each zone's letter under the score, and floating over the zone itself with its distance.

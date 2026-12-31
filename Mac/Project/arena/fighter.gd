@@ -761,7 +761,7 @@ func _wander() -> Vector3:
 				return _nearest(arena.units[u].global_position + Vector3(_rng.randf_range(-6, 6), 0, _rng.randf_range(-6, 6)))
 	var foes := arena.units.keys().filter(func(u): return arena.enemies(uid, u) and not arena.units[u].dead)
 	var at: Vector3
-	if foes and _rng.randf() < (1.0 if arena.attacker(uid) else 0.55):
+	if foes and _rng.randf() < (1.0 if arena.attacker(uid) else (0.7 if arena.rounds.left > Rounds.HURRY else 1.0) if arena.rounds else 0.55):
 		at = arena.units[foes[_rng.randi() % foes.size()]].global_position + Vector3(_rng.randf_range(-9, 9), 0, _rng.randf_range(-9, 9))
 	elif _rng.randf() < 0.6 and arena._level.supplies:
 		# Medical kits stand where it is worth going: galleries, roofs and the middle of things.

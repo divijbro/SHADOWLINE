@@ -125,6 +125,25 @@ func _ready() -> void:
 			q._setup(false)
 			break
 		await _shot("hold_menu")
+	elif set_name == "rounds":
+		Settings.data.game.tips = false
+		await Game.start_match({"map": "arena_town", "mode": "rounds", "fighters": 8, "seed": 7, "day": 0, "time": "golden", "weather": "clear", "skill": 0})
+		await _idle(1.3)
+		await _shot("rounds_intro")
+		await _idle(6.0)
+		var rm := Game.level.arena
+		var other: int = rm.roster.keys().filter(func(u): return rm.enemies(rm.me, u))[0]
+		rm._safe.erase(rm.me)
+		rm.strike(other, rm.me, 999.0, 0, false, Vector3.ZERO)
+		await _idle(1.0)
+		await _shot("rounds_down")
+		await _idle(3.0)
+		await _shot("rounds_watch")
+		for u in rm.health.keys():
+			if rm.enemies(rm.me, u):
+				rm.strike(rm.me, u, 999.0, 0, false, Vector3.ZERO)
+		await _idle(0.6)
+		await _shot("rounds_won")
 	elif set_name == "vote":
 		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 12, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var vm := Game.level.arena

@@ -12,7 +12,7 @@ var _fails: Array[String] = []
 func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
-	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "flags": int(a.get("flags", 10)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "flags": int(a.get("flags", 10)), "rounds": int(a.get("rounds", 12)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
 	if a.has("heir"):
 		await _outlive(a)
 		return
@@ -158,7 +158,7 @@ func _ready() -> void:
 		print("people from other devices changed speed by %.2f m/s from one step to the next" % (uneven / steps))
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
-		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):
+		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid) and not m.rounds:
 			_check(walked.get(uid, 0.0) > minf(t, seconds) * 0.7, "%s moved around" % m.roster[uid].name)
 	# Someone who leaves, or a bot whose place is taken, takes their deaths with them. So totals match only when nobody joins.
 	_check(m.roster.size() == c.fighters or a.has("join"), "every place filled")
@@ -187,6 +187,9 @@ func _ready() -> void:
 		print("FLAGS points %s, holders %s, %s" % [m.points, m.flags.holder, m.flags.seen])
 		if not a.has("join") and seconds > 100.0:
 			_check(m.flags.seen.get("taken", 0) > 0, "somebody took a flag")
+	if m.rounds:
+		print("ROUNDS number %d, won %s, %.0f s left" % [m.rounds.number, m.points, m.rounds.left])
+		_check(m.rounds.number > 1 and m.points[0] + m.points[1] > 0, "rounds came and went")
 	if m.hold:
 		print("HOLD wave %d, held %d, left %d" % [m.hold.number, m.hold.held, m.hold.left])
 		_check(m.hold.number > 0, "waves came")

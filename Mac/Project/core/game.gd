@@ -560,6 +560,8 @@ func _process(delta: float) -> void:
 		if is_instance_valid(level) and is_instance_valid(level.player):
 			hidden = 0.0 if in_match() else 1.0 - level.player.visibility()
 			hurt = clampf(1.0 - level.player.health / (level.player.max_health() * 0.55), 0.0, 1.0)
+			if level.player is ArenaPlayer and level.player.watching:
+				hurt = 0.0  # the view is somebody else's
 		_hurt = lerpf(_hurt, hurt, clampf(delta * 4.0, 0.0, 1.0))
 		var m: ShaderMaterial = _post.material
 		m.set_shader_parameter("hurt", _hurt)

@@ -6,7 +6,7 @@ extends RefCounted
 const PAY := 100
 const MORE := 25  # for each day in a row before this one
 const MOST := 250
-const MODES := ["teams", "zones", "flags", "guns", "solo", "waves"]
+const MODES := ["teams", "zones", "flags", "rounds", "guns", "solo", "waves"]
 const ARMS := ["all", "all", "all", "rifles", "snipers", "shotguns", "pistols", "rockets"]
 const SKIES := [["morning", "clear"], ["midday", "clear"], ["golden", "clear"], ["sunset", "cloudy"], ["night", "clear"], ["morning", "fog"], ["midday", "heavy_rain"], ["golden", "wind"], ["twilight", "storm"], ["midday", "cloudy"]]
 
@@ -22,8 +22,8 @@ static func plan(day: int) -> Dictionary:
 	rng.seed = hash("shadowline %d" % day)
 	var maps := ArenaMatch.MAPS.keys()
 	# Maps and rules take turns, so that no two days running share either.
-	var c := {"map": maps[day * 2 % maps.size()], "mode": MODES[day % MODES.size()], "fighters": 8, "goal": 30, "waves": 6, "flags": 3, "minutes": 8, "skill": 1 + rng.randi() % 2, "day": 24}
-	c.arms = ARMS[rng.randi() % ARMS.size()] if c.mode in ["teams", "solo", "zones"] else "all"
+	var c := {"map": maps[day * 2 % maps.size()], "mode": MODES[day % MODES.size()], "fighters": 8, "goal": 30, "waves": 6, "flags": 3, "rounds": 4, "minutes": 8, "skill": 1 + rng.randi() % 2, "day": 24}
+	c.arms = ARMS[rng.randi() % ARMS.size()] if c.mode in ["teams", "solo", "zones", "rounds"] else "all"
 	var sky: Array = SKIES[rng.randi() % SKIES.size()]
 	c.time = sky[0]
 	c.weather = sky[1]

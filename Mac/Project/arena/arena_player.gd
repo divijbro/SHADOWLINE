@@ -9,6 +9,9 @@ const HEAD := 0.17  # radius in metres, helmet included
 var arena: ArenaMatch
 var uid := 0
 var dead := true
+var watching := 0  # in Showdown, the teammate the view follows once down
+var _out := 0.0  # seconds since going down there
+var _seat := Vector2.ZERO
 var clock := 0.0  # seconds of play, sent along so that others can show even movement
 var gun := 2
 var ammo: Array[int] = []
@@ -478,6 +481,33 @@ static func is_head(from: Vector3, dir: Vector3, at: Vector3) -> bool:
 	return along > 0.0 and at.distance_to(from + dir * along) < HEAD
 
 
+## Out of the round: after a moment the view goes to somebody on the same side who is still up, from behind them.
+## Fire goes on to the next one.
+func _watch(delta: float) -> void:
+	_out = _out + delta if dead and arena and arena.rounds and uid else 0.0
+	if _out < 2.5:
+		watching = 0
+		return
+	var up := arena.units.keys().filter(func(u): return u != uid and arena.roster.has(u) and arena.roster[u].team == arena.roster[uid].team and is_instance_valid(arena.units[u]) and not arena.units[u].dead)
+	if up.is_empty():
+		watching = 0
+		return
+	up.sort()
+	var fresh := watching not in up
+	if fresh:
+		watching = up[0]
+	elif Game.mode == Game.Mode.PLAYING and Input.is_action_just_pressed("fire"):
+		watching = up[(up.find(watching) + 1) % up.size()]
+		fresh = true
+	var f: Fighter = arena.units[watching]
+	_seat = Vector2(f.yaw, f.pitch) if fresh else Vector2(lerp_angle(_seat.x, f.yaw, 1.0 - exp(-7.0 * delta)), lerpf(_seat.y, f.pitch, 1.0 - exp(-7.0 * delta)))
+	var b := Basis.from_euler(Vector3(_seat.y * 0.6 - 0.10, _seat.x, 0.0))
+	var over: Vector3 = f.get_global_transform_interpolated().origin + Vector3.UP * 1.7
+	var to := over + b * Vector3(0.45, 0.1, 2.5)
+	var hit := get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(over, to, 1))
+	cam.global_transform = Transform3D(b, over.lerp(to, clampf(over.distance_to(hit.position) / over.distance_to(to) - 0.1, 0.0, 1.0)) if hit else to)
+
+
 func _process(delta: float) -> void:
 	_follow_help(delta)
 	# Once down, the view turns to whoever did it.
@@ -490,6 +520,7 @@ func _process(delta: float) -> void:
 			pitch = lerpf(pitch, clampf(atan2(to.y, Vector2(to.x, to.z).length()), -1.2, 1.2), k)
 	aim_zoom = zoom_for(current(), scope_step)
 	super(delta)
+	_watch(delta)
 	# Recoil settles back most of the way once the trigger is released.
 	if _climb > 0.0 and _next_shot < 0.05:
 		var back := minf(_climb, delta * (0.10 + _climb * 6.0))
