@@ -1,0 +1,15 @@
+{
+ "about": "Profiles offered on macOS. 'changes' replaces single values of a shared profile (core/settings.gd) on this platform only.",
+ "presets": [
+  "desktop_low",
+  "desktop_medium",
+  "desktop_high",
+  "desktop_ultra"
+ ],
+ "changes": {
+  "desktop_low": {
+   "msaa": 1,
+   "fxaa": false
+  }
+ }
+}

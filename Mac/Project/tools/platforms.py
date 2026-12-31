@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Joins the per-platform folders to the shared game.
 
-  platforms.py sync      copy each platform's UI profile and touch layout into platform/*.json
+  platforms.py sync      copy each platform's UI profile, graphics profiles and touch layout into platform/*.json
   platforms.py check     fail if those copies are out of date
   platforms.py presets   write export_presets.cfg (ignored by git) from each Configuration folder
 """
@@ -14,6 +14,8 @@ PLATFORMS = {"mac": "Mac", "ipad": "iPad", "windows": "Windows", "android": "And
 
 def profile(folder):
     data = json.loads((ROOT / folder / "UI/profile.json").read_text())
+    data["graphics"] = json.loads((ROOT / folder / "Configuration/graphics.json").read_text())
+    data["graphics"].pop("about", None)
     touch = ROOT / folder / "Touch_Controls/layout.json"
     if touch.exists():
         data["touch"] = json.loads(touch.read_text())

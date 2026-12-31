@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_xywat"]
+[ext_resource type="Texture2D" path="res://assets/textures/timber_dark_albedo.webp" id="2_rnnwg"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_muohr"]
+[ext_resource type="Texture2D" path="res://assets/textures/timber_dark_normal.webp" id="4_36j4r"]
+[ext_resource type="Texture2D" path="res://assets/textures/timber_dark_orm.webp" id="5_255a2"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_81gk5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_xywat")
+shader_parameter/albedo_tex = ExtResource("2_rnnwg")
+shader_parameter/normal_tex = ExtResource("4_36j4r")
+shader_parameter/orm_tex = ExtResource("5_255a2")
+shader_parameter/macro_tex = ExtResource("3_muohr")
+shader_parameter/snow_normal = ExtResource("6_81gk5")
+shader_parameter/tint = Color(1, 0.92, 0.84, 1)
+shader_parameter/uv_scale = 0.4
+shader_parameter/normal_strength = 1.2
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.3
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null

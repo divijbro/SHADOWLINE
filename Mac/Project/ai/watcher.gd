@@ -59,6 +59,7 @@ func _physics_process(delta: float) -> void:
 	eye(HOSTILE if detection >= 1.0 else WARY if detection > 0.3 else CALM)
 	if detection >= 1.0 and _called <= 0.0:
 		_called = 5.0
+		Events.spotted.emit()
 		Audio.play_at("alert", aim_point(), 3.0, 1.15)
 		for m in get_tree().get_nodes_in_group("machine"):
 			if m is Sentinel and m.global_position.distance_to(global_position) < 40.0:

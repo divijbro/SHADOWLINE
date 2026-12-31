@@ -1,20 +1,170 @@
 {
-	"barrel": {
+	"aircon": {
 		"aabb": [
-			-0.314999997615814,
-			0.0,
-			-0.314999997615814,
-			0.629999995231628,
-			0.909999966621399,
-			0.629999995231628
+			-0.398265957832336,
+			-0.463669896125793,
+			-0.00002075323027384,
+			0.798667669296265,
+			0.926485359668732,
+			0.374784737825394
 		],
 		"parts": [
 			{
 				"mats": [
-					"paint_orange",
-					"metal_bare"
+					"ph_exterior_aircon_unit_rusted_01",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/aircon_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"ammo_case": {
+		"aabb": [
+			-0.405393242835999,
+			0.000208829093025997,
+			-0.269100457429886,
+			0.813930630683899,
+			0.30053573846817,
+			0.537966370582581
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_old_military_crate"
+				],
+				"mesh": "res://assets/meshes/ammo_case_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"armchair": {
+		"aabb": [
+			-0.423792749643326,
+			0.000444192177383229,
+			-0.381084799766541,
+			0.847585558891296,
+			1.06535577774048,
+			0.765289545059204
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_armchair_01"
+				],
+				"mesh": "res://assets/meshes/armchair_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"barrel": {
+		"aabb": [
+			-0.316799849271774,
+			-0.00000011793932941373,
+			-0.319122940301895,
+			0.633599758148193,
+			0.930631935596466,
+			0.638131141662598
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_barrel_03"
 				],
 				"mesh": "res://assets/meshes/barrel_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"barrier": {
+		"aabb": [
+			-0.771839559078217,
+			-0.00210107304155827,
+			-0.316494852304459,
+			1.54405975341797,
+			0.832603275775909,
+			0.634438633918762
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_concrete_road_barrier"
+				],
+				"mesh": "res://assets/meshes/barrier_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"barrier_tall": {
+		"aabb": [
+			-0.781164824962616,
+			0.00130982312839478,
+			-0.221877083182335,
+			1.5624076128006,
+			1.10490787029266,
+			0.440018892288208
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_concrete_road_barrier_02"
+				],
+				"mesh": "res://assets/meshes/barrier_tall_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"basket": {
+		"aabb": [
+			-0.191387563943863,
+			-0.000295656122034416,
+			-0.146375000476837,
+			0.382999688386917,
+			0.118535429239273,
+			0.292840868234634
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wicker_basket_01"
+				],
+				"mesh": "res://assets/meshes/basket_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -54,6 +204,56 @@
 					"paint_yellow"
 				],
 				"mesh": "res://assets/meshes/battery_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"bench": {
+		"aabb": [
+			-0.582471787929535,
+			0.0,
+			-0.248271554708481,
+			1.16494357585907,
+			0.88929146528244,
+			0.496543109416962
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_painted_wooden_bench"
+				],
+				"mesh": "res://assets/meshes/bench_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"bookshelf": {
+		"aabb": [
+			-0.68697589635849,
+			-0.0000000609471442203358,
+			0.0,
+			1.37395179271698,
+			2.06340026855469,
+			0.581302046775818
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_bookshelf_worn"
+				],
+				"mesh": "res://assets/meshes/bookshelf_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -119,6 +319,267 @@
 			}
 		]
 	},
+	"bridge": {
+		"aabb": [
+			-2.0,
+			-0.204999998211861,
+			-1.22389793395996,
+			4.0,
+			1.20500004291534,
+			2.4535117149353
+		],
+		"parts": [
+			{
+				"mats": [
+					"planks"
+				],
+				"mesh": "res://assets/meshes/bridge_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"bucket": {
+		"aabb": [
+			-0.177135303616524,
+			-0.00422807829454541,
+			-0.171268597245216,
+			0.356149554252625,
+			0.554015815258026,
+			0.34176230430603
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_bucket_01"
+				],
+				"mesh": "res://assets/meshes/bucket_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cabinet": {
+		"aabb": [
+			-0.597579121589661,
+			-0.000370867666788399,
+			0.0,
+			1.1943953037262,
+			1.18188285827637,
+			0.616921126842499
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_painted_wooden_cabinet"
+				],
+				"mesh": "res://assets/meshes/cabinet_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cafe_set": {
+		"aabb": [
+			-0.370832562446594,
+			-0.000752220686990768,
+			-0.85893315076828,
+			0.742039561271667,
+			0.858614504337311,
+			1.71784591674805
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_outdoor_table_chair_set_01_chair",
+					"ph_outdoor_table_chair_set_01_table"
+				],
+				"mesh": "res://assets/meshes/cafe_set_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"camera": {
+		"aabb": [
+			-0.0857363492250443,
+			-0.142955183982849,
+			-0.000215090141864493,
+			0.171472698450089,
+			0.285630613565445,
+			0.553774535655975
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_security_camera_01",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/camera_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cannon": {
+		"aabb": [
+			-0.617106854915619,
+			-0.00107768701855093,
+			-1.14991044998169,
+			1.23095953464508,
+			0.774231731891632,
+			2.30208301544189
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_cannon_01"
+				],
+				"mesh": "res://assets/meshes/cannon_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cargo": {
+		"aabb": [
+			-0.630999982357025,
+			0.0,
+			-0.675000011920929,
+			1.26199996471405,
+			1.15499997138977,
+			1.35000002384186
+		],
+		"parts": [
+			{
+				"mats": [
+					"rubber",
+					"planks_raw",
+					"fabric",
+					"paper",
+					"rust"
+				],
+				"mesh": "res://assets/meshes/cargo_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cargo_tarp": {
+		"aabb": [
+			-0.691163778305054,
+			0.0,
+			-0.691783905029297,
+			1.38085436820984,
+			1.18499994277954,
+			1.38471984863281
+		],
+		"parts": [
+			{
+				"mats": [
+					"rubber",
+					"planks_raw",
+					"paper",
+					"rust",
+					"cloth_field",
+					"fabric"
+				],
+				"mesh": "res://assets/meshes/cargo_tarp_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"cart": {
+		"aabb": [
+			-0.804408669471741,
+			-0.00539728812873363,
+			-0.554106891155243,
+			1.60881721973419,
+			1.38403725624084,
+			1.10821390151978
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_industrial_storage_cart"
+				],
+				"mesh": "res://assets/meshes/cart_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"castle_door": {
+		"aabb": [
+			-1.01257514953613,
+			-1.4823762178421,
+			-0.00000607096171734156,
+			2.02515029907227,
+			2.96832942962646,
+			0.296332329511642
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_large_castle_door"
+				],
+				"mesh": "res://assets/meshes/castle_door_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"catwalk": {
 		"aabb": [
 			-2.0,
@@ -173,6 +634,56 @@
 			}
 		]
 	},
+	"cement_bag": {
+		"aabb": [
+			-0.231143847107887,
+			0.000216949978494085,
+			-0.34992852807045,
+			0.461868464946747,
+			0.180118024349213,
+			0.699412107467651
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_cement_bag"
+				],
+				"mesh": "res://assets/meshes/cement_bag_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"clay_pot": {
+		"aabb": [
+			-0.133590281009674,
+			0.0000213862822420197,
+			-0.132675155997276,
+			0.267403274774551,
+			0.222224950790405,
+			0.265045940876007
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_planter_pot_clay"
+				],
+				"mesh": "res://assets/meshes/clay_pot_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"cliff": {
 		"aabb": [
 			-6.70162010192871,
@@ -188,6 +699,31 @@
 					"rock"
 				],
 				"mesh": "res://assets/meshes/cliff_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"coffee_cart": {
+		"aabb": [
+			-0.720775604248047,
+			0.000498029345180839,
+			-0.358819216489792,
+			1.44214677810669,
+			1.05375921726227,
+			0.717703700065613
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_coffeecart_01_cart"
+				],
+				"mesh": "res://assets/meshes/coffee_cart_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -214,6 +750,32 @@
 					"paint_yellow"
 				],
 				"mesh": "res://assets/meshes/column_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"compressor": {
+		"aabb": [
+			-0.297816008329391,
+			-0.00184856099076569,
+			-0.836978018283844,
+			0.596212863922119,
+			1.1819896697998,
+			1.66972327232361
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_old_military_compressor",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/compressor_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -265,21 +827,48 @@
 			}
 		]
 	},
+	"covered_car": {
+		"aabb": [
+			-0.896490812301636,
+			-0.00229982775636017,
+			-2.18782114982605,
+			1.79717493057251,
+			1.41161382198334,
+			4.37226676940918
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_covered_car"
+				],
+				"mesh": "res://assets/meshes/covered_car_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"crate": {
 		"aabb": [
-			-0.644999980926514,
-			0.0,
-			-0.645000040531158,
-			1.28999996185303,
-			1.20000004768372,
-			1.28999996185303
+			-0.642899632453918,
+			0.0149999968707561,
+			-0.629499971866608,
+			1.28579926490784,
+			1.15499997138977,
+			1.25899994373322
 		],
 		"parts": [
 			{
 				"mats": [
 					"paint_teal",
+					"metal_bare",
+					"rubber",
 					"metal_dark",
-					"metal_bare"
+					"paper"
 				],
 				"mesh": "res://assets/meshes/crate_main.res",
 				"name": "main",
@@ -377,6 +966,31 @@
 			}
 		]
 	},
+	"dock": {
+		"aabb": [
+			-2.0,
+			-2.25,
+			-1.22389793395996,
+			4.0,
+			2.70000004768372,
+			2.4535117149353
+		],
+		"parts": [
+			{
+				"mats": [
+					"planks"
+				],
+				"mesh": "res://assets/meshes/dock_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"door_leaf": {
 		"aabb": [
 			-0.990000009536743,
@@ -395,6 +1009,249 @@
 					"glow_state"
 				],
 				"mesh": "res://assets/meshes/door_leaf_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"downpipe": {
+		"aabb": [
+			-0.17064456641674,
+			0.0973910763859749,
+			-0.00032819647458382,
+			0.342246055603027,
+			3.58496022224426,
+			0.353388726711273
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_modular_metal_gutter"
+				],
+				"mesh": "res://assets/meshes/downpipe_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"duct": {
+		"aabb": [
+			-0.332298427820206,
+			-0.256888747215271,
+			-1.80000019073486,
+			0.664597272872925,
+			0.513777494430542,
+			3.60000061988831
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_modular_airduct_rectangular_01_parts02",
+					"ph_modular_airduct_rectangular_01_parts01"
+				],
+				"mesh": "res://assets/meshes/duct_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"duct_corner": {
+		"aabb": [
+			-0.415857940912247,
+			-0.256856113672256,
+			-0.415857940912247,
+			0.832265377044678,
+			0.513712286949158,
+			0.832265377044678
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_modular_airduct_rectangular_01_parts02",
+					"ph_modular_airduct_rectangular_01_parts01"
+				],
+				"mesh": "res://assets/meshes/duct_corner_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"extinguisher": {
+		"aabb": [
+			-0.139779135584831,
+			0.0,
+			-0.183722957968712,
+			0.279558300971985,
+			0.658794164657593,
+			0.367445826530457
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_korean_fire_extinguisher_01_body",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/extinguisher_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"facade": {
+		"aabb": [
+			-2.0,
+			-0.300000011920929,
+			-0.454999983310699,
+			4.0,
+			4.25,
+			0.164999961853027
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"paint_grey",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/facade_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"facade_corner": {
+		"aabb": [
+			-0.28999999165535,
+			-0.310000002384186,
+			-0.28999999165535,
+			0.579999983310699,
+			4.81500005722046,
+			0.579999983310699
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark"
+				],
+				"mesh": "res://assets/meshes/facade_corner_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"facade_door": {
+		"aabb": [
+			-2.0,
+			-0.300000011920929,
+			-1.32999992370605,
+			4.0,
+			4.25,
+			1.03999984264374
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"paint_grey",
+					"paint_yellow",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/facade_door_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"facade_open": {
+		"aabb": [
+			-2.02999997138977,
+			0.0,
+			-0.564999997615814,
+			4.05999994277954,
+			3.97000002861023,
+			0.514999985694885
+		],
+		"parts": [
+			{
+				"mats": [
+					"paint_grey",
+					"metal_dark",
+					"metal_bare",
+					"rubber",
+					"paint_yellow"
+				],
+				"mesh": "res://assets/meshes/facade_open_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"facade_window": {
+		"aabb": [
+			-2.0,
+			-0.300000011920929,
+			-0.551040351390839,
+			4.0,
+			4.25,
+			0.262080729007721
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"paint_grey",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/facade_window_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -460,6 +1317,31 @@
 					"chainlink"
 				],
 				"mesh": "res://assets/meshes/fence_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"fern": {
+		"aabb": [
+			-0.707815766334534,
+			0.0,
+			-0.633262753486633,
+			1.41563153266907,
+			0.620000004768372,
+			1.26652550697327
+		],
+		"parts": [
+			{
+				"mats": [
+					"fern"
+				],
+				"mesh": "res://assets/meshes/fern_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -561,6 +1443,31 @@
 			}
 		]
 	},
+	"fruit_crate": {
+		"aabb": [
+			-0.411094039678574,
+			0.00143648067023605,
+			-0.203122541308403,
+			0.822188138961792,
+			0.321125090122223,
+			0.406412839889526
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_crate_01"
+				],
+				"mesh": "res://assets/meshes/fruit_crate_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"fuse": {
 		"aabb": [
 			-0.125,
@@ -590,6 +1497,31 @@
 					"metal_bare"
 				],
 				"mesh": "res://assets/meshes/fuse_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"gas_tank": {
+		"aabb": [
+			-0.203973352909088,
+			-0.00049271882744506,
+			-0.203020080924034,
+			0.406465023756027,
+			0.643676698207855,
+			0.408296495676041
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_small_lpg_tank"
+				],
+				"mesh": "res://assets/meshes/gas_tank_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -641,6 +1573,32 @@
 			}
 		]
 	},
+	"generator": {
+		"aabb": [
+			-0.409587651491165,
+			0.0000760896800784394,
+			-0.282927811145782,
+			0.82169508934021,
+			0.576846599578857,
+			0.566933512687683
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_portable_generator",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/generator_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"girder": {
 		"aabb": [
 			-4.0,
@@ -656,6 +1614,106 @@
 					"paint_teal"
 				],
 				"mesh": "res://assets/meshes/girder_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"grass_patch": {
+		"aabb": [
+			-0.551135003566742,
+			0.0,
+			-0.585306525230408,
+			1.18651676177979,
+			0.366831243038177,
+			1.16437315940857
+		],
+		"parts": [
+			{
+				"mats": [
+					"tuft"
+				],
+				"mesh": "res://assets/meshes/grass_patch_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"hand_truck": {
+		"aabb": [
+			-0.296626448631287,
+			-0.0023958336096257,
+			-0.347594022750854,
+			0.593252897262573,
+			1.40490865707397,
+			0.693694353103638
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_hand_truck"
+				],
+				"mesh": "res://assets/meshes/hand_truck_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"horse_statue": {
+		"aabb": [
+			-0.0814626589417458,
+			-0.000000000404442063173249,
+			-0.0538954362273216,
+			0.162943452596664,
+			0.220029950141907,
+			0.107790872454643
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_horse_statue_01"
+				],
+				"mesh": "res://assets/meshes/horse_statue_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"house_table": {
+		"aabb": [
+			-0.567208290100098,
+			0.0,
+			-0.353012412786484,
+			1.1344165802002,
+			0.799542903900146,
+			0.706024825572968
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_table_02"
+				],
+				"mesh": "res://assets/meshes/house_table_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -796,6 +1854,31 @@
 			}
 		]
 	},
+	"long_crate": {
+		"aabb": [
+			-0.264550477266312,
+			0.000221290945773944,
+			-0.582227528095245,
+			0.529100954532623,
+			0.46373325586319,
+			1.1644549369812
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_crate_02"
+				],
+				"mesh": "res://assets/meshes/long_crate_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"medkit": {
 		"aabb": [
 			-0.180000007152557,
@@ -813,6 +1896,81 @@
 					"metal_dark"
 				],
 				"mesh": "res://assets/meshes/medkit_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_0": {
+		"aabb": [
+			-1.11061787605286,
+			0.0,
+			-1.70328569412231,
+			2.22123575210571,
+			1.47992372512817,
+			3.40657162666321
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_1": {
+		"aabb": [
+			-1.05571067333221,
+			0.0,
+			-1.04086780548096,
+			2.11142158508301,
+			1.10118341445923,
+			2.08173561096191
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"moss_rock_2": {
+		"aabb": [
+			-0.905774652957916,
+			0.0,
+			-1.50209879875183,
+			1.81154930591583,
+			1.22035121917725,
+			3.00419759750366
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_moss_rock"
+				],
+				"mesh": "res://assets/meshes/moss_rock_2_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -903,6 +2061,56 @@
 			}
 		]
 	},
+	"planter_big": {
+		"aabb": [
+			-0.457826763391495,
+			-0.00223530852235854,
+			-0.329379558563232,
+			0.915808439254761,
+			0.859482765197754,
+			0.658759117126465
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_planter_box_03"
+				],
+				"mesh": "res://assets/meshes/planter_big_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"planter_long": {
+		"aabb": [
+			-0.627948582172394,
+			-0.00266102096065879,
+			-0.233435899019241,
+			1.25247848033905,
+			0.455427438020706,
+			0.468149811029434
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_planter_box_02"
+				],
+				"mesh": "res://assets/meshes/planter_long_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"pulse_tool": {
 		"aabb": [
 			-0.0610000044107437,
@@ -978,6 +2186,31 @@
 					"ceramic"
 				],
 				"mesh": "res://assets/meshes/pylon_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"rack": {
+		"aabb": [
+			-0.457708328962326,
+			-0.0000000152525618801747,
+			-0.300000011920929,
+			0.915416657924652,
+			1.89999997615814,
+			0.600000023841858
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_worn_metal_rack"
+				],
+				"mesh": "res://assets/meshes/rack_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -1120,6 +2353,86 @@
 					"rock"
 				],
 				"mesh": "res://assets/meshes/rock_2_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"roof_edge": {
+		"aabb": [
+			-2.0,
+			3.8899998664856,
+			-0.505999982357025,
+			4.0,
+			0.605000019073486,
+			0.486000001430511
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/roof_edge_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"roof_mast": {
+		"aabb": [
+			-1.11846745014191,
+			0.0,
+			-0.67529308795929,
+			2.26394581794739,
+			3.5,
+			1.98045861721039
+		],
+		"parts": [
+			{
+				"mats": [
+					"concrete",
+					"metal_bare",
+					"paint_white"
+				],
+				"mesh": "res://assets/meshes/roof_mast_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"roof_vent": {
+		"aabb": [
+			-0.419999986886978,
+			0.0,
+			-0.413619250059128,
+			0.839999973773956,
+			0.919999957084656,
+			0.827238500118256
+		],
+		"parts": [
+			{
+				"mats": [
+					"metal_dark",
+					"metal_bare"
+				],
+				"mesh": "res://assets/meshes/roof_vent_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -1367,22 +2680,79 @@
 			}
 		]
 	},
-	"snowcat": {
+	"shutter_door": {
 		"aabb": [
-			-1.37999999523163,
-			0.0500000007450581,
-			-2.15000009536743,
-			2.75999999046326,
-			2.76749277114868,
-			4.62390375137329
+			-0.540000021457672,
+			0.00000228732778850826,
+			0.0,
+			1.08000004291534,
+			2.39997339248657,
+			0.300085693597794
 		],
 		"parts": [
 			{
 				"mats": [
-					"glow_lamp"
+					"ph_rollershutter_door"
 				],
-				"mesh": "res://assets/meshes/snowcat_glow.res",
-				"name": "glow",
+				"mesh": "res://assets/meshes/shutter_door_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"shutter_window": {
+		"aabb": [
+			-1.05000054836273,
+			0.0000022899255327502,
+			0.0,
+			2.10000109672546,
+			1.85072457790375,
+			0.30008590221405
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_rollershutter_window_01"
+				],
+				"mesh": "res://assets/meshes/shutter_window_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"snowcat": {
+		"aabb": [
+			-1.37000000476837,
+			-0.00500000081956387,
+			-2.1566002368927,
+			2.74000000953674,
+			3.58223366737366,
+			4.68989276885986
+		],
+		"parts": [
+			{
+				"mats": [
+					"rubber",
+					"metal_bare",
+					"metal_dark",
+					"paint_orange",
+					"glass_dark",
+					"paint_yellow",
+					"paint_red",
+					"cloth_field"
+				],
+				"mesh": "res://assets/meshes/snowcat_main.res",
+				"name": "main",
 				"parent": "",
 				"pos": [
 					0.0,
@@ -1392,14 +2762,11 @@
 			},
 			{
 				"mats": [
-					"rubber",
-					"metal_dark",
-					"paint_orange",
-					"glass_dark",
-					"metal_bare"
+					"glow_lamp",
+					"glow_state"
 				],
-				"mesh": "res://assets/meshes/snowcat_main.res",
-				"name": "main",
+				"mesh": "res://assets/meshes/snowcat_glow.res",
+				"name": "glow",
 				"parent": "",
 				"pos": [
 					0.0,
@@ -1425,6 +2792,108 @@
 					"paint_yellow"
 				],
 				"mesh": "res://assets/meshes/stairs_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"stool": {
+		"aabb": [
+			-0.132515728473663,
+			0.000293771328870207,
+			-0.0913624987006187,
+			0.265113174915314,
+			0.181588649749756,
+			0.183114647865295
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_stool_02"
+				],
+				"mesh": "res://assets/meshes/stool_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"stove": {
+		"aabb": [
+			-0.296543508768082,
+			-0.000867526046931744,
+			-0.294978827238083,
+			0.593087017536163,
+			0.857276797294617,
+			0.589878797531128
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_barrel_stove"
+				],
+				"mesh": "res://assets/meshes/stove_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"street_lamp": {
+		"aabb": [
+			-0.353900343179703,
+			-0.00000371607143279107,
+			-0.191930994391441,
+			0.706093430519104,
+			3.86985683441162,
+			0.383861988782883
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_street_lamp_01",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/street_lamp_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"street_lantern": {
+		"aabb": [
+			-0.191931024193764,
+			-0.836217284202576,
+			-0.000000000015144356255159,
+			0.383862048387527,
+			1.67400407791138,
+			0.805473744869232
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_street_lamp_02",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/street_lantern_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -1475,26 +2944,183 @@
 			}
 		]
 	},
+	"tool_chest": {
+		"aabb": [
+			-0.344693243503571,
+			0.0000000082363733611146,
+			-0.203576624393463,
+			0.689386487007141,
+			0.651835560798645,
+			0.407519400119781
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_metal_tool_chest"
+				],
+				"mesh": "res://assets/meshes/tool_chest_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"transformer": {
 		"aabb": [
 			-1.70000004768372,
-			0.0,
-			-1.13999998569489,
-			3.42000007629395,
-			3.90000009536743,
-			2.27999997138977
+			-0.0200000107288361,
+			-1.10000002384186,
+			3.40000009536743,
+			3.89000010490417,
+			2.20000004768372
 		],
 		"parts": [
 			{
 				"mats": [
 					"concrete",
-					"paint_grey",
-					"ceramic",
-					"metal_bare",
+					"rock",
 					"metal_dark",
-					"paint_teal"
+					"paint_grey",
+					"metal_bare",
+					"ceramic",
+					"copper",
+					"paint_teal",
+					"paint_yellow",
+					"rubber"
 				],
 				"mesh": "res://assets/meshes/transformer_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_0": {
+		"aabb": [
+			-4.87010860443115,
+			0.0,
+			-4.40729570388794,
+			9.83877944946289,
+			10.6054449081421,
+			9.54546737670898
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_1": {
+		"aabb": [
+			-4.65756511688232,
+			0.0,
+			-4.51742506027222,
+			7.86238479614258,
+			7.68494701385498,
+			7.91965961456299
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_card_0": {
+		"aabb": [
+			-5.46180391311646,
+			0.0,
+			-5.46180391311646,
+			10.9236078262329,
+			10.9236078262329,
+			10.9236078262329
+		],
+		"parts": [
+			{
+				"mats": [
+					"tree_card"
+				],
+				"mesh": "res://assets/meshes/tree_card_0_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_card_1": {
+		"aabb": [
+			-4.79729223251343,
+			0.0,
+			-4.79729223251343,
+			9.59458446502686,
+			9.59458446502686,
+			9.59458446502686
+		],
+		"parts": [
+			{
+				"mats": [
+					"tree_card"
+				],
+				"mesh": "res://assets/meshes/tree_card_1_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"tree_far": {
+		"aabb": [
+			-2.19093704223633,
+			0.0,
+			-3.19894361495972,
+			6.47188901901245,
+			10.0499935150146,
+			7.1273889541626
+		],
+		"parts": [
+			{
+				"mats": [
+					"bark",
+					"leaf"
+				],
+				"mesh": "res://assets/meshes/tree_far_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -1617,6 +3243,81 @@
 			}
 		]
 	},
+	"tyre": {
+		"aabb": [
+			-0.300251573324203,
+			-0.00474128546193242,
+			-0.0840207934379578,
+			0.601648569107056,
+			0.609482705593109,
+			0.167179629206657
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_old_tyre"
+				],
+				"mesh": "res://assets/meshes/tyre_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"utility_box": {
+		"aabb": [
+			-0.458881735801697,
+			0.000207332603167742,
+			0.00172272918280214,
+			0.917763471603394,
+			1.11939716339111,
+			0.43027725815773
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_utility_box_02"
+				],
+				"mesh": "res://assets/meshes/utility_box_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"utility_box_small": {
+		"aabb": [
+			-0.258881717920303,
+			0.000251407211180776,
+			0.00172272662166506,
+			0.517763435840607,
+			1.11935305595398,
+			0.43027725815773
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_utility_box_01"
+				],
+				"mesh": "res://assets/meshes/utility_box_small_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
 	"valve": {
 		"aabb": [
 			-0.439999997615814,
@@ -1701,6 +3402,32 @@
 					"metal_dark"
 				],
 				"mesh": "res://assets/meshes/wall_door_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wall_light": {
+		"aabb": [
+			-0.158173069357872,
+			-0.26473069190979,
+			-0.000250192126259208,
+			0.317364931106567,
+			0.530221164226532,
+			0.412792712450027
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_security_light",
+					"glass_dark"
+				],
+				"mesh": "res://assets/meshes/wall_light_main.res",
 				"name": "main",
 				"parent": "",
 				"pos": [
@@ -1930,6 +3657,56 @@
 				"mesh": "res://assets/meshes/watcher_glow.res",
 				"name": "glow",
 				"parent": "head",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wine_barrel": {
+		"aabb": [
+			-0.380500286817551,
+			-0.00609378982335329,
+			-0.387567520141602,
+			0.761000871658325,
+			0.887097418308258,
+			0.764885306358337
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wine_barrel_01"
+				],
+				"mesh": "res://assets/meshes/wine_barrel_main.res",
+				"name": "main",
+				"parent": "",
+				"pos": [
+					0.0,
+					0.0,
+					0.0
+				]
+			}
+		]
+	},
+	"wood_case": {
+		"aabb": [
+			-0.620274901390076,
+			0.000298714352538809,
+			-0.2585269510746,
+			1.24054980278015,
+			0.464183956384659,
+			0.5170539021492
+		],
+		"parts": [
+			{
+				"mats": [
+					"ph_wooden_military_crate"
+				],
+				"mesh": "res://assets/meshes/wood_case_main.res",
+				"name": "main",
+				"parent": "",
 				"pos": [
 					0.0,
 					0.0,

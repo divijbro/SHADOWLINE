@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_2krrc"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_military_crate_albedo.webp" id="2_ra60y"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_pbdj5"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_military_crate_normal.webp" id="4_yq1tx"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_military_crate_orm.webp" id="5_2fnxr"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_2k1qv"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_2krrc")
+shader_parameter/albedo_tex = ExtResource("2_ra60y")
+shader_parameter/normal_tex = ExtResource("4_yq1tx")
+shader_parameter/orm_tex = ExtResource("5_2fnxr")
+shader_parameter/macro_tex = ExtResource("3_pbdj5")
+shader_parameter/snow_normal = ExtResource("6_2k1qv")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 1.0
+shader_parameter/carried = null
+shader_parameter/scanned = true
+shader_parameter/held = null
+shader_parameter/dye = null

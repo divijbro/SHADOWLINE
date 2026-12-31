@@ -62,6 +62,12 @@ def footsteps():
         save(f"step_metal_{i}", noise(n, 320 + i, 200, 5000) * (heel + toe * .5) + ring * .22 * env(x, .001, .12), .6, .05)
         crunch = np.random.default_rng(330 + i).random(n) ** 14
         save(f"step_snow_{i}", noise(n, 340 + i, 500, 5200) * crunch * (env(x, .03, .07) + env(np.maximum(x - .1, 0), .02, .06) * (x > .1)) * 5 + noise(n, 350 + i, 120, 900) * env(x, .02, .06) * .4, .5, .05)
+        # Boards over a hollow: a low knock with two short overtones, and the rub of the sole.
+        knock = sum(np.sin(x * 2 * np.pi * f * (1 + i * .035)) * np.exp(-x * d) * g for f, d, g in ((128, 26, 1.0), (241, 38, .55), (415, 60, .28)))
+        save(f"step_wood_{i}", knock * env(x, .002, .06) + noise(n, 370 + i, 150, 1900) * (heel * .7 + toe * .45), .6, .05)
+        # Grass: soft and dull, with blades brushing past.
+        blades = np.random.default_rng(380 + i).random(n) ** 5
+        save(f"step_grass_{i}", noise(n, 385 + i, 700, 3200) * blades * env(x, .05, .07) * 1.1 + noise(n, 390 + i, 60, 500) * env(x, .012, .045) * .9, .42, .05)
         save(f"step_water_{i}", noise(n, 360 + i, 300, 3200) * env(x, .02, .08) + np.sin(2 * np.pi * (500 * x + 900 * x * x * (1 + i * .2))) * env(x, .03, .04) * .25, .55, .05)
 
 
@@ -69,6 +75,37 @@ def effects():
     x = t(0.9)
     f = 90 + 900 * np.exp(-x * 16)
     save("pulse_fire", reverb(np.tanh(2.5 * np.sin(2 * np.pi * np.cumsum(f) / SR) * env(x, .002, .13)) + noise(len(x), 1, 900, 9000) * env(x, .001, .04) * .7, 2, 1.0, .28), .9, .1)
+    # Guns: a crack of noise, a low thump and a tail in the room. Each gun mixes them differently.
+    def gun(name, seed, crack, thump, freq, body, tail, length, peak=.92):
+        x = t(length)
+        n = noise(len(x), seed, 500, 13000) * env(x, .0004, crack)
+        n = n + noise(len(x), seed + 1, 120, 2600) * env(x, .001, body) * .9
+        f = freq * (1 + 2.6 * np.exp(-x * 60))
+        n = n + np.sin(2 * np.pi * np.cumsum(f) / SR) * env(x, .001, thump) * 1.1
+        save(name, np.tanh(2.2 * reverb(np.tanh(1.8 * n), seed + 2, tail, .24)), peak, .12)
+    gun("gun_pistol", 300, .016, .045, 120, .035, .6, .55)
+    gun("gun_smg", 310, .012, .030, 145, .026, .4, .38, .8)
+    gun("gun_rifle", 320, .018, .055, 96, .042, .7, .6)
+    gun("gun_lmg", 330, .020, .070, 78, .050, .7, .6)
+    gun("gun_dmr", 340, .026, .085, 72, .060, 1.1, .95)
+    gun("gun_shotgun", 350, .034, .110, 58, .085, 1.0, .95, .95)
+    gun("gun_sniper", 360, .040, .130, 52, .095, 1.7, 1.5, .97)
+    x = t(.9)
+    save("gun_rocket", reverb(noise(len(x), 370, 90, 4200) * env(x, .02, .22) + np.sin(2 * np.pi * 62 * x) * env(x, .002, .09), 371, .8, .25), .85, .15)
+    x = t(1.9)
+    save("gun_blast", np.tanh(2.4 * reverb(noise(len(x), 372, 28, 1500, .8) * env(x, .002, .34) * 1.4 + noise(len(x), 373, 700, 9000) * env(x, .001, .05) * .7 + np.sin(2 * np.pi * np.cumsum(70 * np.exp(-x * 3) + 26) / SR) * env(x, .002, .3), 374, 1.5, .3)), .97, .4)
+    x = t(.14)
+    save("gun_beam", (np.sign(np.sin(2 * np.pi * 220 * x)) * .3 + np.sin(2 * np.pi * 1760 * x) * .25 + noise(len(x), 375, 1500, 11000) * .5) * env(x, .004, .05), .5, .04)
+    x = t(.09)
+    save("gun_hit", (np.sin(2 * np.pi * 1900 * x) + .5 * np.sin(2 * np.pi * 2850 * x)) * env(x, .0008, .016), .5, .02)
+    x = t(.4)
+    save("gun_head", (np.sin(2 * np.pi * 2350 * x) + .7 * np.sin(2 * np.pi * 3740 * x) + .4 * np.sin(2 * np.pi * 6120 * x)) * env(x, .0006, .11), .55, .12)
+    save("gun_kill", np.sin(2 * np.pi * 880 * x) * env(x, .001, .05) + np.sin(2 * np.pi * 1320 * x) * env(np.maximum(x - .07, 0), .001, .09) * (x > .07), .6, .08)
+    x = t(1.0)
+    clicks = sum(noise(len(x), 380 + i, 900, 8000) * env(np.maximum(x - at, 0), .0008, d) * (x >= at) * g for i, (at, d, g) in enumerate([(.03, .010, .7), (.14, .018, .5), (.56, .014, 1.0), (.60, .03, .4), (.82, .012, .8), (.87, .02, .9)]))
+    save("gun_reload", reverb(clicks, 386, .3, .12), .6, .05)
+    x = t(.22)
+    save("gun_swap", noise(len(x), 387, 400, 5000) * env(x, .02, .03) + noise(len(x), 388, 1500, 9000) * env(np.maximum(x - .09, 0), .0008, .012) * (x > .09), .45, .04)
     x = t(0.35)
     save("pulse_empty", np.sin(2 * np.pi * 190 * x) * env(x, .001, .025) + noise(len(x), 3, 1500, 7000) * env(x, .0005, .008), .4, .05)
     x = t(1.4)
@@ -97,6 +134,8 @@ def effects():
     save("hurt", reverb(noise(len(x), 19, 60, 900) * env(x, .002, .08) + np.sin(2 * np.pi * np.cumsum(120 * np.exp(-x * 4) + 35) / SR) * env(x, .002, .14), 20, .7, .2), .8, .1)
     x = t(1.1)
     save("alert", reverb(np.tanh(1.8 * (np.sin(2 * np.pi * 311 * x) + np.sin(2 * np.pi * 329.6 * x))) * (env(x, .004, .16) + env(np.maximum(x - .2, 0), .004, .25) * (x > .2)), 21, 1.3, .35), .6, .2)
+    x = t(.42)
+    save("decoy", reverb(np.sign(np.sin(2 * np.pi * np.cumsum(1500 + 700 * np.sign(np.sin(2 * np.pi * 14 * x))) / SR)) * env(x, .004, .16) * .4 + noise(len(x), 60, 900, 6000) * env(x, .002, .05) * .3, 61, .9, .25), .55, .08)
     x = t(0.5)
     save("notice", np.sin(2 * np.pi * np.cumsum(520 + 380 * x) / SR) * env(x, .02, .1), .35, .08)
     x = t(0.55)
@@ -188,12 +227,93 @@ def music(kind):
     save(f"music_{kind}", np.tanh(out / np.abs(out).max() * 1.4), .6)
 
 
+def weather():
+    n = SR * 9
+    # Rain: a wash of far drops under thousands of near ones.
+    out = []
+    for ch in range(2):
+        r = np.random.default_rng(500 + ch)
+        d = np.zeros(n)
+        for _ in range(5200):
+            p, m = r.integers(0, n), int(r.uniform(.001, .006) * SR)
+            d[(p + np.arange(m)) % n] += r.standard_normal(m) * np.exp(-np.arange(m) / m * 4) * r.random() ** 3
+        out.append(noise(n, 510 + ch, 700, 9000, .8) * (.8 + .2 * slow(n, 512, 5)) + d * .55 + noise(n, 514 + ch, 90, 500, 1) * .25)
+    save("amb_rain", np.stack(out, 1), .6)
+    # Birds: a few short phrases, each a run of quick falling or rising whistles, a long way off.
+    n = SR * 16
+    r = np.random.default_rng(520)
+    d = np.zeros(n)
+    for _ in range(15):
+        at, f, rate, up = r.integers(0, n), r.uniform(2300, 4600), r.uniform(.07, .16), r.choice([-1, 1])
+        for j in range(r.integers(2, 7)):
+            k = np.arange(int(rate * .7 * SR)) / SR
+            w = np.sin(np.pi * k / k[-1]) ** 2
+            d[(at + int(j * rate * SR) + np.arange(len(k))) % n] += np.sin(2 * np.pi * (f * k + up * 4200 * k * k + 14 * np.sin(2 * np.pi * 38 * k) / 38)) * w * r.uniform(.25, 1)
+    save("amb_birds", np.stack([reverb(d, 521, 1.8, .45, True), reverb(np.roll(d, 190), 522, 1.8, .5, True)], 1) + noise(n, 523, 300, 2500, 1)[:, None] * .05, .5)
+    n = SR * 8
+    x = np.arange(n) / SR
+    d = sum(np.sin(2 * np.pi * f * x) * np.clip(np.sin(2 * np.pi * p * x + q), 0, 1) ** 3 * np.clip(np.sin(2 * np.pi * g * x + q), 0, 1) ** .5 for f, p, g, q in ((4150, 26, .5, 0), (4480, 29, .375, 2), (3900, 24, .625, 4)))
+    save("amb_crickets", d + noise(n, 530, 200, 1500, 1) * .12, .35)
+    n = SR * 12
+    lap = slow(n, 540, 14) ** 2
+    s = noise(n, 541, 250, 2600, 1.0) * (.15 + lap) + noise(n, 542, 1500, 7000, .5) * lap ** 2 * .4
+    save("amb_shore", np.stack([s, np.roll(s, SR * 2)], 1), .5)
+    n = SR * 8
+    x = np.arange(n) / SR
+    s = noise(n, 550, 30, 240, 1.2)
+    r = np.random.default_rng(551)
+    for _ in range(40):
+        p, f = r.integers(0, n), r.uniform(180, 520)
+        k = np.arange(int(.09 * SR)) / SR
+        s[(p + np.arange(len(k))) % n] += np.sin(2 * np.pi * (f * k + 2400 * k * k)) * np.sin(np.pi * k / k[-1]) * r.uniform(.05, .25)
+    save("amb_under", s, .6)
+    for i in range(2):
+        x = t(6.0)
+        n = len(x)
+        r = np.random.default_rng(560 + i)
+        roll = sum(env(np.maximum(x - a, 0), .02 + a * .08, .35 + a * .35) * (x >= a) * g for a, g in [(0, 1.0)] + [(r.uniform(.2, 2.6), r.uniform(.25, .7)) for _ in range(7)])
+        s = noise(n, 562 + i, 24, 210, 1.1) * roll + noise(n, 564 + i, 300, 2800, .8) * env(x, .004, .18) * (.7 if i == 0 else .2)
+        save(f"thunder_{i}", np.tanh(1.8 * reverb(s, 566 + i, 2.5, .35)), .9, 1.2)
+
+
 def calm(): music("calm")
 def tension(): music("tension")
 def finale(): music("finale")
 
 
-JOBS = [footsteps, effects, loops, calm, tension, finale]
+def harbour():
+    # Gulls: runs of short falling cries, rich in overtones, near and far.
+    n = SR * 20
+    r = np.random.default_rng(600)
+    near, far = np.zeros(n), np.zeros(n)
+    for c in range(11):
+        at, f, much = r.integers(0, n), r.uniform(880, 1250), r.uniform(.3, 1)
+        d = near if c % 3 == 0 else far
+        for j in range(r.integers(2, 8)):
+            long = r.uniform(.20, .34) * (1.5 if j == 0 else 1)
+            k = np.arange(int(long * SR)) / SR
+            p = k / k[-1]
+            pitch = f * (1 + .38 * np.sin(np.pi * p ** .55)) * (1 - .10 * p) * (1 - .015 * j)
+            a = 2 * np.pi * np.cumsum(pitch) / SR
+            cry = sum(np.sin(a * h) * g for h, g in ((1, .5), (2, 1), (3, .75), (4, .35), (5, .2)))
+            cry *= np.clip(p / .08, 0, 1) * (1 - p) ** .7 * (1 + .25 * np.sin(2 * np.pi * 62 * k))
+            d[(at + int(j * .36 * SR) + np.arange(len(k))) % n] += cry * much * (1 - .06 * j)
+    dry = near * .8 + reverb(far, 601, 2.2, .75, True) * .8
+    save("amb_gulls", np.stack([reverb(dry, 602, 1.6, .4, True), reverb(np.roll(dry, 260), 603, 1.6, .45, True)], 1), .5)
+    # A working port: a ship's engine idling, and steel put down on steel a long way off.
+    n = SR * 24
+    x = np.arange(n) / SR
+    hum = sum(np.sin(2 * np.pi * f * x + q) * g for f, g, q in ((42, 1, 0), (84, .7, 1), (126, .4, 2), (63, .35, .5), (168, .2, 3))) * (.8 + .2 * np.sin(2 * np.pi * 7 * x))
+    hit = np.zeros(n)
+    for c in range(9):
+        k = np.arange(int(1.6 * SR)) / SR
+        f = r.uniform(140, 330)
+        ring = sum(np.sin(2 * np.pi * f * m * k) * np.exp(-k * q) * g for m, q, g in ((1, 5, 1), (1.72, 7, .7), (2.61, 10, .5), (4.15, 16, .3))) + r.standard_normal(len(k)) * np.exp(-k * 45) * .8
+        hit[(r.integers(0, n) + np.arange(len(k))) % n] += ring * r.uniform(.2, 1)
+    save("amb_port", np.stack([hum * .22 + reverb(hit, 610 + c, 3.0, .85, True) * .55 + noise(n, 612 + c, 60, 500, 1) * .25 for c in range(2)], 1), .45)
+
+
+JOBS = [harbour, footsteps, effects, loops, weather, calm, tension, finale]
 def run(i): JOBS[i]()
 
 if __name__ == "__main__":

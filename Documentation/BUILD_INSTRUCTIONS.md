@@ -45,6 +45,7 @@ Only needed after changing the generators in `Mac/Project/tools`. Run each throu
 | Step | Tool |
 |---|---|
 | Textures, sound, models | `tools/assets/make_textures.py`, `make_audio.py`, `make_models.py` (the last inside Blender) |
+| Soldiers and scanned objects | `tools/assets/people.py ROCKETBOX_FOLDER`, `tools/assets/props.py DOWNLOAD_FOLDER` (both need `pip install bpy pillow`) |
 | Meshes | `run.tscn -- build_kit` |
 | Levels | `run.tscn -- build_levels` |
 | Baked light, after every level change | `run.tscn -- bake_light` |

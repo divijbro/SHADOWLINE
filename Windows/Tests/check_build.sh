@@ -3,7 +3,7 @@
 set -euo pipefail
 OUT="$(cd "$(dirname "$0")/../Build/output" && pwd)"
 for ARCH in x86_64 arm64; do
-  Z="$OUT/SHADOWLINE-1.0.1-Windows-$ARCH.zip"; D="SHADOWLINE-1.0.1-Windows-$ARCH"
+  Z="$OUT/SHADOWLINE-2.0.0-Windows-$ARCH.zip"; D="SHADOWLINE-2.0.0-Windows-$ARCH"
   unzip -tq "$Z" >/dev/null
   LIST="$(unzip -Z1 "$Z")"
   for F in SHADOWLINE.exe SHADOWLINE.pck "Safe Mode.bat" READ_ME_FIRST.txt LICENSE; do grep -qxF "$D/$F" <<<"$LIST" || { echo "missing $F in $ARCH"; exit 1; }; done

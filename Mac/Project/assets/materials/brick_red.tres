@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_ff8f5"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_red_albedo.webp" id="2_b5o5v"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_6xcov"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_red_normal.webp" id="4_1t5ia"]
+[ext_resource type="Texture2D" path="res://assets/textures/brick_red_orm.webp" id="5_ta621"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_176lq"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ff8f5")
+shader_parameter/albedo_tex = ExtResource("2_b5o5v")
+shader_parameter/normal_tex = ExtResource("4_1t5ia")
+shader_parameter/orm_tex = ExtResource("5_ta621")
+shader_parameter/macro_tex = ExtResource("3_6xcov")
+shader_parameter/snow_normal = ExtResource("6_176lq")
+shader_parameter/tint = Color(0.92, 0.86, 0.82, 1)
+shader_parameter/uv_scale = 0.36
+shader_parameter/normal_strength = 1.2
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.7
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null

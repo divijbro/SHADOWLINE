@@ -6,6 +6,8 @@ var mission: Dictionary
 var progress := 0.0
 var skipped := false
 var _bar := 0.0
+var _view: TextureRect
+var _age := 0.0
 
 
 func _ready() -> void:
@@ -13,6 +15,24 @@ func _ready() -> void:
 	var bg := ColorRect.new()
 	bg.color = Color(0.012, 0.015, 0.02)
 	add_child(UiKit.full(bg))
+	# A picture of the place being loaded, drifting slowly behind the briefing.
+	var path := "res://assets/loading/%s.webp" % str(mission.get("scene", "")).get_file().get_basename()
+	if ResourceLoader.exists(path):
+		clip_contents = true
+		_view = TextureRect.new()
+		_view.texture = load(path)
+		_view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		_view.modulate = Color(0.62, 0.64, 0.68, 0.0)
+		add_child(UiKit.full(_view))
+		var shade := TextureRect.new()
+		var ramp := GradientTexture2D.new()
+		ramp.gradient = Gradient.new()
+		ramp.gradient.colors = PackedColorArray([Color(0.012, 0.015, 0.02, 0.92), Color(0.012, 0.015, 0.02, 0.15)])
+		ramp.fill_to = Vector2(0.85, 0.0)
+		shade.texture = ramp
+		shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		add_child(UiKit.full(shade))
 	var m := UiKit.margins(self)
 	add_child(m)
 	var v := UiKit.column(8)
@@ -29,6 +49,11 @@ func _ready() -> void:
 
 func _process(delta: float) -> void:
 	_bar = lerpf(_bar, progress, 1.0 - exp(-5.0 * delta))
+	if _view:
+		_age += delta
+		_view.modulate.a = smoothstep(0.0, 0.6, _age)
+		_view.pivot_offset = size / 2
+		_view.scale = Vector2.ONE * (1.03 + _age * 0.004)
 	queue_redraw()
 
 

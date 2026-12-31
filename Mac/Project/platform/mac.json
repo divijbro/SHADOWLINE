@@ -2,5 +2,19 @@
  "ui": {
   "scale": 1.0,
   "margin": 48
+ },
+ "graphics": {
+  "presets": [
+   "desktop_low",
+   "desktop_medium",
+   "desktop_high",
+   "desktop_ultra"
+  ],
+  "changes": {
+   "desktop_low": {
+    "msaa": 1,
+    "fxaa": false
+   }
+  }
  }
 }

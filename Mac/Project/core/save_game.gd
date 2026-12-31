@@ -11,7 +11,7 @@ func _ready() -> void:
 
 
 static func fresh() -> Dictionary:
-	return {"version": VERSION, "mission": 0, "unlocked": 0, "completed": [], "points": 0, "upgrades": {}, "found": [], "checkpoint": {}, "stats": {"time": 0.0, "disabled": 0, "downs": 0}, "ending": "", "started": false}
+	return {"version": VERSION, "mission": 0, "unlocked": 0, "completed": [], "points": 0, "upgrades": {}, "found": [], "checkpoint": {}, "stats": {"time": 0.0, "disabled": 0, "downs": 0}, "run": {}, "ending": "", "started": false}
 
 
 func has_campaign() -> bool:

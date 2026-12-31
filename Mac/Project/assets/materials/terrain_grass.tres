@@ -1,0 +1,30 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/terrain.gdshader" id="1_p7kld"]
+[ext_resource type="Texture2D" path="res://assets/textures/trail_albedo.webp" id="2_mopj7"]
+[ext_resource type="Texture2D" path="res://assets/textures/trail_normal.webp" id="3_hhd5m"]
+[ext_resource type="Texture2D" path="res://assets/textures/trail_orm.webp" id="4_q7st4"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="5_pt2cf"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_albedo.webp" id="6_kvpcy"]
+[ext_resource type="Texture2D" path="res://assets/textures/rock_normal.webp" id="7_0pfdw"]
+[ext_resource type="Texture2D" path="res://assets/textures/shore_albedo.webp" id="8_1m1mh"]
+[ext_resource type="Texture2D" path="res://assets/textures/shore_normal.webp" id="9_etlt8"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_albedo.webp" id="10_3kc2j"]
+[ext_resource type="Texture2D" path="res://assets/textures/grass_normal.webp" id="11_w8oxx"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_p7kld")
+shader_parameter/snow_a = ExtResource("10_3kc2j")
+shader_parameter/snow_n = ExtResource("11_w8oxx")
+shader_parameter/rock_a = ExtResource("6_kvpcy")
+shader_parameter/rock_n = ExtResource("7_0pfdw")
+shader_parameter/ground_a = ExtResource("2_mopj7")
+shader_parameter/ground_n = ExtResource("3_hhd5m")
+shader_parameter/ground_orm = ExtResource("4_q7st4")
+shader_parameter/macro_tex = ExtResource("5_pt2cf")
+shader_parameter/grassy = true
+shader_parameter/shore_a = ExtResource("8_1m1mh")
+shader_parameter/shore_n = ExtResource("9_etlt8")
+shader_parameter/water_y = -0.15
+shader_parameter/caustic_light = null

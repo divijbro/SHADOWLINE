@@ -29,7 +29,7 @@ export GODOT_ANDROID_KEYSTORE_RELEASE_PATH="$KEYS/shadowline.keystore"
 export GODOT_ANDROID_KEYSTORE_RELEASE_USER="shadowline"
 GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD="$(cat "$KEYS/password.txt")"
 export GODOT_ANDROID_KEYSTORE_RELEASE_PASSWORD
-APK="$OUT/SHADOWLINE-1.0.1-Android.apk"
+APK="$OUT/SHADOWLINE-2.0.0-Android.apk"
 rm -f "$APK"
 HOME="$PRIVATE_HOME" export_game "Android" "$APK"
 SIGNER="$(ls "$ANDROID_HOME"/build-tools/*/apksigner | tail -1)"

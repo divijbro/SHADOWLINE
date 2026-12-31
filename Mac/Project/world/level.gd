@@ -3,6 +3,10 @@ extends Node3D
 ## Root of every playable scene. Owns the environment, applies graphics quality, spawns the player.
 
 @export var spawn := Transform3D.IDENTITY
+## Where fighters appear in a match.
+@export var spawns: Array[Transform3D] = []
+## Where medical kits lie in a match.
+@export var supplies: Array[Vector3] = []
 @export var sky := {}
 @export var ambient_color := Color(0.3, 0.36, 0.48)
 @export var ambient_energy := 0.5
@@ -14,15 +18,43 @@ extends Node3D
 @export var sun_angles := Vector3(-30, 40, 0)
 @export var sun_exposure := 0.2
 @export var exposure := 1.0
+@export var bounce := 1.0
 @export var snowfall := 0.0
 @export var dust := 0.0
 @export var wetness := 0.0
+## Rooms or areas that get their own reflection probe.
+@export var probes: Array[AABB] = []
 @export var beds: Array = []
 @export var track := "calm"
+@export_group("Living sky")
+## A hall with no sky of its own: weather is heard, and seen through its windows.
+@export var indoor := false
+## 1 where it is always below freezing: what would be rain falls as snow.
+@export var cold := 0.0
+## Trees near enough to shed leaves, and birds to live in them.
+@export var leaves := 0.0
+## Gulls overhead by day, and the noise of a working port: 0 to 1 each.
+@export var gulls := 0.0
+@export var works := 0.0
+## The part of the map where rain, wet floors and roofs are worked out.
+@export var grounds := Rect2(-40, -40, 80, 80)
+## Windows that let the sun in: [where it is with +Z into the room, width and height].
+@export var windows: Array = []
+@export var water_y := -100.0
+## Which way sunrise faces, in radians.
+@export var sky_turn := 0.0
+@export var ambient_scale := 1.0
+@export var fog_height := 0.0
+@export var grass_material: ShaderMaterial
+@export var ground_material: ShaderMaterial
 
 var env: Environment
+var lens: CameraAttributesPractical
 var player: Player
 var director: MissionDirector
+var arena: ArenaMatch
+var living: LivingSky
+var own_soldier: FighterBody  # the player's own, on the main menu
 var _sun: DirectionalLight3D
 var _snow: GPUParticles3D
 var _lights_wait := 0.0
@@ -30,14 +62,25 @@ var _baked: ImageTexture3D
 
 
 func _ready() -> void:
+	Kit.use_textures(Kit.level_for(Settings.active))
 	_make_environment()
 	_make_particles()
 	Events.settings_changed.connect(apply_quality)
 	apply_quality()
 	RenderingServer.global_shader_parameter_set("world_wet", wetness)
 	_load_baked_light()
+	_keep_scenery()
 	Audio.ambience(beds)
 	Audio.music(track)
+
+
+## Big pieces such as hillsides, tree lines and floors are never hidden by occlusion culling. The
+## test can lag behind a sudden camera move (a respawn), and a missing hillside is far more
+## noticeable than the little it saves.
+func _keep_scenery() -> void:
+	for g: GeometryInstance3D in find_children("*", "GeometryInstance3D", true, false):
+		if g.get_aabb().get_longest_axis_size() > 14.0:
+			g.ignore_occlusion_culling = true
 
 
 func _load_baked_light() -> void:
@@ -49,7 +92,7 @@ func _load_baked_light() -> void:
 		RenderingServer.global_shader_parameter_set("baked_light", _baked)
 		RenderingServer.global_shader_parameter_set("baked_origin", b.origin)
 		RenderingServer.global_shader_parameter_set("baked_extent", b.extent)
-	RenderingServer.global_shader_parameter_set("baked_strength", (6.0 if Settings.hardware.get("method", "") == "gl_compatibility" else 9.0) if on else 0.0)
+	RenderingServer.global_shader_parameter_set("baked_strength", (6.0 if Settings.hardware.get("method", "") == "gl_compatibility" else 9.0) * bounce if on else 0.0)
 
 
 func start(mission: Dictionary, checkpoint: Dictionary) -> void:
@@ -58,7 +101,8 @@ func start(mission: Dictionary, checkpoint: Dictionary) -> void:
 	add_child(player)
 	player.place(spawn)
 	player.armed = mission.id != "last_light"
-	director = MissionDirector.new()
+	_add_cast(mission.get("cast", []))
+	director = SurvivalDirector.new() if mission.get("survival", false) else MissionDirector.new()
 	director.name = "Director"
 	add_child(director)
 	if checkpoint.is_empty():
@@ -67,6 +111,63 @@ func start(mission: Dictionary, checkpoint: Dictionary) -> void:
 	else:
 		player.load_state(checkpoint.player)
 		director.begin(mission, checkpoint)
+
+
+## Runs a match here instead of a mission.
+func start_match(config: Dictionary) -> void:
+	player = ArenaPlayer.new()
+	player.name = "Player"
+	add_child(player)
+	player.place(spawn)
+	arena = ArenaMatch.new()
+	arena.name = "Match"
+	add_child(arena)
+	arena.begin(self, config)
+	if _snow and not indoor:
+		_snow.queue_free()
+		_snow = null
+	living = LivingSky.new(self, arena.config)
+	living.clock = arena.elapsed()
+	add_child(living)
+
+
+## The square behind the main menu: a clear morning and a squad waiting for a match.
+func show_off() -> void:
+	living = LivingSky.new(self, Climate.plan({"time": "midday", "weather": "clear", "day": 0, "seed": 3}))
+	add_child(living)
+	for who in [[Vector3(-7.5, 1.2, 12.9), 178.0, 2, FighterBody.BLUE, Profile.look()], [Vector3(-6.0, 1.2, 11.9), 128.0, 5, FighterBody.BLUE, [1, 0]], [Vector3(-4.7, 1.2, 11.0), 205.0, 7, FighterBody.BLUE, [0, 1]]]:
+		var body := FighterBody.new(who[3], get_child_count() % 5, who[4])
+		# A fighter's body moves up and down by itself, so it stands on a mark of its own.
+		var mark := Node3D.new()
+		mark.position = who[0]
+		mark.rotation.y = deg_to_rad(who[1])
+		mark.add_child(body)
+		add_child(mark)
+		body.carry(who[2])
+		body.posing = true
+		body._low = 1.0
+		if own_soldier == null:
+			own_soldier = body
+
+
+## Machines and pickups that belong to the mission rather than the scenery. Named by position in the
+## list, so checkpoints find them again.
+func _add_cast(cast: Array) -> void:
+	for i in cast.size():
+		var c: Array = cast[i]
+		var n: Node3D
+		if c[0] in ["listener", "sentinel"]:
+			var route := PackedVector3Array(c[1])
+			n = Listener.new() if c[0] == "listener" else Sentinel.new()
+			n.id = "%s_%d" % [c[0], i]
+			n.route = route
+			n.position = route[0] + Vector3.UP * 0.05
+		else:
+			n = Pickup.new()
+			n.kind = c[0]
+			n.position = c[1]
+		n.name = "Cast_%d" % i
+		add_child(n)
 
 
 func _make_environment() -> void:
@@ -87,11 +188,12 @@ func _make_environment() -> void:
 	env.ambient_light_energy = ambient_energy
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY if sun_energy > 0.0 else Environment.REFLECTION_SOURCE_DISABLED
 	env.tonemap_mode = Environment.TONE_MAPPER_AGX
+	env.tonemap_agx_contrast = 1.25 if Settings.hardware.get("method", "") == "gl_compatibility" else 1.5
 	env.fog_enabled = true
 	env.fog_light_color = fog_color
 	env.fog_density = fog_density
 	env.fog_sky_affect = 0.0
-	env.fog_aerial_perspective = 0.35 if sun_energy > 0.0 else 0.0
+	env.fog_aerial_perspective = 0.6 if sun_energy > 0.0 else 0.0
 	env.volumetric_fog_density = fog_volumetric
 	env.volumetric_fog_albedo = Color(0.85, 0.9, 1.0)
 	env.volumetric_fog_emission = fog_color
@@ -103,7 +205,7 @@ func _make_environment() -> void:
 	env.glow_intensity = 0.7
 	env.glow_bloom = 0.04
 	env.glow_hdr_threshold = 1.1
-	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SOFTLIGHT if false else Environment.GLOW_BLEND_MODE_SCREEN
+	env.glow_blend_mode = Environment.GLOW_BLEND_MODE_SCREEN
 	env.ssao_radius = 1.4
 	env.ssao_intensity = 2.4
 	env.ssao_power = 1.6
@@ -117,10 +219,12 @@ func _make_environment() -> void:
 	env.sdfgi_min_cell_size = 0.25
 	env.sdfgi_energy = 0.9
 	env.adjustment_enabled = true
-	env.adjustment_contrast = 1.06
-	env.adjustment_saturation = 1.08
+	env.adjustment_contrast = 1.04
+	env.adjustment_saturation = 1.2
 	var we := WorldEnvironment.new()
 	we.environment = env
+	lens = CameraAttributesPractical.new()
+	we.camera_attributes = lens
 	add_child(we)
 	if sun_energy > 0.0:
 		_sun = DirectionalLight3D.new()
@@ -138,12 +242,34 @@ func _make_environment() -> void:
 		add_child(_sun)
 
 
+## Reflection probes capture the finished scene once, so polished and wet surfaces show the real room.
+func _make_probes() -> void:
+	for b in probes:
+		var p := ReflectionProbe.new()
+		p.position = b.get_center()
+		p.size = b.size
+		p.interior = sun_energy <= 0.0
+		p.box_projection = p.interior
+		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		p.ambient_mode = ReflectionProbe.AMBIENT_DISABLED
+		p.max_distance = 90.0
+		p.intensity = 0.8
+		p.add_to_group("probe")
+		add_child(p)
+
+
 func apply_quality() -> void:
 	var q: Dictionary = Settings.active
+	Kit.use_textures(Kit.level_for(q))
+	if q.probes and not probes.is_empty() and get_tree().get_nodes_in_group("probe").is_empty():
+		_make_probes()
+	for p in get_tree().get_nodes_in_group("probe"):
+		p.visible = q.probes
 	var rd: bool = Settings.hardware.get("method", "") == "forward_plus"
 	env.ssao_enabled = q.ssao and rd
 	env.ssil_enabled = q.ssil and rd
-	env.ssr_enabled = q.ssr and rd
+	# Measured outdoors on High: 1 to 2 ms a frame, and hard to see even on wet ground.
+	env.ssr_enabled = q.ssr and rd and (q.ssr_out or living == null or indoor)
 	env.sdfgi_enabled = q.sdfgi and rd
 	env.volumetric_fog_enabled = q.volumetric and rd and fog_volumetric > 0.0
 	env.glow_enabled = q.glow
@@ -156,11 +282,24 @@ func apply_quality() -> void:
 		_sun.shadow_enabled = q.sun_shadows
 		_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if q.shadow_quality >= 3 else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 		_sun.directional_shadow_max_distance = 90.0 if q.shadow_quality >= 2 else 45.0
+		# Shadow maps of different sharpness melt into each other instead of meeting in a line.
+		_sun.directional_shadow_blend_splits = q.shadow_quality >= 4
+		_sun.directional_shadow_fade_start = 0.72
+		# Finer maps need less of a gap, so shadows start right where things touch the ground. Both cases are set,
+		# because the level can change during a match.
+		var fine: bool = q.shadow_quality >= 3
+		_sun.directional_shadow_split_1 = 0.07 if fine else 0.1
+		_sun.directional_shadow_split_2 = 0.19 if fine else 0.2
+		_sun.directional_shadow_split_3 = 0.46 if fine else 0.5
+		_sun.shadow_bias = 0.06 if fine else 0.12
+		_sun.shadow_normal_bias = 1.8 if fine else 3.0
 	if _snow:
 		_snow.amount_ratio = clampf(q.particles / 1.5, 0.1, 1.0)
 	for g in get_tree().get_nodes_in_group("detail"):
 		if g.has_meta("range"):
-			g.visibility_range_end = g.get_meta("range") * q.distance
+			g.visibility_range_end = g.get_meta("range") * (1.0 if g.has_meta("from") else q.distance)
+			if g.has_meta("from"):
+				g.visibility_range_begin = g.get_meta("from") * q.distance
 
 
 func _make_particles() -> void:
@@ -206,18 +345,29 @@ func _make_particles() -> void:
 
 
 func _process(delta: float) -> void:
+	if living == null:
+		var t := Time.get_ticks_msec() / 1000.0
+		RenderingServer.global_shader_parameter_set("wind", Vector4(0.9, 0.43, 0.3, t * 0.65))
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return
 	if _snow:
 		_snow.global_position = cam.global_position + Vector3(0, 6.0 if snowfall > 0.0 else 0.5, 0)
+	# Depth of field belongs to the menu, the results and the moments after you are taken down, never to play.
+	if lens and Settings.hardware.get("has_rd", false):
+		var watching: bool = Settings.active.dof and Game.mode in [Game.Mode.MENU, Game.Mode.DOWN]
+		lens.dof_blur_far_enabled = watching
+		lens.dof_blur_far_distance = 24.0
+		lens.dof_blur_far_transition = 40.0
+		lens.dof_blur_amount = 0.06
 	_lights_wait -= delta
 	if _lights_wait <= 0.0:
 		_lights_wait = 0.4
 		_budget_shadows(cam)
 
 
-## Only the nearest lamps in view cast shadows; the preset sets how many.
+## Only the nearest lamps in view cast shadows; the preset sets how many. Each one draws its surroundings
+## again, up to six times, so by day outdoors, where nobody can see the difference, there are none.
 func _budget_shadows(cam: Camera3D) -> void:
 	var list: Array = []
 	for l in get_tree().get_nodes_in_group("lamp"):
@@ -226,5 +376,8 @@ func _budget_shadows(cam: Camera3D) -> void:
 			var ahead: float = (-cam.global_basis.z).dot((l.light.global_position - cam.global_position).normalized())
 			list.append([d * (1.0 if ahead > -0.1 else 2.2) * (0.7 if l.spot else 1.0), l.light])
 	list.sort_custom(func(a, b): return a[0] < b[0])
+	var most: int = Settings.active.lamp_shadows
+	if living and not indoor and not living.lamps_on():
+		most = 0
 	for i in list.size():
-		list[i][1].shadow_enabled = i < Settings.active.lamp_shadows and list[i][0] < 34.0
+		list[i][1].shadow_enabled = i < most and list[i][0] < maxf(list[i][1].get_param(Light3D.PARAM_RANGE) * 1.6, 12.0)

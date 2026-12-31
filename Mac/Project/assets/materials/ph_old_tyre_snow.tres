@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_71aru"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_tyre_albedo.webp" id="2_g330k"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_tchjs"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_tyre_normal.webp" id="4_ufbcv"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_old_tyre_orm.webp" id="5_idx6t"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_ver4e"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_71aru")
+shader_parameter/albedo_tex = ExtResource("2_g330k")
+shader_parameter/normal_tex = ExtResource("4_ufbcv")
+shader_parameter/orm_tex = ExtResource("5_idx6t")
+shader_parameter/macro_tex = ExtResource("3_tchjs")
+shader_parameter/snow_normal = ExtResource("6_ver4e")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 1.0
+shader_parameter/carried = null
+shader_parameter/scanned = true
+shader_parameter/held = null
+shader_parameter/dye = null

@@ -1,0 +1,11 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/flag.gdshader" id="1_551ui"]
+[ext_resource type="Texture2D" path="res://assets/textures/fabric_albedo.webp" id="2_1ypuv"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_551ui")
+shader_parameter/color = null
+shader_parameter/stripe = null
+shader_parameter/weave = ExtResource("2_1ypuv")

@@ -4,6 +4,7 @@ extends Node
 
 const BOXES := {
 	"long_gallery": AABB(Vector3(-1, 0.0, -1), Vector3(54, 12, 106)),
+	"arena_hall": AABB(Vector3(-1, 0.0, -1), Vector3(50, 8, 38)),
 	"undertow": AABB(Vector3(-1, 0.0, -1), Vector3(58, 8, 63)),
 }
 const STEP := 2.0

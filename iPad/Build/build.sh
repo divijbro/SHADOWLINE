@@ -5,7 +5,7 @@ source "$(dirname "$0")/../../Mac/Build/common.sh"
 OUT="$ROOT/iPad/Build/output"
 export DEVELOPER_DIR="${DEVELOPER_DIR:-/Applications/Xcode.app/Contents/Developer}"
 prepare
-DIR="$OUT/SHADOWLINE-1.0.1-iPad-Xcode"
+DIR="$OUT/SHADOWLINE-2.0.0-iPad-Xcode"
 rm -rf "$DIR" "$DIR.zip"; mkdir -p "$DIR"
 export_game "iPad" "$DIR/SHADOWLINE.ipa"
 mv "$DIR/SHADOWLINE.ipa.log" "$OUT/export.log"

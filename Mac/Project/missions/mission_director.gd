@@ -17,6 +17,9 @@ func _ready() -> void:
 	add_to_group("director")
 	Events.interacted.connect(_event)
 	Events.area_entered.connect(_event)
+	Events.spotted.connect(func(): _tally("spotted"))
+	Events.player_down.connect(func(): _tally("downs"))
+	Events.machine_disabled.connect(func(_id: String): _tally("disabled"))
 	Events.machine_disabled.connect(_event)
 
 
@@ -29,6 +32,11 @@ func begin(m: Dictionary, checkpoint: Dictionary = {}) -> void:
 			done_events[e] = true
 		_load_world(checkpoint.world)
 	_start_objective(checkpoint.is_empty() or bool(checkpoint.get("fresh", false)))
+
+
+## Counts what the mission's rank depends on. It travels with the checkpoint.
+func _tally(key: String) -> void:
+	SaveGame.state.run[key] = int(SaveGame.state.run.get(key, 0)) + 1
 
 
 func current() -> Dictionary:
@@ -100,6 +108,7 @@ func _event(id: String) -> void:
 func _complete() -> void:
 	var o := current()
 	_apply(o.get("on_done", {}))
+	Events.objective_done.emit(o.id)
 	Audio.play("objective")
 	index += 1
 	_start_objective(true)
@@ -138,6 +147,7 @@ func _player() -> Player:
 func _process(delta: float) -> void:
 	if finished or mission.is_empty():
 		return
+	SaveGame.state.run.time = float(SaveGame.state.run.get("time", 0.0)) + delta
 	_radio_wait -= delta
 	if _radio and _radio_wait <= 0.0:
 		var r: Array = _radio.pop_front()

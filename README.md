@@ -1,36 +1,49 @@
 # SHADOWLINE
 
-A first-person stealth-action game about one engineer, a dead power line, and the machines that guard it. Light gives you away. Stay in the dark, knock out the lamps, and bring the valley back before morning.
+A fast first-person arena shooter. Ten guns, all unlocked for everyone from the first second. Fight bots on your own, or play with friends in the same match across Mac, iPad, Windows and Android.
 
-![The switchyard at Kessrin Pass](Documentation/SCREENSHOTS/last_light_switchyard.jpg)
+![A fight in Old Town](Documentation/SCREENSHOTS/match_old_town.jpg)
 
 | | |
 |---|---|
-| ![Turbine hall](Documentation/SCREENSHOTS/long_gallery_turbine_hall.jpg) | ![Summit array](Documentation/SCREENSHOTS/shadowline_array.jpg) |
-| ![Flooded sluice](Documentation/SCREENSHOTS/undertow_sluice.jpg) | ![The core](Documentation/SCREENSHOTS/shadowline_core.jpg) |
+| ![The square of Old Town](Documentation/SCREENSHOTS/town_square.jpg) | ![A fuel barrel goes up](Documentation/SCREENSHOTS/match_fuel_barrel.jpg) |
+| ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![Through the sniper scope at Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg) |
+| ![Stillwater in the morning](Documentation/SCREENSHOTS/stillwater.jpg) | ![The heavy attacker of a fourth wave in Hold out](Documentation/SCREENSHOTS/hold_out.jpg) |
+| ![Crates on the harbour wall of Old Town](Documentation/SCREENSHOTS/town_harbour.jpg) | ![Inside the lodge at Switchyard](Documentation/SCREENSHOTS/lodge.jpg) |
+| ![Carrying a flag in Old Town](Documentation/SCREENSHOTS/capture_the_flag.jpg) | ![Long Quay, the container port](Documentation/SCREENSHOTS/long_quay.jpg) |
+| ![Watching a teammate in Showdown](Documentation/SCREENSHOTS/showdown.jpg) | ![The player of the match](Documentation/SCREENSHOTS/player_of_the_match.jpg) |
 
-*Captured from the game on Desktop Ultra.*
+*Captured from the game with software OpenGL, on a machine with no graphics card.*
 
 ## Play
-Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases).
+Download from [Releases](https://github.com/divijbro/SHADOWLINE/releases). Version 2.0.0 is the multiplayer game described here. The 1.0.0 downloads are the earlier story game.
 
 | Platform | File | Tested |
 |---|---|---|
-| macOS | `SHADOWLINE-1.0.1-macOS.zip` | Yes, on an Apple M5 Mac |
-| Windows | `SHADOWLINE-1.0.1-Windows-x86_64.zip`, or `arm64` | Built, not yet run |
-| Android | `SHADOWLINE-1.0.1-Android.apk` | Built and signed, not yet run |
-| iPad | `SHADOWLINE-1.0.1-iPad-Xcode.zip` | Compiles; you must sign it in Xcode |
+| macOS | `SHADOWLINE-2.0.0-macOS.zip` | Starts on an Apple M5 and passes an automated match, without a window. No hand testing recorded |
+| Windows | `SHADOWLINE-2.0.0-Windows-x86_64.zip`, or `arm64` | The x86_64 test build plays matches under Wine on Linux. Neither has run on real Windows |
+| Android | `SHADOWLINE-2.0.0-Android.apk` | Built and signed, never run on a device |
+| iPad | `SHADOWLINE-2.0.0-iPad-Xcode.zip` | Xcode project, never run on an iPad. You must sign it in Xcode |
 
 The builds are not signed by Apple or Microsoft, so expect a warning on first launch. Each download explains what to do. The first launch also takes longer while graphics are prepared.
 
 **Virtual machine or graphics trouble?** Use the `Safe Mode` launcher in the Mac and Windows downloads. See [virtual machines](Documentation/PLATFORM_REQUIREMENTS.md#virtual-machines).
 
 ## Features
-- Four missions with checkpoints, upgrades and two endings
-- Stealth driven by real light and sound
-- Keyboard and mouse, controller, touch, or keyboard alone
-- Six graphics presets, chosen automatically for your hardware
-- No account, internet connection, advertising or tracking
+- Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
+- Team deathmatch, free for all, gun game, zones, capture the flag, Showdown (one life a round) and Hold out (everyone together against waves of bots), for up to 12 fighters
+- Bots at four skill levels, which fill every empty place, work as a team and attack from the side
+- A practice range with targets that never shoot back
+- Five maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, Stillwater, a green valley with a lake, and Long Quay, a container port
+- 250 health with a clear bar, medical kits, grenades, fuel barrels, sliding and a radar
+- Gun rules such as snipers only, three goals in every match, player levels, mastery ranks for each gun, and a locker of uniforms and gun finishes bought with coins you earn by playing
+- Day and night, and weather from clear skies to thunderstorms, the same for everyone in the match
+- Matches shared between Mac, iPad, Windows and Android, on one network or by address
+- Keyboard and mouse, controller or touch, with gentle aiming help for the last two
+- Seven graphics profiles, chosen automatically for your hardware
+- No account, advertising or tracking
+
+Playing over the internet needs the host to open UDP port 47810 on their router, or a UDP tunnel. Friends can type its address with the port, such as `play.example.com:5000`. There is no matchmaking server yet. See [KNOWN_ISSUES](Documentation/KNOWN_ISSUES.md).
 
 ## Repository
 | Folder | Contents |

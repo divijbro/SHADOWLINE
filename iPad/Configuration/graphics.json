@@ -1,0 +1,14 @@
+{
+ "about": "Profiles offered on iPadOS. 'changes' replaces single values of a shared profile (core/settings.gd) on this platform only.",
+ "presets": [
+  "mobile_low",
+  "mobile_medium",
+  "mobile_high"
+ ],
+ "changes": {
+  "mobile_high": {
+   "grass": 0.75,
+   "scale": 0.75
+  }
+ }
+}

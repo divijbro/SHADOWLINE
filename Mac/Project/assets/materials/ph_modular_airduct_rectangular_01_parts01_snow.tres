@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_dyu4r"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_modular_airduct_rectangular_01_parts01_albedo.webp" id="2_s2r2x"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_dilbr"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_modular_airduct_rectangular_01_parts01_normal.webp" id="4_og536"]
+[ext_resource type="Texture2D" path="res://assets/textures/ph_modular_airduct_rectangular_01_parts01_orm.webp" id="5_ckp4m"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_trli5"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_dyu4r")
+shader_parameter/albedo_tex = ExtResource("2_s2r2x")
+shader_parameter/normal_tex = ExtResource("4_og536")
+shader_parameter/orm_tex = ExtResource("5_ckp4m")
+shader_parameter/macro_tex = ExtResource("3_dilbr")
+shader_parameter/snow_normal = ExtResource("6_trli5")
+shader_parameter/tint = Color(1, 1, 1, 1)
+shader_parameter/uv_scale = 1.0
+shader_parameter/normal_strength = 1.0
+shader_parameter/rough_mul = 1.0
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.25
+shader_parameter/snow = 1.0
+shader_parameter/carried = null
+shader_parameter/scanned = true
+shader_parameter/held = null
+shader_parameter/dye = null

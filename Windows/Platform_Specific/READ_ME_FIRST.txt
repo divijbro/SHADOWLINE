@@ -1,4 +1,4 @@
-SHADOWLINE 1.0.1 for Windows
+SHADOWLINE 2.0.0 for Windows
 
 Unzip the whole folder first, then run SHADOWLINE.exe.
 The game is not code-signed, so SmartScreen may show "Windows protected your PC".

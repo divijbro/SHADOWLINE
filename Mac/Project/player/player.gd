@@ -8,18 +8,25 @@ const WALK := 3.7
 const SPRINT := 6.3
 const CROUCH := 1.9
 const JUMP := 5.4
+const SLIDE_TIME := 0.85
 const GRAVITY := 15.0
 const STAND_H := 1.8
 const CROUCH_H := 1.05
 const PULSE_COST := 25.0
+const MAX_DECOYS := 4
 
 var state := State.IDLE
 var yaw := 0.0
 var pitch := 0.0
 var health := 100.0
 var charge := 100.0
+var can_slide := false
+var slide := 0.0  # seconds left of a slide
+var _slid_at := -100000
+var _slide_dir := Vector3.ZERO
 var stamina := 1.0
 var armed := false
+var decoys := 2
 var torch_on := false
 var crouched := false
 var exposure := 0.0
@@ -30,11 +37,17 @@ var touch_move := Vector2.ZERO
 var touch_look := Vector2.ZERO
 var bot_move := Vector3.ZERO
 var bot := false
+var aim_cut := 0.04  # while aiming, anything nearer than this is left out
+var aim_rest := Vector3(0.0, -0.16, -0.42)
+var aim_zoom := 14.0
+var hip_rest := Vector3(0.215, -0.215, -0.50)
+var pace := 1.0
 var focus_item: Interactive
 var hold_progress := 0.0
 
 var cam: Camera3D
 var _tool: Node3D
+var _toe := 0.06
 var _torch: SpotLight3D
 var _muzzle: OmniLight3D
 var _shape: CollisionShape3D
@@ -51,12 +64,14 @@ var _cool := 0.0
 var _hurt_wait := 0.0
 var _expose_wait := 0.0
 var _sprint_latch := false
+var _aim_latch := false
 var _coyote := 0.0
 var _last_mouse := Vector2(-1, -1)
 var _edge := Vector2.ZERO
 var _tilt := 0.0
 var _hold_lock := false
 var _shake := 0.0
+var _tool_shown := true
 
 
 func _ready() -> void:
@@ -104,6 +119,11 @@ func _ready() -> void:
 	health = max_health()
 	charge = max_charge()
 	_place_camera(1.0)
+
+
+func set_tool_shown(on: bool) -> void:
+	_tool_shown = on
+	_tool.visible = on and armed
 
 
 func max_health() -> float:
@@ -173,7 +193,9 @@ static func edge_turn(pos: Vector2, size: Vector2) -> Vector2:
 
 func _look(by: Vector2) -> void:
 	if aiming:
-		by *= 0.6
+		# The view turns in step with the magnification, so a scope feels as steady as plain sights.
+		var wide: float = Settings.data.graphics.view
+		by *= clampf((wide - aim_zoom) / wide, 0.08, 0.85) * 1.7 * maxf(Settings.data.controls.aim_sensitivity, 0.05)
 	yaw = wrapf(yaw - by.x, -PI, PI)
 	pitch = clampf(pitch - by.y * (-1.0 if Settings.data.controls.invert_y else 1.0), -1.45, 1.45)
 	_sway += Vector2(by.x, by.y) * 0.35
@@ -222,19 +244,19 @@ func _place_camera(delta: float) -> void:
 	var bob := Vector3(cos(_bob * 0.5) * 0.032, sin(_bob) * 0.036, 0) * _bob_amount * bob_on
 	var body := get_global_transform_interpolated().origin if is_inside_tree() and is_physics_interpolated_and_enabled() else global_position
 	var side := velocity.dot(Basis(Vector3.UP, yaw).x)
-	_tilt = lerpf(_tilt, clampf(-side * 0.0035, -0.022, 0.022) + (0.5 if state == State.DOWN else 0.0), 1.0 - exp(-7.0 * delta))
+	_tilt = lerpf(_tilt, clampf(-side * 0.0035, -0.022, 0.022) + (0.5 if state == State.DOWN else 0.0) + (0.07 if slide > 0.0 else 0.0), 1.0 - exp(-7.0 * delta))
 	var jitter := Vector2(sin(Time.get_ticks_msec() * 0.061), cos(Time.get_ticks_msec() * 0.053)) * _shake * 0.022
 	var b := Basis.from_euler(Vector3(pitch + jitter.y - _kick * 0.02, yaw + jitter.x, _tilt))
 	cam.global_transform = Transform3D(b, body + Vector3.UP * (_head - _land) + b * bob)
-	var fov: float = Settings.data.graphics.fov
+	var fov: float = Settings.data.graphics.view
 	if state == State.SPRINT:
 		fov += 6.0
 	if aiming:
-		fov -= 14.0
+		fov -= aim_zoom
 	cam.fov = lerpf(cam.fov, fov, 1.0 - exp(-8.0 * delta))
 	_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_sway = _sway.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * delta)).limit_length(0.11)
-	var rest := Vector3(0.0, -0.16, -0.42) if aiming else Vector3(0.215, -0.215, -0.50)
+	var rest := aim_rest if aiming else hip_rest
 	if state == State.SPRINT:
 		rest += Vector3(-0.02, -0.055, 0.05)
 	if not armed or state == State.USING:
@@ -242,8 +264,12 @@ func _place_camera(delta: float) -> void:
 	var tb := Vector3(cos(_bob * 0.5) * 0.011, -absf(sin(_bob * 0.5)) * 0.013, 0) * _bob_amount
 	var goal := rest + tb + Vector3(-_sway.x * 0.18, _sway.y * 0.15 + _land * 0.18, _kick * 0.09)
 	_tool.position = _tool.position.lerp(goal, 1.0 - exp(-16.0 * delta))
-	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - 0.06 - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
-	_tool.visible = armed or _tool.position.y > -0.55
+	# Held a little inwards from the hip, and dead straight along the sights.
+	# Aiming: whatever is right against the eye, such as the stock, would only be a grey blur in the way.
+	cam.near = lerpf(cam.near, aim_cut if aiming else 0.04, 1.0 - exp(-16.0 * delta))
+	_toe = lerpf(_toe, 0.0 if aiming else 0.06, 1.0 - exp(-16.0 * delta))
+	_tool.rotation = Vector3(_kick * 0.24 + _sway.y * 0.6 + (-0.28 if state == State.SPRINT else 0.0), PI - _toe - _sway.x * 0.7 + (0.28 if state == State.SPRINT else 0.0), _sway.x * 0.5)
+	_tool.visible = _tool_shown and (armed or _tool.position.y > -0.55)
 
 
 func _physics_process(delta: float) -> void:
@@ -277,9 +303,17 @@ func _physics_process(delta: float) -> void:
 			_sprint_latch = false
 		if not Settings.data.controls.toggle_crouch:
 			_set_crouch(Input.is_action_pressed("crouch"))
-		aiming = armed and Input.is_action_pressed("focus")
+		if Settings.data.controls.toggle_aim:
+			if Input.is_action_just_pressed("focus"):
+				_aim_latch = not _aim_latch
+			_aim_latch = _aim_latch and armed and state != State.SPRINT
+			aiming = _aim_latch
+		else:
+			aiming = armed and Input.is_action_pressed("focus")
 		if Input.is_action_just_pressed("fire"):
 			fire()
+		if Input.is_action_just_pressed("decoy"):
+			throw_decoy()
 		_interaction(delta)
 	if state == State.USING:
 		wish = Vector3.ZERO
@@ -289,6 +323,13 @@ func _physics_process(delta: float) -> void:
 	var speed := CROUCH if crouched else SPRINT if sprinting else WALK
 	if aiming:
 		speed *= 0.6
+	if slide > 0.0:
+		# Fast at first, then down to a crouch. Steering only bends it.
+		slide -= delta
+		_slide_dir = _slide_dir.slerp(wish.normalized(), minf(delta * 1.2, 1.0)).normalized() if wish.length() > 0.3 and wish.normalized().dot(_slide_dir) > -0.5 else _slide_dir
+		wish = _slide_dir
+		speed = lerpf(CROUCH, SPRINT * 1.45, clampf(slide / SLIDE_TIME, 0.0, 1.0))
+	speed *= pace
 	speed *= 1.0 - clampf(deep * 0.42, 0.0, 0.5)
 	var on_floor := is_on_floor()
 	var accel := 12.0 if on_floor else 3.0
@@ -373,7 +414,7 @@ func _footsteps(delta: float) -> void:
 	_step_at = 0.0
 	var surface := surface_below()
 	var loud := 2.0 if crouched else 11.0 if state == State.SPRINT else 5.5
-	loud *= {"metal": 1.35, "water": 1.5, "snow": 0.75}.get(surface, 1.0)
+	loud *= {"metal": 1.35, "water": 1.5, "snow": 0.75, "wood": 1.1, "grass": 0.8}.get(surface, 1.0)
 	loud *= 1.0 - 0.25 * SaveGame.level("soft")
 	Audio.step(surface, global_position, -18.0 if crouched else -5.0 if state == State.SPRINT else -10.0)
 	make_noise(loud)
@@ -396,9 +437,20 @@ func _set_crouch(on: bool) -> void:
 		return
 	if not on and test_move(global_transform.translated(Vector3.UP * 0.02), Vector3.UP * (STAND_H - CROUCH_H)):
 		return
+	if on and can_slide and state == State.SPRINT and is_on_floor() and slide <= 0.0:
+		slide = SLIDE_TIME
+		_slid_at = Time.get_ticks_msec()
+		_slide_dir = Vector3(velocity.x, 0, velocity.z).normalized()
+		Audio.play_at("land", global_position, -6.0, 0.7)
+	elif not on:
+		slide = 0.0
 	crouched = on
 	_capsule.height = CROUCH_H if on else STAND_H
 	_shape.position.y = _capsule.height / 2
+
+
+func slid_lately() -> bool:
+	return Time.get_ticks_msec() - _slid_at < 1800
 
 
 ## How well lit the player is, 0 in full shadow and 1 in open light. Machines see by this.
@@ -503,6 +555,25 @@ func fire() -> void:
 	Effects.arc(get_tree().current_scene, cam.to_global(Vector3(0.14, -0.13, -0.85)), end)
 
 
+## Lobs a noisemaker along the aim line. Machines go to where it lands.
+func throw_decoy() -> void:
+	if state in [State.USING, State.DOWN]:
+		return
+	if decoys <= 0:
+		Audio.play("pulse_empty", -4.0, 1.3, "Effects")
+		Events.notice.emit("No decoys left")
+		return
+	decoys -= 1
+	Audio.play("jump", 0.0, 1.3, "Effects")
+	var dir := -cam.global_basis.z
+	var from := cam.global_position + dir * 0.35 + cam.global_basis.x * 0.12
+	# Never start on the far side of a wall the player is leaning against.
+	var hit := aim_ray(0.6, 1)
+	if hit:
+		from = cam.global_position
+	Decoy.throw(Game.level, from, dir * 11.0 + Vector3.UP * 3.2 + velocity * 0.4)
+
+
 ## The discharge jumps to a machine within a few degrees of the aim line, if nothing is in the way.
 func _assist(from: Vector3, dir: Vector3) -> Node3D:
 	var best: Node3D = null
@@ -523,6 +594,10 @@ func _assist(from: Vector3, dir: Vector3) -> Node3D:
 	return best
 
 
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
 func hurt(amount: float, from: Vector3) -> void:
 	if state == State.DOWN or invulnerable:
 		return
@@ -540,7 +615,7 @@ func hurt(amount: float, from: Vector3) -> void:
 
 
 func save_state() -> Dictionary:
-	return {"p": [global_position.x, global_position.y, global_position.z], "yaw": yaw, "health": health, "charge": charge, "armed": armed}
+	return {"p": [global_position.x, global_position.y, global_position.z], "yaw": yaw, "health": health, "charge": charge, "armed": armed, "decoys": decoys}
 
 
 func load_state(d: Dictionary) -> void:
@@ -549,3 +624,4 @@ func load_state(d: Dictionary) -> void:
 	health = maxf(d.health, 50.0)
 	charge = maxf(d.charge, PULSE_COST * 2)
 	armed = d.armed
+	decoys = int(d.get("decoys", 2))

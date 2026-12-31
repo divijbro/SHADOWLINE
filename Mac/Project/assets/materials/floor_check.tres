@@ -1,0 +1,28 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://assets/shaders/surface.gdshader" id="1_ue30b"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_check_albedo.webp" id="2_jxts1"]
+[ext_resource type="Texture2D" path="res://assets/textures/macro_noise.png" id="3_yxh05"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_check_normal.webp" id="4_whhic"]
+[ext_resource type="Texture2D" path="res://assets/textures/floor_check_orm.webp" id="5_dasj4"]
+[ext_resource type="Texture2D" path="res://assets/textures/snow_normal.webp" id="6_4luna"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_ue30b")
+shader_parameter/albedo_tex = ExtResource("2_jxts1")
+shader_parameter/normal_tex = ExtResource("4_whhic")
+shader_parameter/orm_tex = ExtResource("5_dasj4")
+shader_parameter/macro_tex = ExtResource("3_yxh05")
+shader_parameter/snow_normal = ExtResource("6_4luna")
+shader_parameter/tint = Color(0.86, 0.84, 0.8, 1)
+shader_parameter/uv_scale = 0.25
+shader_parameter/normal_strength = 0.8
+shader_parameter/rough_mul = 0.75
+shader_parameter/metal_add = 0.0
+shader_parameter/grime = 0.7
+shader_parameter/snow = 0.0
+shader_parameter/carried = null
+shader_parameter/scanned = null
+shader_parameter/held = null
+shader_parameter/dye = null
