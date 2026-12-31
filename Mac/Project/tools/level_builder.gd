@@ -439,10 +439,16 @@ func scatter(model: String, list: Array, reach: float, outdoor := true, shadows 
 		mi.visibility_range_end_margin = 8.0
 		mi.visibility_range_fade_mode = GeometryInstance3D.VISIBILITY_RANGE_FADE_DISABLED
 		mi.add_to_group("detail", true)
-		var box := AABB()
+		# As tight as the copies allow, with room for the wind: a loose box is drawn into every shadow map.
+		# It reaches equally far both ways, because the distance at which a tree becomes a picture of itself is
+		# measured from its middle, and that must be the same place for both.
+		var shape := mesh.get_aabb()
+		var half := Vector3.ZERO
 		for xf in cells[k]:
-			box = box.expand(xf.origin - mid)
-		mi.custom_aabb = box.grow(6.0).merge(AABB(Vector3(-24, -14, -24), Vector3(48, 40, 48)))
+			for c in 8:
+				half = half.max((xf * shape.get_endpoint(c) - mid).abs())
+		half += Vector3.ONE * (0.3 if model.contains("rock") else 1.5)
+		mi.custom_aabb = AABB(-half, half * 2.0)
 		if group:
 			mi.add_to_group(group, true)
 		_add(mi, "Scatter")

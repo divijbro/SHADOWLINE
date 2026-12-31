@@ -80,7 +80,9 @@ Over all twenty scenes the most is now 470 (balcony) on Mobile Low, where it was
 |---|---|---|---|---|
 | Old Town | 1,725 | 708 | 1,131 | 603 |
 | Long Quay | 791 | 384 | 607 | 343 |
-| Stillwater | 1,294 | 711 | not counted | 549 |
+| Stillwater | 1,294 | 711, then 518 | not counted | 549, then 435 |
+
+The second figure for Stillwater is with boxes around groups of trees and rocks that fit them. The loose ones before were drawn into every shadow map.
 
 Pictures of four maps from before and after differ in fewer than 3 pixels in 10,000.
 - `--tool=bench --list` shows what each kind of object costs in a view. `tools/weigh_level.gd` counts what a map holds.
