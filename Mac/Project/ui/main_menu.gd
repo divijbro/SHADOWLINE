@@ -8,6 +8,7 @@ var _focus: Button
 var _badge: Control
 var _status: Label
 var _address: LineEdit
+var _map: PanelContainer
 
 
 func _ready() -> void:
@@ -21,7 +22,7 @@ func _ready() -> void:
 	rows.add_child(UiKit.gap(36))
 	rows.add_child(TitleMark.new())
 	rows.add_child(UiKit.gap(10))
-	rows.add_child(UiKit.text("Ten guns. Four maps. Every platform.", 21, UiKit.DIM))
+	rows.add_child(UiKit.text("Ten guns. Five maps. Every platform.", 21, UiKit.DIM))
 	var space := UiKit.gap(0)
 	space.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	rows.add_child(space)
@@ -51,6 +52,9 @@ func _fill(items: Array) -> void:
 	for c in _col.get_children():
 		c.queue_free()
 	_focus = null
+	if _map:
+		_map.queue_free()
+		_map = null
 	_status.text = ""
 	for i in items:
 		var b := UiKit.button(i[0], i[1])
@@ -126,11 +130,44 @@ func _setup(hosting: bool) -> void:
 	items.append(["Back", _root])
 	_fill(items)
 	_steps(choices, 1, hosting)
+	_show_map()
 	if hosting:
 		var a := Net.address()
 		_say("Empty places are filled by bots. Friends on your network can join from any device%s." % (", or by typing " + a if a else ""))
 	else:
 		_say(ArenaMatch.HINTS.waves if g.mode == "waves" else "You against bots. All ten guns are unlocked.")
+
+
+## The chosen map, so that nobody has to know the places by name.
+func _show_map() -> void:
+	var id: String = Settings.data.game.map
+	var path := "res://assets/loading/%s.webp" % id
+	if _map:
+		_map.queue_free()
+	_map = PanelContainer.new()
+	_map.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color(0.03, 0.036, 0.045, 0.86)
+	card.set_content_margin_all(12)
+	_map.add_theme_stylebox_override("panel", card)
+	var wide := roundf(get_viewport_rect().size.x * 0.62 - UiKit.insets(self).x - 484)
+	# Between the choices and the squad, so that it covers neither.
+	_map.position = Vector2(UiKit.insets(self).x + 460, 300)
+	add_child(_map)
+	var rows := UiKit.column(4)
+	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_map.add_child(rows)
+	if ResourceLoader.exists(path):
+		var view := TextureRect.new()
+		view.texture = load(path)
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		view.custom_minimum_size = Vector2(wide, roundf(wide * 0.5625))
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		rows.add_child(view)
+	rows.add_child(UiKit.gap(4))
+	rows.add_child(UiKit.text(ArenaMatch.MAPS[id].title, 28, UiKit.INK, 0.45))
+	rows.add_child(UiKit.wrap(UiKit.text(ArenaMatch.MAPS[id].place, 18, UiKit.DIM), wide))
 
 
 func _steps(choices: Dictionary, first: int, hosting := false) -> void:
@@ -142,6 +179,8 @@ func _steps(choices: Dictionary, first: int, hosting := false) -> void:
 			var list: Array = choices[key]
 			Settings.put("game", key, list[(list.find(Settings.data.game[key]) + 1) % list.size()])
 			b.text = choice_text(key, Settings.data.game[key])
+			if key == "map":
+				_show_map()
 			if key == "mode":
 				var now := choices_for(Settings.data.game.mode)
 				if now.keys() != choices.keys():

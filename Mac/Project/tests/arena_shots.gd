@@ -22,6 +22,9 @@ func _ready() -> void:
 		await Game.to_menu()
 		(Game._screen as MainMenu)._setup(false)
 		await _shot("setup")
+		if Settings.args.has("only_setup"):
+			get_tree().quit()
+			return
 		(Game._screen as MainMenu)._join()
 		await _shot("join")
 		Profile.career.merge({"matches": 31, "wins": 18, "kills": 667, "heads": 142, "streak": 11}, true)
