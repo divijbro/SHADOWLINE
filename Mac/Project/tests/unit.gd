@@ -1592,6 +1592,10 @@ func test_flags() -> void:
 		f.run(0.1)
 		check(f.holder[1 - side] == me and f.carrying(me) and not f.home[1 - side], "you take theirs by reaching it")
 		m._safe[me] = 0.0
+		m.health[me] = 200.0
+		m.strike(foe, me, 100.0, 2, false, Vector3.ZERO)
+		check(is_equal_approx(m.health[me], 200.0 - 100.0 * Flags.TOUGH), "whoever carries it takes less damage")
+		m._safe[me] = 0.0
 		m.units[me].global_position = f.homes[side].lerp(f.homes[1 - side], 0.02) + Vector3(0, 0.1, 6.0)
 		m.strike(foe, me, 999.0, 2, false, Vector3.ZERO)
 		f.run(0.1)
@@ -1643,6 +1647,8 @@ func test_callouts() -> void:
 		m.units[u].global_position = Vector3(0, 60 + u * 6, 60)
 	p.global_position = Vector3(0, 60, 0)
 	m.units[foe].global_position = Vector3(0, 60, -20)
+	# The camera only follows on the next drawn frame, so it is put there by hand.
+	p.cam.global_position = Vector3(0, 61.6, 0)
 	p.cam.look_at(m.units[foe].aim_point())
 	equal(m.calls.pick(p)[1], foe, "the crosshair finds the enemy it is on")
 	p.cam.look_at(Vector3(20, 70, -20))

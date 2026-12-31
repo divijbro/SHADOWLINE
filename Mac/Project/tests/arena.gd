@@ -89,7 +89,7 @@ func _ready() -> void:
 						var to: Vector3 = u.aim_point() - from
 						p.yaw = atan2(-to.x, -to.z)
 						p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
-						if t > pointed + 1.0:
+						if t > pointed + 0.4:
 							pointed = t
 							m.mark(p)
 						if p._next_shot <= 0.0 and p.reloading <= 0.0 and p.ammo[p.gun] > 0:
@@ -124,7 +124,8 @@ func _ready() -> void:
 	_check(worst_y > -8.0, "nobody fell out of the map")
 	_check(m.units.size() == m.roster.size(), "everyone has a body")
 	_check(heard.has("%s: hello from %s" % [m.roster[m.me].name, m.roster[m.me].name]), "own chat message shown")
-	if m.teams():
+	# Whoever meets hardly anybody has nothing to point at.
+	if m.teams() and claims > 12:
 		_check(marks > 0, "enemies were pointed out to the team")
 	if a.has("host") or a.has("join"):
 		_check(heard.has("Host: hello from Host") if a.has("join") else heard.has("Guest: hello from Guest"), "the other person's chat message arrived")

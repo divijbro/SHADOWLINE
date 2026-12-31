@@ -55,6 +55,8 @@ A whole 8-minute match on Switchyard with 82da28e, High, held at 60: 59.9 on ave
 Hold out, the first two minutes with a78ff2b, held at 60: 60.0 on average on Old Town and Switchyard, on both High and Medium, slowest second 59, resolution unchanged. Attackers come a few at a time, so 4 to 8 fighters were standing.
 Hold out for 8 minutes with 990f67f on Stillwater, High, 1080p, held at 60, after a five-minute rest: 59.8 on average, slowest second 52, 99 of 100 frames within 23 ms. Waves 1 to 6 held 60.0 at full resolution. Waves 7 to 9 averaged 59.7, 59.4 and 59.1, with the resolution at 0.92 at times and up to 11 fighters standing. The squad could not fall in this run, so it measures speed and not difficulty.
 
+Long Quay with 7d3270c, 8 minutes, High, 1080p, 8 fighters, held at 60, automatic resolution on: 60.0 on average, slowest second 59, full resolution throughout, 1,004 MB of graphics memory. Fixed views without a limit, on High and Medium: Long Quay 109 and 178, Old Town 111 and 186, Stillwater 75 and 115.
+
 The wooden crates cost nothing measurable either. Averages from 80dbc0d to 6f5e773 on Medium and High: Old Town 151 to 147 and 93 to 93, Switchyard 113 to 112 and 71 to 70, Stillwater 114 to 116 and 65 to 65, Turbine Hall 159 to 158 and 87 to 87. No change is larger than 3%. Turbine Hall got its own wooden crates later, and those have not been measured. High used about 1 GB of graphics memory on the outdoor maps, Medium about 600 MB.
 
 **Nothing has been measured on an 8 GB computer with a weak graphics card, a PC, a phone or a tablet.**

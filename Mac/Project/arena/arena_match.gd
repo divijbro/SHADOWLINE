@@ -499,6 +499,8 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 		return
 	if from_uid != to_uid and not enemies(from_uid, to_uid):
 		return
+	if flags and flags.carrying(to_uid):
+		amount *= Flags.TOUGH
 	var share: Dictionary = _hurt_by.get_or_add(to_uid, {})
 	share[from_uid] = share.get(from_uid, 0.0) + minf(amount, health[to_uid])
 	if from_uid != to_uid:

@@ -6,6 +6,7 @@ extends RefCounted
 const REACH := 1.7  # metres, to take or return a flag
 const HOME := 2.4  # metres from the stand, to score
 const LIE := 20.0  # seconds a dropped flag waits before it goes home by itself
+const TOUGH := 0.65  # share of the damage that reaches whoever carries a flag
 const PAY := 40  # coins for a capture
 const RETURN_PAY := 10
 const DEFENDERS := 3  # one bot in this many stays near its own flag
@@ -119,7 +120,7 @@ func follow(d: Dictionary) -> void:
 	var who: String = "You" if d.by == _m.me else str(_m.roster[d.by].name) if _m.roster.has(d.by) else ""
 	match d.why:
 		"taken":
-			Events.notice.emit("%s took %s flag" % [who, "your" if ours else "their"] + ("     Bring it home" if d.by == _m.me else ""))
+			Events.notice.emit("%s took %s flag" % [who, "your" if ours else "their"] + ("     Bring it home. You take less damage" if d.by == _m.me else ""))
 			Audio.play("alert" if ours else "checkpoint", -10.0)
 		"dropped":
 			Events.notice.emit("%s flag was dropped" % ("Your" if ours else "Their"))

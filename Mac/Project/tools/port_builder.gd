@@ -52,8 +52,9 @@ func container(p: Vector3, yaw: float, paint: int, open := false, far := false) 
 		# The owner's name, and the number every container has.
 		var brand := paint % 6
 		var at := xf * Vector3(0, 0.0, s * (W * 0.5 + 0.004))
-		b.face("cargo_marks", at + UP * 1.05 - u * 2.3, u * 4.6, UP * 0.575, Rect2(0, brand / 8.0, 1, 1 / 8.0))
-		b.face("cargo_marks", at + UP * 2.12 + u * 1.5, u * 1.3, UP * 0.1625, Rect2(0, (6 + (brand & 1)) / 8.0, 1, 1 / 8.0))
+		var wide := 3.3 if open else 4.6  # clear of the doors folded back
+		b.face("cargo_marks", at + UP * 1.05 - u * wide * 0.5, u * wide, UP * wide / 8.0, Rect2(0, brand / 8.0, 1, 1 / 8.0))
+		b.face("cargo_marks", at + UP * 2.12 + u * (0.35 if open else 1.5), u * 1.3, UP * 0.1625, Rect2(0, (6 + (brand & 1)) / 8.0, 1, 1 / 8.0))
 	b.face(mat, xf * Vector3(-L * 0.5, H - 0.02, W * 0.5), xf.basis.x * L, -xf.basis.z * W)
 	if open:
 		b.face("planks_raw", xf * Vector3(-L * 0.5, 0.05, W * 0.5), xf.basis.x * L, -xf.basis.z * W)
