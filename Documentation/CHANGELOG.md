@@ -16,6 +16,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Bots at four skill levels that fill empty places and give them up when people join
 - Five maps built for matches: Old Town, Turbine Hall, Switchyard, Stillwater and Long Quay
 - Long Quay is a container port: a ship at the quay, a crane astride it, containers to run through, and a way over the top by steps and gangways
+- The middle zone in Zones stands between the two outer ones on every map. It used to be off to one side
 - In Capture the flag people come back after 6 seconds instead of 3, and bots break off fewer runs, so more flags get home
 - Old Town: sunny streets on two levels, with stairways, arches, houses you can enter, balconies, a market, a fountain square and a harbour
 - Turbine Hall is now brick and steel with tall windows. Switchyard is a mountain lodge with log piles, snowy pines and a cable car. Stillwater has blue boathouses with clay roofs

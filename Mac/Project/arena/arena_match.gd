@@ -25,12 +25,13 @@ const ZONE_REACH := 5.0  # metres from the middle
 const ZONE_TAKE := 4.0  # seconds for one fighter to take an empty zone
 const ZONE_PAY := 5.0  # seconds of holding a zone for one point
 const NOBODY := -1
+## centre: the middle zone, about as far from one end as from the other.
 const MAPS := {
-	"arena_town": {"title": "Old Town", "place": "Outdoors. A sunlit port with a market square, stairways and houses to fight through"},
-	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers"},
-	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines"},
-	"arena_lake": {"title": "Stillwater", "place": "Outdoors. A green valley, a boathouse and a lake you can wade"},
-	"arena_port": {"title": "Long Quay", "place": "Outdoors. A container port at close quarters, with a way over the top"},
+	"arena_town": {"title": "Old Town", "place": "Outdoors. A sunlit port with a market square, stairways and houses to fight through", "centre": Vector3(0, 1.2, 8.8)},
+	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers", "centre": Vector3(24, 4, 18)},
+	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines", "centre": Vector3(0, 0.11, -3.4)},
+	"arena_lake": {"title": "Stillwater", "place": "Outdoors. A green valley, a boathouse and a lake you can wade", "centre": Vector3(0, 0.51, 18)},
+	"arena_port": {"title": "Long Quay", "place": "Outdoors. A container port at close quarters, with a way over the top", "centre": Vector3(0, 0, 5.5)},
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
@@ -143,7 +144,7 @@ func begin(level: Level, c: Dictionary) -> void:
 	if config.mode == "flags":
 		flags = Flags.new(self, level)
 	if config.mode == "zones":
-		zones = zone_places(level.spawns)
+		zones = zone_places(level.spawns, MAPS[config.map].centre)
 		for i in zones.size():
 			owners.append(NOBODY)
 			grip.append(0.0)
@@ -258,7 +259,7 @@ func fixed_gun(uid: int) -> int:
 
 
 ## Three clear places far from each other, worked out from the spawn points so every device agrees.
-static func zone_places(from: Array[Transform3D]) -> Array[Vector3]:
+static func zone_places(from: Array[Transform3D], centre := Vector3.ZERO) -> Array[Vector3]:
 	var ends := [Vector3.ZERO, Vector3.ZERO]
 	var far := -1.0
 	for a in from:
@@ -267,14 +268,7 @@ static func zone_places(from: Array[Transform3D]) -> Array[Vector3]:
 			if d > far + 0.01:
 				far = d
 				ends = [a.origin, b.origin]
-	var mid := Vector3.ZERO
-	var least := INF
-	for s in from:
-		var d := maxf(s.origin.distance_to(ends[0]), s.origin.distance_to(ends[1]))
-		if d < least - 0.01:
-			least = d
-			mid = s.origin
-	return [ends[0], mid, ends[1]]
+	return [ends[0], centre, ends[1]]
 
 
 func in_zone(i: int, u: Node3D) -> bool:

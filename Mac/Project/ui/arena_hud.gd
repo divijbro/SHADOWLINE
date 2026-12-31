@@ -274,7 +274,7 @@ func _draw() -> void:
 
 ## The first seconds: where this is, what wins, and which side you are on.
 func _intro(a: ArenaMatch, x: float, alpha: float) -> void:
-	var y := size.y * 0.33
+	var y := size.y * (0.55 if Settings.is_touch() else 0.33)  # chat is in the way on a touch screen
 	draw_rect(Rect2(x - 270, y - 58, 540, 138 if a.teams() and not a.practice() else 106), Color(0.012, 0.016, 0.022, 0.55 * alpha))
 	draw_rect(Rect2(x - 270, y - 58, 540, 2), Color(UiKit.AMBER, alpha))
 	put(self, Vector2(x, y), ArenaMatch.MAPS[a.config.map].title, 52, Color(UiKit.INK, alpha), HORIZONTAL_ALIGNMENT_CENTER, 800, 0.5)

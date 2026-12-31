@@ -1687,7 +1687,8 @@ func test_callouts() -> void:
 func test_zones() -> void:
 	for map in ArenaMatch.MAPS:
 		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()
-		var at := ArenaMatch.zone_places(level.spawns)
+		var at := ArenaMatch.zone_places(level.spawns, ArenaMatch.MAPS[map].centre)
+		check(absf(at[1].distance_to(at[0]) - at[1].distance_to(at[2])) < 11.0, "%s: the middle zone is fair (%.0f and %.0f m)" % [map, at[1].distance_to(at[0]), at[1].distance_to(at[2])])
 		var apart := minf(at[0].distance_to(at[1]), minf(at[1].distance_to(at[2]), at[0].distance_to(at[2])))
 		check(at.size() == 3 and apart > ArenaMatch.ZONE_REACH * 2.0, "%s: zones do not touch (%.0f m apart)" % [map, apart])
 		level.free()
