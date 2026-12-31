@@ -1806,6 +1806,33 @@ func test_star() -> void:
 	await Game.to_menu()
 
 
+func test_quick_messages() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 6, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	var box: ChatBox = Game._chat
+	box._lines.clear()
+	box.open()
+	check(box._card.visible, "opening the chat offers phrases")
+	var key := InputEventKey.new()
+	key.pressed = true
+	key.keycode = KEY_3
+	key.unicode = 51
+	box._input(key)
+	equal(box._lines[-1][1], ChatBox.QUICK[2], "a number sends one")
+	check(not box.typing() and not box._card.visible, "and closes the chat")
+	box.open()
+	box._entry.text = "at "
+	box._input(key)
+	check(box.typing(), "a number inside a sentence is just a number")
+	box.close()
+	m.calls.list.clear()
+	box.quick(0)
+	check(m.calls.list.has(m.me) and m.calls.list[m.me].at.distance_to(Game.level.player.global_position) < 0.1, "asking for help calls the team over")
+	check(m.units.values().any(func(u): return u is Fighter and u._order_left > 0.0), "and a bot sets off")
+	await Game.to_menu()
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena

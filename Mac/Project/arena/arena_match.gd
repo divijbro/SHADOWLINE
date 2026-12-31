@@ -1109,6 +1109,17 @@ func mark(p: ArenaPlayer) -> void:
 		Net.mark.rpc_id(1, what[0], what[1])
 
 
+## Asks the team to come to where this player stands.
+func call_over() -> void:
+	var p := _level.player as ArenaPlayer
+	if over or not teams() or p == null or p.dead:
+		return
+	if Net.is_host():
+		calls.make(p.uid, p.global_position, 0, Time.get_ticks_msec() * 0.001)
+	else:
+		Net.mark.rpc_id(1, p.global_position, 0)
+
+
 func claim(uid: int, gun: int, claims: Array) -> void:
 	if claims.is_empty():
 		return

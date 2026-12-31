@@ -556,7 +556,8 @@ func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 func _calls(p: ArenaPlayer, a: ArenaMatch) -> void:
 	for by in a.calls.list:
 		var c: Dictionary = a.calls.list[by]
-		if not a.roster.has(by):
+		# A call to where this player stands needs no marker on their own screen.
+		if not a.roster.has(by) or by == a.me and p.cam.global_position.distance_to(c.at) < 3.0:
 			continue
 		var at: Vector3 = c.at + Vector3.UP * (2.35 if c.foe else 0.4)
 		var seen := clampf(c.left * 2.0, 0.0, 1.0)

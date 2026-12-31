@@ -159,6 +159,14 @@ func _ready() -> void:
 			if map == "arena_town":
 				await _idle(4.0)
 				await _shot("star_results")
+	elif set_name == "chat":
+		Settings.data.game.tips = false
+		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		await _idle(6.0)
+		Net.chatted.emit("Sam", "Need help here", FighterBody.BLUE)
+		Game._chat.open()
+		await _idle(0.5)
+		await _shot("chat_open")
 	elif set_name == "vote":
 		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 12, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var vm := Game.level.arena

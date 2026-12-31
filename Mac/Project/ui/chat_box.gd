@@ -4,11 +4,15 @@ extends Control
 
 const SHOWN := 7
 const FADE := 9.0
+## Ready to send with one key or one tap. The first also calls the closest bots of the team over.
+const QUICK: Array[String] = ["Need help here", "On my way", "Thanks", "Nice shot", "Good game", "One more match?"]
 var level: Level
 var muted := {}  # names in lower case. Lasts until the game closes
 var _lines: Array = []  # [name, text, color, seconds]
 var _entry: LineEdit
 var _button: Button
+var _quick: GridContainer
+var _card: PanelContainer
 
 
 func _ready() -> void:
@@ -24,6 +28,18 @@ func _ready() -> void:
 	add_child(_entry)
 	_button = UiKit.button("Chat", open, 20)
 	add_child(_button)
+	_quick = GridContainer.new()
+	_quick.columns = 2
+	_quick.add_theme_constant_override("h_separation", 22)
+	_card = PanelContainer.new()
+	_card.visible = false
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.012, 0.016, 0.022, 0.72)
+	back.set_content_margin_all(12)
+	back.content_margin_left = 18
+	_card.add_theme_stylebox_override("panel", back)
+	_card.add_child(_quick)
+	add_child(_card)
 	Net.chatted.connect(func(who: String, text: String, tone: Color):
 		if not muted.has(who.to_lower()):
 			add_line(who, text, tone))
@@ -45,9 +61,8 @@ func open() -> void:
 	_entry.visible = true
 	_entry.text = ""
 	_entry.grab_focus()
-	if Settings.is_touch():
-		_entry.edit()
 	level.player.controls_on = false
+	_offer()
 
 
 func close() -> void:
@@ -55,8 +70,34 @@ func close() -> void:
 		return
 	_entry.release_focus()
 	_entry.visible = false
+	_card.visible = false
 	if is_instance_valid(level) and is_instance_valid(level.player):
 		level.player.controls_on = Game.mode == Game.Mode.PLAYING
+
+
+## The phrases. By touch they are buttons, and the keyboard comes up only when the line itself is tapped.
+func _offer() -> void:
+	for c in _quick.get_children():
+		_quick.remove_child(c)
+		c.queue_free()
+	var touch := Settings.is_touch()
+	for i in QUICK.size():
+		var b := UiKit.button(QUICK[i] if touch else "%d   %s" % [i + 1, QUICK[i]], quick.bind(i), 20 if touch else 17)
+		b.custom_minimum_size.y = 46 if touch else 26
+		b.mouse_filter = MOUSE_FILTER_STOP if touch else MOUSE_FILTER_IGNORE
+		b.focus_mode = FOCUS_ALL if touch else FOCUS_NONE
+		_quick.add_child(b)
+	if touch:
+		_quick.add_child(UiKit.button("Close", close, 20))
+	_card.reset_size()
+	_card.visible = true
+
+
+func quick(i: int) -> void:
+	var m := level.arena if is_instance_valid(level) else null
+	if i == 0 and m:
+		m.call_over()
+	_send(QUICK[i])
 
 
 func _send(text: String) -> void:
@@ -105,6 +146,9 @@ func _input(event: InputEvent) -> void:
 		if event is InputEventKey and event.pressed and event.physical_keycode == KEY_ESCAPE:
 			close()
 			get_viewport().set_input_as_handled()
+		elif event is InputEventKey and event.pressed and _entry.text == "" and event.unicode >= 49 and event.unicode < 49 + QUICK.size():
+			quick(event.unicode - 49)
+			get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("chat") and not event.is_echo() and Game.mode == Game.Mode.PLAYING:
 		open()
 		get_viewport().set_input_as_handled()
@@ -124,6 +168,9 @@ func _process(delta: float) -> void:
 	var w := minf(size.x * 0.40, 560.0)
 	_entry.position = Vector2(ins.x, _base())
 	_entry.size = Vector2(w, 40)
+	_card.visible = typing() and _entry.text == ""
+	# Beside the line, over the lower middle, where neither health nor ammunition is.
+	_card.position = Vector2(ins.x, _base() + 48.0) if Settings.is_touch() else Vector2(ins.x + w + 12.0, _base() - 34.0)
 	_button.visible = Settings.is_touch() and Settings.data.game.chat and not typing()
 	_button.position = Vector2(size.x * 0.5 + 250.0, ins.y - 6.0)
 	queue_redraw()
