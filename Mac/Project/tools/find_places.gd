@@ -4,7 +4,7 @@ extends Node
 
 
 func _ready() -> void:
-	for id in ["arena_town", "arena_hall", "arena_yard", "arena_lake"]:
+	for id in ["arena_town", "arena_hall", "arena_yard", "arena_lake", "arena_port"]:
 		var level: Level = (load("res://levels/%s.tscn" % id) as PackedScene).instantiate()
 		add_child(level)
 		for f in 20:

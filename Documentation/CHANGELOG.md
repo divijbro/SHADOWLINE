@@ -14,7 +14,9 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Capture the flag: take their flag, carry it to where yours stands, and return your own when it was dropped. Bots attack, guard, escort and carry
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join
-- Four maps built for matches: Old Town, Turbine Hall, Switchyard and Stillwater
+- Five maps built for matches: Old Town, Turbine Hall, Switchyard, Stillwater and Long Quay
+- Long Quay is a container port: a ship at the quay, a crane astride it, containers to run through, and a way over the top by steps and gangways
+- In Capture the flag people come back after 6 seconds instead of 3, and bots break off fewer runs, so more flags get home
 - Old Town: sunny streets on two levels, with stairways, arches, houses you can enter, balconies, a market, a fountain square and a harbour
 - Turbine Hall is now brick and steel with tall windows. Switchyard is a mountain lodge with log piles, snowy pines and a cable car. Stillwater has blue boathouses with clay roofs
 - Fighters have 250 health, and no gun takes all of it in one shot. Your own health is a large bar with a number. An enemy you hit shows a health bar, and each hit shows its damage

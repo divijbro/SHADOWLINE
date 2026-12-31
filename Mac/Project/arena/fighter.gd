@@ -219,7 +219,7 @@ func drop(with := -1) -> void:
 	body.fall(true, push.rotated(Vector3.UP, -body.rotation.y), hard)
 	Audio.play_at("land", global_position, -2.0, 0.8)
 	var t := create_tween()
-	t.tween_interval(ArenaMatch.RESPAWN - 0.4)
+	t.tween_interval(minf(arena.respawn() if arena else ArenaMatch.RESPAWN, 4.0) - 0.4)
 	t.tween_callback(func():
 		if dead:
 			body.visible = false)
@@ -558,7 +558,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 					_hold = 3.0 if health < full * 0.4 else _reload + 0.6
 		_via_left -= 0.4
 		_flank_wait -= 0.4
-		if _via != Vector3.INF and (_via_left <= 0.0 or _cover != Vector3.INF or _stuck > 1.0 or _via.distance_to(global_position) < 2.0 or (foe and foe.global_position.distance_to(global_position) < 8.0)):
+		if _via != Vector3.INF and (_via_left <= 0.0 or _cover != Vector3.INF or _stuck > 1.0 or _via.distance_to(global_position) < 2.0 or (foe and foe.global_position.distance_to(global_position) < (3.0 if arena.flags else 8.0))):
 			_via = Vector3.INF
 		elif _via == Vector3.INF and _flank_wait <= 0.0 and (foe or _unseen < 5.0):
 			_flank_wait = 5.0
@@ -570,7 +570,7 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			_cover = Vector3.INF
 			_via = _nearest(arena.flags.homes[arena.roster[uid].team])
 			_via_left = 1.0
-		elif arena.flags and foe and _via == Vector3.INF and _cover == Vector3.INF and not arena.flags.guards(uid) and _rng.randf() < 0.5:
+		elif arena.flags and foe and _via == Vector3.INF and _cover == Vector3.INF and not arena.flags.guards(uid) and _rng.randf() < 0.8:
 			# Winning fights does not win this. Most keep going for the flag and shoot on the way.
 			_via = _nearest(arena.flags.errand(uid, _rng))
 			_via_left = 5.0

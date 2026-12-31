@@ -1,5 +1,5 @@
 extends Node
-## Graphics benchmark: twenty fixed tests, each measured for average speed, evenness and memory.
+## Graphics benchmark: twenty-one fixed tests, each measured for average speed, evenness and memory.
 ## Offscreen: display presentation and vertical sync are excluded.
 ## Args: --tool=bench --preset=P [--seconds=2] [--pictures=FOLDER] [--only=day,indoor] --out=FILE.json
 
@@ -8,6 +8,7 @@ const TESTS := {
 	"town": ["arena_town", 0.8, 2.9, 8.5, 0.0, 1.0, "", "midday", "clear"],
 	"harbour": ["arena_town", 7.5, 2.9, 23.4, 90.0, 0.0, "", "golden", "cloudy"],
 	"balcony": ["arena_town", 0.0, 5.9, -20.0, 180.0, -3.0, "", "midday", "clear"],
+	"port": ["arena_port", 0.0, 1.7, 9.6, 0.0, 8.0, "", "midday", "clear"],
 	"day": ["arena_lake", -3.0, 2.6, 13.5, -8.0, 1.0, "", "midday", "clear"],
 	"sunset": ["arena_lake", -6.0, 2.7, -6.0, 20.0, 2.0, "", "sunset", "cloudy"],
 	"night": ["arena_lake", 12.5, 2.0, 24.0, 40.0, 3.0, "", "night", "clear"],

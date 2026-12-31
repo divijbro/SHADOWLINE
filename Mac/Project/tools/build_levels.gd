@@ -18,7 +18,7 @@ func _ready() -> void:
 
 func _run() -> void:
 	var only := OS.get_cmdline_user_args().slice(1)
-	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard", "arena_lake", "arena_town"]:
+	for l in ["menu", "last_light", "long_gallery", "undertow", "shadowline", "arena_hall", "arena_yard", "arena_lake", "arena_town", "arena_port"]:
 		if only.is_empty() or l in only:
 			call("_" + l)
 	get_tree().quit()
@@ -1931,3 +1931,164 @@ func _town_props(b: LevelBuilder, t: TownBuilder) -> void:
 	t.boat(Transform3D(Basis(Vector3.UP, -1.3), Vector3(19, LAKE_Y + 0.02, 31.4)), "wood_green")
 	t.boat(Transform3D(Basis(Vector3.UP, 0.6), Vector3(-26, LAKE_Y + 0.02, 37.0)), "paint_yellow")
 	t.boat(Transform3D(Basis(Vector3.UP, 2.6), Vector3(12, LAKE_Y + 0.02, 44.0)), "wood_blue")
+
+
+# ------------------------------------------------------------------------------- arena: Long Quay
+
+const PORT_SEA := -1.9
+
+
+## A paved quay on a flat shore: deep water to the north, low hills behind and to the sides.
+func _port_ground(x: float, z: float) -> float:
+	if z < -21.0 and absf(x) < 74.0:
+		return -8.0
+	var land := z + 24.0 + _noise.get_noise_2d(x * 0.7, 40.0) * 12.0 - pow(maxf(absf(x) - 74.0, 0.0), 1.1) * 0.12
+	if land < 0.0:
+		return maxf(PORT_SEA + land * 0.3, -8.0)
+	var out := maxf(absf(x) - 72.0, z - 52.0)
+	var y := lerpf(PORT_SEA, -0.35, smoothstep(0.0, 6.0, land))
+	var d := Vector2(x, z).length()
+	return y + (valley_end(out, 0.10) + _noise.get_noise_2d(x, z) * 2.0 * smoothstep(0.0, 25.0, out) + _range(x + 1400.0, z) * smoothstep(120.0, 480.0, d) * 0.8) * smoothstep(0.0, 40.0, land)
+
+
+func _arena_port() -> void:
+	var b := LevelBuilder.new("arena_port")
+	b.mix = {"crate": ["cargo", "cargo", "cargo_tarp"]}
+	b.snowy = false
+	b.chunk = 16.0
+	b.ground = "terrain_grass"
+	var t := TownBuilder.new(b)
+	var q := PortBuilder.new(b, t)
+	var r := b.root
+	_dusk(r)
+	r.sun_angles = Vector3(-38, 40, 0)
+	r.beds = []
+	r.track = "tension"
+	r.snowfall = 0.0
+	r.dust = 0.0
+	r.grounds = Rect2(-40, -30, 80, 66)
+	r.water_y = PORT_SEA
+	r.sky_turn = 0.9
+	r.ambient_scale = 0.9
+	r.grass_material = Kit.material("tuft")
+	r.ground_material = Kit.material("terrain_grass")
+	var h := func(x: float, z: float) -> float: return _port_ground(x, z)
+	var bare := func(x: float, z: float) -> float: return pad(x, z, Rect2(-74, -24, 148, 78), 10.0)
+	b.terrain(Rect2(-112, -112, 224, 224), 8.0, h, bare, false)
+	b.terrain(Rect2(-480, -480, 960, 960), 12.0, h, bare, false, Rect2(-108, -108, 216, 216), 0.6)
+	var sheets: Array[Mesh] = [b._save_res(b.water_mesh(Rect2(-90, -80, 180, 60), 2.0, PORT_SEA, h), "sea_near"), b._save_res(b.water_mesh(Rect2(-480, -480, 960, 480), 12.0, PORT_SEA, h, Rect2(-90, -80, 180, 60)), "sea_mid"), b._save_res(b.water_mesh(Rect2(-2400, -2280, 4800, 1800), 150.0, PORT_SEA, h), "sea_far")]
+	b.place(LakeWater.new(), LevelBuilder.at(Vector3(0, PORT_SEA, 0)), {"meshes": sheets, "area": Rect2(-90, -80, 180, 58)}, "Sea")
+	# The paved ground, the drop to the water with its fenders, and the rails the crane runs on.
+	b.face("concrete", Vector3(-72, 0, 52), Vector3(144, 0, 0), Vector3(0, 0, -74))
+	b.solid(LevelBuilder.at(Vector3(0, -0.6, 15)), Vector3(144, 1.2, 74))
+	b.face("concrete", Vector3(72, -8, -22), Vector3(-144, 0, 0), Vector3(0, 8, 0))
+	b.block("paint_yellow", LevelBuilder.at(Vector3(0, 0.12, -21.7)), Vector3(72, 0.24, 0.3), "concrete", "y")
+	for z: float in [-19.5, -8.5]:
+		b.block("metal_dark", LevelBuilder.at(Vector3(0, 0.01, z)), Vector3(72, 0.02, 0.32), "", "y")
+		b.block("metal_bare", LevelBuilder.at(Vector3(0, 0.022, z)), Vector3(72, 0.024, 0.08), "", "y")
+	for i in 11:
+		b.piece("tyre", Transform3D(Basis(Vector3.RIGHT, PI / 2).scaled(Vector3.ONE * 1.3), Vector3(-30 + i * 6.0, -0.9, -22.15)), "")
+		q.bollard(Vector3(-30 + i * 6.0 + 2.0, 0, -21.1))
+	q.crane(Vector3.ZERO, -19.5, -8.5)
+	for x: float in [-7.0, 7.0]:
+		b.lamp(Vector3(x, 4.6, -8.08), 0.0, {"model": "wall_light", "energy": 3.4, "reach": 13.0, "color": Color(1.0, 0.82, 0.55)})
+		b.lamp(Vector3(x, 4.6, -19.08), 0.0, {"model": "wall_light", "energy": 3.4, "reach": 13.0, "color": Color(1.0, 0.82, 0.55)})
+	q.ship(-24.6, PORT_SEA)
+	# The way over the top: three containers joined by gangways, with steps at both ends. The middle one is a tunnel.
+	var top := PortBuilder.H
+	q.container(Vector3(0, 0, -3.5), 0.0, 0, true)
+	for s: float in [-1.0, 1.0]:
+		var turn := 0.0 if s > 0 else 180.0
+		q.container(Vector3(9.5 * s, 0, -3.5), turn, 1 if s > 0 else 2)
+		q.gangway(Vector3(3.03 * s, top, -3.5), Vector3(6.47 * s, top, -3.5), 2.2)
+		q.steps(Vector3(16.7 * s, 0, -3.5), Vector3(-s, 0, 0), 4.15, top, 2.2)
+		q.stack(Vector3(7.0 * s, 0, 4.6), 90.0 * s, 2, 3 if s > 0 else 4)
+		q.stack(Vector3(15.5 * s, 0, 4.2), 90.0 * s, 2, 4 if s > 0 else 0, false, true)
+		q.stack(Vector3(21.5 * s, 0, -8.6), 90.0 * s, 2, 0 if s > 0 else 5)
+		q.container(Vector3(14.6 * s, 0, -11.4), turn, 5 if s > 0 else 3)
+		q.container(Vector3(22.6 * s, 0, 3.4), turn, 2 if s > 0 else 1)
+		q.stack(Vector3(20.5 * s, 0, 14.0), turn, 2, 1 if s > 0 else 5)
+		q.stack(Vector3(27.6 * s, 0, 10.4), 90.0 * s, 3, 3 if s > 0 else 2)
+		q.container(Vector3(27.6 * s, 0, -3.8), 90.0 * s, 4 if s > 0 else 0, true)
+		var put := func(model: String, x: float, z: float, yaw := 0.0, up := 0.0) -> void:
+			b.piece(model, LevelBuilder.at(Vector3(x * s, up, z), yaw * s + (0.0 if s > 0 else 180.0)), "box", false, "wood" if model in ["crate", "wood_case", "long_crate"] else "metal")
+		for c: Array in [["crate", 3.6, 1.6, 12.0], ["crate", 11.4, 0.6, -20.0], ["crate", 12.0, -16.0, 8.0], ["crate", 19.0, 8.6, 30.0], ["crate", 30.4, 2.6, 5.0], ["crate", 4.6, -13.4, 40.0],
+				["barrier", 17.4, -17.4, 80.0], ["barrier", 24.4, -15.6, 20.0], ["barrier_tall", 26.0, 6.0, 85.0], ["barrier", 1.6, -17.0, 5.0], ["wood_case", 13.6, -16.4, 60.0], ["wood_case", 24.6, 17.4, 15.0], ["ammo_case", 11.2, 2.0, 40.0],
+				["generator", 18.6, -13.8, 90.0], ["compressor", 30.8, -13.6, 0.0], ["hand_truck", 10.6, 8.6, 200.0], ["barrel", 25.0, -11.4, 0.0], ["barrel", 25.6, -10.8, 40.0], ["tyre", 31.0, 6.4, 0.0], ["cart", 13.0, 18.4, 90.0],
+				["cement_bag", 17.0, 10.6, 20.0], ["gas_tank", 11.6, 14.6, 0.0], ["cart", 8.6, -16.8, 10.0], ["covered_car", 29.8, 17.6, 8.0], ["tool_chest", 12.8, -6.2, 180.0]]:
+			put.call(c[0], c[1], c[2], c[3])
+		put.call("wood_case", 12.0, -16.0, 20.0, 1.17)
+		b.solid(LevelBuilder.at(Vector3(32.9 * s, 9, 0)), Vector3(0.4, 18, 46), "metal")
+		# Both sides are closed by more of the same.
+		for i in 7:
+			q.stack(Vector3(34.4 * s, 0, -18.4 + i * 6.3), 90.0 * s, [3, 2, 4, 3, 4, 2, 3][i], i + (0 if s > 0 else 3), true)
+		for i in 5:
+			q.stack(Vector3(37.6 * s, 0, -17.0 + i * 7.4), 90.0 * s, [4, 3, 5, 4, 3][i], i * 2 + 1, true)
+		b.flood(Vector3(31.6 * s, 0, -19.6), 135.0 if s < 0 else -135.0, {"energy": 22.0, "reach": 38.0})
+		b.flood(Vector3(31.6 * s, 0, 20.2), 50.0 if s < 0 else -50.0, {"energy": 20.0, "reach": 36.0, "color": Color(0.80, 0.89, 1.0)})
+		for p: Array in [[31, -17.5], [28.5, -19.0], [31, -9.6], [31, -3.0], [24.6, -1.0], [31.2, 13.6], [26.4, 20.0], [18.0, 20.0], [24.0, 7.6], [22.6, -18.4]]:
+			var at := Vector3(p[0] * s, 0.1, p[1])
+			r.spawns.append(Transform3D(Basis(Vector3.UP, atan2(at.x, at.z)), at))
+	_port_store(b, t)
+	# Woods on the hills behind, as pictures: nobody gets near them.
+	var woods := [[], []]
+	for i in 5200:
+		var a := b.rng.randf() * TAU
+		var d := b.rng.randf_range(84.0, 330.0)
+		var x := cos(a) * d
+		var z := sin(a) * d
+		var up := float(h.call(x, z))
+		if up < 1.0 or up > 70.0 or _noise.get_noise_2d(x * 0.8 + 50, z * 0.8) < -0.05 or b.rng.randf() < up / 95.0:
+			continue
+		woods[i % 2].append(LevelBuilder.at(Vector3(x, up - 0.2, z), b.rng.randf() * 360.0, b.rng.randf_range(0.9, 1.7)))
+	for k in 2:
+		b.scatter("tree_card_%d" % k, woods[k], 600.0, false, false)
+	b.solid(LevelBuilder.at(Vector3(0, 9, -21.7)), Vector3(68, 18, 0.4), "metal")
+	b.solid(LevelBuilder.at(Vector3(0, 9, 22.4)), Vector3(68, 18, 0.4), "metal")
+	for i in 18:
+		if absf(-34.0 + i * 4.0) > 12.5:
+			b.piece("fence", LevelBuilder.at(Vector3(-34.0 + i * 4.0, 0, 22.2)), "")
+	for z: float in [-15.2, 8.9]:
+		for s: float in [-1.0, 1.0]:
+			b.stripe(Vector3(16.0 * s, 0.0, z), Vector2(20.0, 0.12))
+	r.spawn = r.spawns[0]
+	r.supplies = [Vector3(0, 0, 5.5), Vector3(0, top, -3.5), Vector3(-20.0, 0, -15.6), Vector3(20.0, 0, -15.6), Vector3(0, 0, 16.4)]
+	r.probes = [AABB(Vector3(-11.6, 0, 11), Vector3(23.2, 5, 10.6))]
+	b.finish(get_tree(), AABB(Vector3(-33, -1, -22), Vector3(66, 8, 45)))
+
+
+## The brick store at the back of the quay, open on three sides, and the sheds behind the fence.
+func _port_store(b: LevelBuilder, t: TownBuilder) -> void:
+	var tall := 5.2
+	var gate := func(x: float) -> Dictionary: return {"x": x, "y": 0.0, "w": 3.6, "h": 3.4}
+	var light := func(x: float) -> Dictionary: return {"x": x, "y": 1.9, "w": 1.8, "h": 1.6}
+	t.wall("brick_red", Vector3(12, 0, 11), Vector3(-12, 0, 11), tall, [gate.call(4.0), light.call(9.2), light.call(13.0), gate.call(16.4)], "brick_red", 0.36, "concrete")
+	for s: float in [-1.0, 1.0]:
+		var a := Vector3(12.0 * s, 0, 11.0 if s < 0 else 21.6)
+		var c := Vector3(12.0 * s, 0, 21.6 if s < 0 else 11.0)
+		t.wall("brick_red", a, c, tall, [{"x": 4.0, "y": 0.0, "w": 2.6, "h": 2.7}], "brick_red", 0.36, "concrete")
+	t.wall("brick_red", Vector3(-12, 0, 21.6), Vector3(12, 0, 21.6), tall, [], "brick_red", 0.36, "concrete")
+	b.face("planks_raw", Vector3(-12, tall, 11), Vector3(24, 0, 0), Vector3(0, 0, 10.6))
+	t.tiles = "roof_slate"
+	t.roof(Rect2(-12.4, 10.6, 24.8, 11.4), tall, 0.30, "x", "brick_red", 0.6)
+	for x: float in [-8.0, -4.0, 0.0, 4.0, 8.0]:
+		b.block("timber_dark", LevelBuilder.at(Vector3(x, tall - 0.18, 16.3)), Vector3(0.24, 0.36, 10.2), "", "Y")
+	for x: float in [-4.0, 4.0]:
+		b.block("metal_dark", LevelBuilder.at(Vector3(x, tall * 0.5 - 0.18, 16.3)), Vector3(0.22, tall - 0.36, 0.22), "metal", "yY")
+	for x: float in [-6.0, 6.0]:
+		b.tube(Vector3(x, tall - 0.55, 16.3), 90.0, {"color": Color(1.0, 0.84, 0.6), "energy": 3.6, "reach": 12.0})
+		b.lamp(Vector3(x, 3.95, 10.98), 180.0, {"model": "wall_light", "energy": 2.6, "reach": 9.0, "color": Color(1.0, 0.8, 0.5)})
+	for q: Array in [["crate", -1.4, 13.6, 10.0], ["crate", 1.2, 19.4, -6.0], ["wood_case", -8.6, 19.8, 8.0], ["wood_case", 8.4, 20.0, 90.0], ["rack", -10.9, 13.2, 90.0], ["rack", 10.9, 13.0, -90.0], ["tool_chest", -6.0, 20.8, 180.0], ["rack", -3.6, 20.9, 180.0], ["rack", 5.6, 20.9, 180.0], ["long_crate", 7.0, 15.0, 70.0], ["long_crate", -7.4, 16.0, 100.0], ["wine_barrel", 10.6, 20.4, 0.0], ["extinguisher", -11.4, 15.0, 90.0]]:
+		b.piece(q[0], LevelBuilder.at(Vector3(q[1], 0, q[2]), q[3]), "box", false, "wood")
+	# Behind the fence: two more stores, and stacks waiting for the next ship.
+	for s: float in [-1.0, 1.0]:
+		var x := 27.0 * s
+		var holes := []
+		for i in 5:
+			holes.append({"x": 2.0 + i * 5.2, "y": 2.2, "w": 2.2, "h": 1.9})
+		t.wall("brick_red", Vector3(x + 14, 0, 31), Vector3(x - 14, 0, 31), 6.4, holes)
+		for g: Dictionary in holes:
+			b.face("glass_dark", Vector3(x + 14 - g.x, 2.2, 31.22), Vector3(-2.2, 0, 0), Vector3(0, 1.9, 0))
+		t.wall("brick_red", Vector3(x - 14, 0, 31), Vector3(x - 14, 0, 45), 6.4)
+		t.wall("brick_red", Vector3(x + 14, 0, 45), Vector3(x + 14, 0, 31), 6.4)
+		t.roof(Rect2(x - 14.4, 30.6, 28.8, 14.8), 6.4, 0.34, "x", "brick_red", 0.6)

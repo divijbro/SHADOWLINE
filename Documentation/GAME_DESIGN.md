@@ -10,7 +10,7 @@ A quick, readable gunfight where nobody has an advantage they did not earn in th
 - **Capture the flag**, two teams, first to 1, 3, 5 or 8 flags. Touch their flag to carry it, and bring it to your own stand to score, even while your own flag is away. Whoever carries it drops it when taken down. Touching your own dropped flag sends it home, and after 20 seconds it goes by itself. Everyone sees where both flags are. A capture pays 40 coins and a return 10. A third of the bots guard, the rest attack or escort.
 - **Hold out**, everybody together against waves of bots. Bots fill a squad of four. Wave 1 brings 5 attackers, each wave brings 2 more, and each extra person adds 2. Three come at once in the first wave and up to eight later. They start with 115 health and one bot level below the chosen one, gain 15 health a wave up to 250, and a bot level every three waves. Every fourth wave ends with a heavy attacker: larger, dressed in black, with the Avalanche, 600 health and 200 more for each extra person, slower, and worth 20 more coins. Bots in the squad play one level above the chosen one. A fallen squad member returns after 10 seconds, or when the wave ends. If all are down at once, the match is lost. Each wave held pays 12 coins, and a takedown pays 40% of the usual coins.
 - Bots fill empty places. When someone joins, a bot gives up its place on the team that needs a person.
-- Fighters return three seconds after going down, at the point with the most room around it, and are protected for a second and a half.
+- Fighters return three seconds after going down, or six in Capture the flag, at the point with the most room around it, and are protected for a second and a half.
 - Health is 250 and starts to return after five seconds without a hit.
 - Changing guns takes a third of a second. Magazines run out, but spare ammunition does not.
 
@@ -69,6 +69,7 @@ Opens from the main menu on the chosen map. Half the bots walk about, half stand
 | Turbine Hall | Indoors. A two-storey brick and steel hall with a raised deck, ringed by rooms and corridors. Tall windows let the sun in. |
 | Switchyard | A mountain lodge in the snow. A timber building at each end, transformers, log piles and pines between them, long views. |
 | Stillwater | A green valley. Two boathouses, a lake to wade through and a bridge across it. |
+| Long Quay | A container port at close quarters. Containers to run through, and a route over the top joined by gangways, with a brick store at the back and a ship along the quay. |
 
 Each map gives both teams the same chances.
 

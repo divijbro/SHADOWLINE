@@ -30,11 +30,13 @@ const MAPS := {
 	"arena_hall": {"title": "Turbine Hall", "place": "Indoors. Two decks, long corridors, short tempers"},
 	"arena_yard": {"title": "Switchyard", "place": "Outdoors. Snow, steel and long sight lines"},
 	"arena_lake": {"title": "Stillwater", "place": "Outdoors. A green valley, a boathouse and a lake you can wade"},
+	"arena_port": {"title": "Long Quay", "place": "Outdoors. A container port at close quarters, with a way over the top"},
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
 const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "waves": 8, "flags": 3, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
 const RESPAWN := 3.0
+const FLAG_RESPAWN := 6.0  # winning a fight must open the way to their flag
 const SEND := 0.05
 const FIELDS := 8
 
@@ -185,6 +187,11 @@ func elapsed() -> float:
 
 func teams() -> bool:
 	return config.mode in ["teams", "zones", "flags", "practice", "waves"]
+
+
+## Seconds until someone who went down comes back.
+func respawn() -> float:
+	return Waves.BACK if hold else FLAG_RESPAWN if flags else RESPAWN
 
 
 ## A place to try the guns: people on one side, bots that never shoot on the other, nothing to win.
@@ -509,7 +516,7 @@ func strike(from_uid: int, to_uid: int, amount: float, gun: int, head: bool, fro
 		return
 	health.erase(to_uid)
 	if not attacker(to_uid):
-		_due[to_uid] = Waves.BACK if hold else RESPAWN
+		_due[to_uid] = respawn()
 	roster[to_uid].deaths += 1
 	roster[to_uid].streak = 0
 	if from_uid != to_uid and roster.has(from_uid):

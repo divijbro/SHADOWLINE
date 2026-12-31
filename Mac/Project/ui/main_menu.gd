@@ -86,7 +86,7 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones", "flags", "waves"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "waves": [4, 8, 12, 16], "flags": [1, 3, 5, 8], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_town", "arena_lake", "arena_port", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones", "flags", "waves"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "waves": [4, 8, 12, 16], "flags": [1, 3, 5, 8], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 

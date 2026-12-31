@@ -253,8 +253,8 @@ func _draw() -> void:
 			how = "%s, %s%s%s.  They had %d health left" % [a.roster[a.fallen.by].name, Arsenal.gun(a.fallen.gun).name, ", headshot" if a.fallen.head else "", ", %d m" % roundi(a.fallen.far) if a.fallen.far >= 0.0 else "", ceili(a.fallen.left)]
 			if a.fallen.left <= 0.0:
 				how = how.get_slice(".  ", 0)
-		if a.hold:
-			how += ".  Back in %d" % maxi(ceili(Waves.BACK - _down_for), 1)
+		if a.hold or a.flags:
+			how += ".  Back in %d" % maxi(ceili(a.respawn() - _down_for), 1)
 		put(self, Vector2(c.x, size.y * 0.30 + 36), how, 20, UiKit.INK, HORIZONTAL_ALIGNMENT_CENTER, 900)
 	# The table waits a moment, so it does not cover the view of whoever got you.
 	if _down_for > 1.5 or Input.is_action_pressed("scores"):

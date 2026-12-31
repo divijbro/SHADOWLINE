@@ -1395,6 +1395,7 @@ func test_every_ground_has_steps() -> void:
 	for s in seen:
 		for i in 4:
 			check(Audio.stream("step_%s_%d" % [s, i]) != null, "steps on %s can be heard" % s)
+	check(seen.has("metal") and seen.has("concrete"), "containers and paving sound like themselves")
 	check(seen.has("wood") and seen.has("grass"), "boards and grass sound like themselves")
 
 
@@ -1582,6 +1583,7 @@ func test_flags() -> void:
 		for i in 20:
 			far = far and m._pick_spawn(me).origin.distance_to(f.homes[side]) >= 4.0
 		check(far, "nobody starts on a flag")
+		check(m.respawn() > ArenaMatch.RESPAWN, "losing a fight leaves the way open for a while")
 		for u in m.units.values():
 			u.global_position = Vector3(0, 60, 0)
 		f.run(0.1)
