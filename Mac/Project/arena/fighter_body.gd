@@ -20,6 +20,7 @@ var pitch := 0.0
 var speed := Vector2.ZERO  # metres per second: sideways, forwards
 var crouch := 0.0
 var airborne := false
+var posing := false  # holds the gun low across the body, for pictures
 var color := RED
 var who := 0
 var look := [0, 0]  # uniform and gun finish, see Wardrobe
@@ -193,7 +194,7 @@ func _process(delta: float) -> void:
 	var v := _move.length()
 	var go := smoothstep(0.15, 1.3, v)
 	var run := smoothstep(1.7, 3.3, v)
-	_low = lerpf(_low, run * smoothstep(0.8, 1.6, _calm) * (1.0 - _bend), 1.0 - exp(-6.0 * delta))
+	_low = lerpf(_low, 1.0 if posing else run * smoothstep(0.8, 1.6, _calm) * (1.0 - _bend), 1.0 - exp(-6.0 * delta))
 	# The hips face the way the legs are going. Walking backwards plays the steps in reverse.
 	var a := atan2(_move.x, _move.y) if v > 0.2 else 0.0
 	_back = absf(a) > (1.6 if _back else 1.9)
@@ -313,6 +314,8 @@ func _torso(go: float, run: float) -> void:
 	var aim := Quaternion(Vector3.UP, _low * 0.75) * Quaternion(Vector3.RIGHT, -look + _low * 0.50 + _swap * 0.55 + _fall * 0.9 - _kick * 0.05)
 	var at := (_man.p["Neck"] as Vector3) + aim * (GUN_AT * _tall + Vector3(0.05, -0.12, -0.10) * _low - Vector3(0, _swap * 0.10, _kick * 0.045))
 	at.y -= _fall * 0.12
+	if posing:
+		at += Vector3(0.02, -0.05, 0.13)  # clear of the chest, short guns too
 	if _jab > 0.0:
 		var out := sin(_jab * _jab * PI)
 		aim = Quaternion(Vector3.UP, 0.7 * out) * aim

@@ -393,6 +393,30 @@ func told(at: Vector3, foe: bool) -> bool:
 	return true
 
 
+## Nobody to fight and in good shape.
+func idle() -> bool:
+	return _foe == 0 and _unseen > 3.0 and _hold <= 0.0 and _cover == Vector3.INF and health > full * 0.4
+
+
+func order(at: Vector3, long: float) -> void:
+	_order = _nearest(at)
+	_order_left = long
+	_via = Vector3.INF
+	_goal = _order
+	_think = 0.0
+
+
+## The point on the way to a place that lies this far before it.
+func short_of(at: Vector3, before: float) -> Vector3:
+	var path := NavigationServer3D.map_get_path(_agent.get_navigation_map(), global_position, at, true)
+	for i in range(path.size() - 1, 0, -1):
+		var step := path[i].distance_to(path[i - 1])
+		if step >= before:
+			return path[i].move_toward(path[i - 1], before)
+		before -= step
+	return global_position
+
+
 func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
 	_error_wait -= delta
 	if _error_wait <= 0.0:

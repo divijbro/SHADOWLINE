@@ -38,6 +38,7 @@ func begin() -> void:
 	_m.health.clear()
 	for u in _m.roster:
 		_m._spawn(u)
+	_m.assault.again()
 	_tell("begin", -1)
 
 

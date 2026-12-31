@@ -581,6 +581,8 @@ func _calls(p: ArenaPlayer, a: ArenaMatch) -> void:
 ## Names float over team-mates always, and over an enemy only while the crosshair is on them.
 func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 	_on_foe = false
+	if p.dead and not p.watching:
+		return  # they would run into the words about who did it
 	for uid in a.units:
 		var u: Node3D = a.units[uid]
 		if uid == a.me or not is_instance_valid(u) or u.dead or not a.roster.has(uid):

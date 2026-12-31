@@ -23,8 +23,9 @@ static func place(from: Array[Vector3], sun: Vector3, clear: Callable) -> Array:
 		for k in 12:
 			var face := TAU * k / 12.0
 			var room := INF
-			for turn: float in [-0.5, 0.0, 0.5]:
-				room = minf(room, clear.call(p + Vector3.UP * 1.3, Basis(Vector3.UP, face + turn) * Vector3.FORWARD, CLEAR))
+			for turn: float in [-0.6, 0.0, 0.6]:
+				for high: float in [0.5, 1.3]:
+					room = minf(room, clear.call(p + Vector3.UP * high, Basis(Vector3.UP, face + turn) * Vector3.FORWARD, CLEAR))
 			var ahead := Basis(Vector3.UP, face) * Vector3.FORWARD
 			var score := minf(room, CLEAR) * 10.0 + lit + ahead.dot(level_sun) * 3.0
 			# Something to see behind them, rather than a wall.
@@ -54,7 +55,10 @@ func _init(m: ArenaMatch, uid: int) -> void:
 	body = FighterBody.new(m.color_of(uid), uid, m.roster[uid].get("look", [0, 0]))
 	mark.add_child(body)
 	add_child(mark)
-	body.ready.connect(func(): body.carry(u.gun))
+	body.ready.connect(func():
+		body.carry(u.gun)
+		body.posing = true
+		body._low = 1.0)
 	cam.fov = 38.0
 	cam.near = 0.05
 	cam.far = 420.0

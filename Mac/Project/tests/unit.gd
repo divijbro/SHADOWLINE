@@ -1833,6 +1833,35 @@ func test_quick_messages() -> void:
 	await Game.to_menu()
 
 
+func test_attacking_together() -> void:
+	await Game.start_match({"map": "arena_town", "mode": "rounds", "fighters": 8, "skill": 1})
+	var m := Game.level.arena
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	m.set_physics_process(false)
+	var foes: int = 1 - m.roster[m.me].team
+	m.assault._begin(foes)
+	var plan: Dictionary = m.assault._plan[foes]
+	check(not plan.is_empty() and plan.at.size() >= Assault.LEAST, "bots who are free plan together")
+	if plan.is_empty():
+		return
+	check(not m.enemies(plan.foe, m.me), "against somebody on the other side")
+	var who: Array = plan.at.keys()
+	for u in who:
+		check(m.units[u]._order_left > 0.0 and m.units[u]._order.distance_to(plan.at[u]) < 6.0, "each goes to a place to wait")
+	m.assault._follow(foes, 0.1)
+	check(not m.assault._plan[foes].is_empty(), "and waits for the others")
+	for u in who:
+		m.units[u].global_position = plan.at[u]
+	m.assault._follow(foes, 0.1)
+	check(m.assault._plan[foes].is_empty(), "until all are there")
+	var goal: Vector3 = m.units[plan.foe].global_position
+	check(who.all(func(u): return m.units[u]._order.distance_to(goal) < 8.0), "then they go in at once")
+	await Game.start_match({"map": "arena_yard", "mode": "zones", "fighters": 4, "skill": 1})
+	check(Game.level.arena.assault == null, "where places count, bots go for the places")
+	await Game.to_menu()
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena

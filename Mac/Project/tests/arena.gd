@@ -31,6 +31,8 @@ func _ready() -> void:
 			_check(Net.host() == OK, "host opened")
 		await Game.start_match(c)
 	var m := Game.level.arena
+	if a.has("plan"):  # which side of the bots attacks together: 0, 1, both or none
+		Assault.sides = [a.plan in ["0", "both"], a.plan in ["1", "both"]]
 	var p := Game.level.player as ArenaPlayer
 	var feed := []
 	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
@@ -187,6 +189,8 @@ func _ready() -> void:
 		print("FLAGS points %s, holders %s, %s" % [m.points, m.flags.holder, m.flags.seen])
 		if not a.has("join") and seconds > 100.0:
 			_check(m.flags.seen.get("taken", 0) > 0, "somebody took a flag")
+	if m.assault:
+		print("ASSAULTS %s, scores %d %d" % [m.assault.made, m.team_score(0), m.team_score(1)])
 	if m.rounds:
 		print("ROUNDS number %d, won %s, %.0f s left" % [m.rounds.number, m.points, m.rounds.left])
 		_check(seconds < 100.0 or m.rounds.number > 1 and m.points[0] + m.points[1] > 0, "rounds came and went")

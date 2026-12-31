@@ -16,7 +16,7 @@ func _init(m: ArenaMatch, uid: int) -> void:
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	box.add_child(v)
 	v.add_child(UiKit.text("Draw" if m.winner == "draw" else "Victory" if m.did_win() else "Defeat", 30, UiKit.AMBER, 0.4, 2))
-	v.add_child(UiKit.text("Player of the match", 24, UiKit.DIM))
+	v.add_child(UiKit.text("Player of the match", 24, UiKit.INK))
 	v.add_child(UiKit.text(m.roster[uid].name, 72, UiKit.INK, 0.45, 2))
 	var r: Dictionary = m.roster[uid]
 	v.add_child(UiKit.text("%d takedown%s, down %d time%s" % [r.kills, "" if r.kills == 1 else "s", r.deaths, "" if r.deaths == 1 else "s"], 26, UiKit.INK))

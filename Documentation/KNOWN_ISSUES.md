@@ -8,7 +8,7 @@
 - The host's device is the referee. When the host leaves, another player's device takes over after a second or two, but only among people on the same local network. Whoever joined over the internet goes back to the menu.
 - When the host's device vanishes without a word, as when it loses power, the others notice only after several seconds. A Windows computer that has never hosted may ask whether the game may accept connections, and nobody can join it until that is allowed. If only one player's own network fails, the game cannot tell, and that player may carry on alone with bots.
 - Hits are decided on the shooter's screen. The host checks damage, rate, reach and whether the two could have seen each other in the last second, so shots through walls are refused. It does not check aim, so a modified game could still aim by itself.
-- Bots use stairs but not jumps. They go round single enemies and call out enemies to each other, but do not plan an attack together.
+- Bots use stairs but not jumps. They attack in groups in team deathmatch and Showdown, but not in the other modes.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.
 
 - Chat has no word filter. `/mute Name`, or People in the pause menu, hides one person's messages until the game closes, and all chat can be turned off in Settings.

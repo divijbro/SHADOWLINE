@@ -68,6 +68,7 @@ var points: Array = [0, 0]
 var _held_for: Array = [0.0, 0.0]
 var _tell := 0.0
 var hold: Waves  # only in Hold out
+var assault: Assault  # only where taking people down is what counts
 var rounds: Rounds  # only in Showdown
 var flags: Flags  # only in Capture the flag
 var _rings: Array[ZoneRing] = []
@@ -157,6 +158,8 @@ func begin(level: Level, c: Dictionary) -> void:
 			level.player.shake(k))
 	if config.mode == "waves":
 		hold = Waves.new(self)
+	if config.mode in ["teams", "rounds"]:
+		assault = Assault.new(self)
 	if config.mode == "rounds":
 		rounds = Rounds.new(self)
 	if config.mode == "flags":
@@ -1193,6 +1196,8 @@ func _physics_process(delta: float) -> void:
 			rounds.run(delta)
 			if over:
 				return
+		if assault:
+			assault.run(delta)
 		_run_supplies(delta)
 		_run_fuel(delta)
 		if flags:
