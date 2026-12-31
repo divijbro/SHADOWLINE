@@ -164,7 +164,7 @@ static func draw_scores(on: CanvasItem, a: ArenaMatch, at: Vector2, width: float
 		var tone := a.color_of(uid)
 		on.draw_rect(Rect2(at.x, y, width, 31), Color(tone, 0.24 if uid == a.me else 0.10))
 		on.draw_rect(Rect2(at.x, y, 4, 31), tone)
-		put(on, Vector2(at.x + 18, y + 22), str(r.name) + ("" if not r.bot else "   bot"), 19, UiKit.INK if not r.bot else Color(UiKit.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 168.0 if a.awards.has(uid) else width - 240)
+		put(on, Vector2(at.x + 18, y + 22), str(r.name) + ("   bot" if r.bot else "   %d ms" % int(a.delays[uid]) if a.delays.has(uid) and not a.over else ""), 19, UiKit.INK if not r.bot else Color(UiKit.INK, 0.75), HORIZONTAL_ALIGNMENT_LEFT, 168.0 if a.awards.has(uid) else width - 240)
 		if a.awards.has(uid):
 			put(on, Vector2(at.x + 190, y + 21), a.awards[uid], 15, UiKit.AMBER, HORIZONTAL_ALIGNMENT_LEFT, width - 190 - (300 if a.config.mode == "guns" else 210))
 		put(on, Vector2(at.x + width - 110, y + 22), str(r.kills), 19, UiKit.INK, HORIZONTAL_ALIGNMENT_RIGHT, 100)
@@ -210,7 +210,7 @@ func _draw() -> void:
 		_banner(c.x, "Match", _news[0], UiKit.AMBER if _news[1] else UiKit.DANGER, clampf(minf(_news_left * 2.0, (3.0 - _news_left) * 5.0), 0.0, 1.0))
 	elif _coach.alpha > 0.0:
 		_banner(c.x, "Tip", _coach.text, UiKit.INK, _coach.alpha)
-	if _intro_left > 0.0 and _streak_left <= 0.0 and not p.dead:
+	if _intro_left > 0.0 and _streak_left <= 0.0 and not p.dead and not Input.is_action_pressed("scores"):
 		_intro(a, c.x, clampf(minf(_intro_left * 1.5, (INTRO - _intro_left) * 3.0), 0.0, 1.0))
 	if _streak_left > 0.0:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0

@@ -9,6 +9,7 @@ const HEAD := 0.17  # radius in metres, helmet included
 var arena: ArenaMatch
 var uid := 0
 var dead := true
+var clock := 0.0  # seconds of play, sent along so that others can show even movement
 var gun := 2
 var ammo: Array[int] = []
 var reloading := 0.0
@@ -359,6 +360,7 @@ func spread() -> float:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
+	clock += delta
 	_help_wait -= delta
 	if _help_wait <= 0.0:
 		_help_wait = 0.06

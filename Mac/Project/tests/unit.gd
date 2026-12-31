@@ -1261,7 +1261,7 @@ func test_match_rules() -> void:
 	m.on_hits(77, 2, [[m.me, 20.0, false]])
 	equal(m.health[m.me], Arsenal.HEALTH - 20.0, "nobody can hit faster than guns allow")
 	var before: Vector3 = m.units[foe].global_position
-	m.on_state(77, PackedFloat32Array([NAN, 0, 0, 0, 0, 0, 0]))
+	m.on_state(77, PackedFloat32Array([NAN, 0, 0, 0, 0, 0, 0, 0]))
 	m.on_state(77, PackedFloat32Array([1, 2]))
 	equal(m.units[foe].global_position, before, "broken positions are ignored")
 	m.roster[m.me].kills = 5
@@ -1473,6 +1473,41 @@ func test_strike_claims() -> void:
 	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
 	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
 	equal(m.health[foe], Arsenal.HEALTH - 130.0, "accepts an honest one, and not two in a row")
+
+
+## Somebody runs at 5 m/s and their places arrive late, unevenly, and one in twenty not at all.
+func test_even_movement() -> void:
+	for line in [[0.0, 0.0], [0.03, 0.05], [0.1, 0.05]]:
+		var g := Glide.new()
+		var rng := RandomNumberGenerator.new()
+		rng.seed = 5
+		var due := []
+		var last := INF
+		var worst := 0.0
+		var behind := 0.0
+		for i in 1200:
+			var now := i / 60.0
+			if i % 3 == 0 and rng.randf() >= line[1]:
+				due.append([now + 0.05 + rng.randf() * line[0], now])
+			for d in due.filter(func(x): return x[0] <= now):
+				g.push(d[1] + 40.0, now, Vector3(d[1] * 5.0, 0, 0), 0.0, 0.0)
+				due.erase(d)
+			var at := g.show(now, 1.0 / 60.0)
+			if at and i > 300:
+				worst = maxf(worst, absf((at[0].x - last) * 60.0 - 5.0))
+				behind = maxf(behind, now - at[0].x / 5.0)
+			if at:
+				last = at[0].x
+		check(worst < 1.6, "with %d ms of shaking the pace stays even (off by %.2f m/s at worst)" % [line[0] * 1000.0, worst])
+		check(behind < 0.05 + 0.09 + line[0] * 1.3, "and they are shown %.0f ms late at most" % (behind * 1000.0))
+
+
+func test_addresses() -> void:
+	equal(Net.split_address(" 192.168.1.20 "), ["192.168.1.20", Net.PORT], "an address alone uses the game's port")
+	equal(Net.split_address("play.example.com:5000"), ["play.example.com", 5000], "an address can name another")
+	equal(Net.split_address("fe80::1:20"), ["fe80::1:20", Net.PORT], "the end of an IPv6 address is not a port")
+	equal(Net.split_address("[fe80::1]:5000"), ["fe80::1", 5000], "unless brackets say so")
+	equal(Net.split_address("10.0.0.2:99999"), ["10.0.0.2:99999", Net.PORT], "a port that cannot exist is not used")
 
 
 func test_shots_through_walls() -> void:

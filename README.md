@@ -42,7 +42,7 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 - Seven graphics profiles, chosen automatically for your hardware
 - No account, advertising or tracking
 
-Playing over the internet needs the host to open UDP port 47810 on their router. There is no matchmaking server yet. See [KNOWN_ISSUES](Documentation/KNOWN_ISSUES.md).
+Playing over the internet needs the host to open UDP port 47810 on their router, or a UDP tunnel. Friends can type its address with the port, such as `play.example.com:5000`. There is no matchmaking server yet. See [KNOWN_ISSUES](Documentation/KNOWN_ISSUES.md).
 
 ## Repository
 | Folder | Contents |

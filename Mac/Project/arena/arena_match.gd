@@ -81,6 +81,8 @@ var _calm: Dictionary = {}  # uid -> seconds since last hurt
 ## Host only: who hurt whom in this life, for assists. uid hurt -> {uid who did it: damage}.
 var _hurt_by: Dictionary = {}
 var _safe: Dictionary = {}  # uid -> seconds of spawn protection
+var delays := {}  # uid -> milliseconds from their device to the host's and back
+var _measure := 0.0
 var votes := {}  # uid -> the map they would like next, once the match is over
 var _witness := Witness.new()
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
@@ -607,13 +609,13 @@ func on_hits(peer: int, gun: int, list: Array) -> void:
 
 func on_state(peer: int, s: PackedFloat32Array) -> void:
 	var uid := uid_of(peer)
-	if uid == 0 or s.size() != FIELDS - 1 or not units.has(uid):
+	if uid == 0 or s.size() != FIELDS or not units.has(uid):
 		return
 	for v in s:
 		if not is_finite(v):
 			return
 	if units[uid] is Fighter:
-		units[uid].follow(Vector3(s[0], s[1], s[2]), s[3], s[4], int(s[5]), int(s[6]))
+		units[uid].follow(Vector3(s[0], s[1], s[2]), s[3], s[4], int(s[5]), int(s[6]), s[7])
 
 
 # --- both sides ----------------------------------------------------------------------------
@@ -725,6 +727,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"chat":
 			if roster.has(d.uid):
 				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
+		"delays":
+			delays = d.delays if d.get("delays") is Dictionary else {}
 		"votes":
 			votes = d.votes if d.get("votes") is Dictionary else {}
 			voted.emit()
@@ -948,7 +952,7 @@ func on_snap(s: PackedFloat32Array) -> void:
 			if not u.dead:
 				u.health = s[i + 8]
 		else:
-			u.follow(Vector3(s[i + 1], s[i + 2], s[i + 3]), s[i + 4], s[i + 5], int(s[i + 6]), int(s[i + 7]))
+			u.follow(Vector3(s[i + 1], s[i + 2], s[i + 3]), s[i + 4], s[i + 5], int(s[i + 6]), int(s[i + 7]), elapsed())
 
 
 static func pack(u: Node3D) -> PackedFloat32Array:
@@ -1082,6 +1086,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_send = SEND
 	if Net.is_host():
+		_measure -= SEND
+		if _measure <= 0.0:
+			_measure = 3.0
+			var now := {}
+			for uid in roster:
+				if not roster[uid].bot and roster[uid].peer > 1:
+					now[uid] = Net.delay_of(roster[uid].peer)
+			if now:
+				Net.event.rpc("delays", {"delays": now})
 		var s := PackedFloat32Array([time_left])
 		for uid in units:
 			s.append(uid)
@@ -1089,4 +1102,6 @@ func _physics_process(delta: float) -> void:
 			s.append(health.get(uid, 0.0))
 		Net.snap.rpc(s)
 	elif me:
-		Net.state.rpc_id(1, pack(_level.player))
+		var s := pack(_level.player)
+		s.append(_level.player.clock)
+		Net.state.rpc_id(1, s)

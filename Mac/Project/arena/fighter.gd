@@ -45,9 +45,8 @@ var _shape: CollisionShape3D
 var _capsule: CapsuleShape3D
 var _air := false
 # Following
-var _to := Vector3.ZERO
-var _to_yaw := 0.0
-var _to_pitch := 0.0
+var _glide := Glide.new()
+var _clock := 0.0
 var _fresh := true
 # Thinking
 var _agent: NavigationAgent3D
@@ -156,8 +155,7 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 	global_position = at
 	yaw = face
 	pitch = 0.0
-	_to = at
-	_to_yaw = face
+	_glide.clear()
 	_fresh = true
 	_crouch(false)
 	collision_layer = 4
@@ -245,33 +243,35 @@ func _crouch(on: bool) -> void:
 		_shape.position.y = _capsule.height / 2
 
 
-## Positions from the network.
-func follow(at: Vector3, face: float, look: float, flags: int, with_gun: int) -> void:
-	if driven or dead:
+## Positions from the network, and the sender's time when they were true.
+func follow(at: Vector3, face: float, look: float, flags: int, with_gun: int, when: float) -> void:
+	# A place from before they came back would drag them to where they fell.
+	if driven or dead or flags & 4 != 0:
 		return
-	if _fresh or at.distance_to(global_position) > 6.0:
+	if _fresh or at.distance_to(global_position) > 8.0:
+		_glide.clear()
 		global_position = at
 		reset_physics_interpolation()
 		_fresh = false
-	_to = at
-	_to_yaw = face
-	_to_pitch = clampf(look, -1.5, 1.5)
+	_glide.push(when, _clock, at, face, clampf(look, -1.5, 1.5))
 	_crouch(flags & 1 != 0)
 	_air = flags & 2 != 0
 	_carry(with_gun)
 
 
 func _physics_process(delta: float) -> void:
+	_clock += delta
 	if dead:
 		return
 	var before := global_position
 	if driven:
 		_drive(delta)
 	else:
-		var k := 1.0 - exp(-16.0 * delta)
-		global_position = global_position.lerp(_to, k)
-		yaw = lerp_angle(yaw, _to_yaw, k)
-		pitch = lerpf(pitch, _to_pitch, k)
+		var now := _glide.show(_clock, delta)
+		if now:
+			global_position = now[0]
+			yaw = now[1]
+			pitch = now[2]
 	var v := (global_position - before) / delta
 	var local := Basis(Vector3.UP, -yaw) * Vector3(v.x, 0, v.z)
 	body.speed = body.speed.lerp(Vector2(local.x, -local.z).limit_length(9.0), 1.0 - exp(-12.0 * delta))

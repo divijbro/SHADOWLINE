@@ -13,6 +13,7 @@ const PORT := 47810
 const FIND_PORT := 47811
 const MAX_PLAYERS := 12
 const HEADER := "SHADOWLINE"
+const SPEECH := 2  # goes up whenever the messages change, so that builds which cannot understand each other say so
 
 var online := false
 var config: Dictionary = {}
@@ -30,7 +31,7 @@ var _joining := 0.0
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
-	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, player_name(), version()))
+	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, player_name(), speech()))
 	multiplayer.connection_failed.connect(func(): _lost("Could not reach that game."))
 	multiplayer.server_disconnected.connect(func(): _lost("The host left the game."))
 	multiplayer.peer_connected.connect(func(id: int):
@@ -44,6 +45,10 @@ func _ready() -> void:
 
 static func version() -> String:
 	return ProjectSettings.get_setting("application/config/version")
+
+
+static func speech() -> String:
+	return "%s-%d" % [version(), SPEECH]
 
 
 func player_name() -> String:
@@ -129,10 +134,23 @@ func host() -> Error:
 	return OK
 
 
+## An address may end in a port, as in play.example.com:5000, for hosts behind a tunnel or a router with its own number.
+static func split_address(raw: String) -> Array:
+	var a := raw.strip_edges()
+	var cut := a.rfind(":")
+	# More than one colon is an IPv6 address, which carries a port only behind square brackets.
+	if cut > 0 and (a.count(":") == 1 or a[cut - 1] == "]"):
+		var port := a.substr(cut + 1)
+		if port.is_valid_int() and int(port) > 0 and int(port) < 65536:
+			return [a.left(cut).lstrip("[").rstrip("]"), int(port)]
+	return [a.lstrip("[").rstrip("]"), PORT]
+
+
 func join(address: String) -> Error:
 	leave()
 	var p := ENetMultiplayerPeer.new()
-	var err := p.create_client(address.strip_edges(), PORT)
+	var place := split_address(address)
+	var err := p.create_client(place[0], place[1])
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = p
@@ -155,6 +173,13 @@ func _address_of(id: int) -> String:
 	var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
 	var who := p.get_peer(id) if p else null
 	return who.get_remote_address() if who else ""
+
+
+## Milliseconds to somebody's device and back, on the host.
+func delay_of(id: int) -> int:
+	var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var who := p.get_peer(id) if p else null
+	return roundi(who.get_statistic(ENetPacketPeer.PEER_ROUND_TRIP_TIME)) if who else 0
 
 
 ## The host removes somebody. They hear why, and cannot come back from the same address while this game is open.
@@ -240,8 +265,8 @@ func hello(who: String, their_version: String) -> void:
 	var id := multiplayer.get_remote_sender_id()
 	if barred.has(_address_of(id)):
 		return
-	if their_version != version():
-		refuse.rpc_id(id, "The host has version %s of the game." % version())
+	if their_version != speech():
+		refuse.rpc_id(id, "The host has another build of the game (%s). Put the same one on both devices." % speech())
 		return
 	print("player joining: ", clean_name(who))
 	begin.rpc_id(id, config)

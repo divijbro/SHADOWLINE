@@ -231,7 +231,7 @@ func _games() -> void:
 	items.append(["Join the address below", func(): _connect(_address.text)])
 	items.append(["Back", _root])
 	_fill(items)
-	_address = _field("Host address, for example 192.168.1.20", str(Settings.data.game.address))
+	_address = _field("Host address, such as 192.168.1.20 or name:5000", str(Settings.data.game.address))
 	_say("Looking for matches on this network. You can also type the host's address.")
 
 

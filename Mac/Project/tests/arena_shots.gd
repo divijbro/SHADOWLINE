@@ -130,6 +130,10 @@ func _ready() -> void:
 		var vm := Game.level.arena
 		vm._enlist("Sam", 50, false)
 		vm._enlist("Priya 07", 51, false)
+		vm.delays = {vm.roster.keys()[-1]: 84, vm.roster.keys()[-2]: 23}
+		Input.action_press("scores")
+		await _shot("delays")
+		Input.action_release("scores")
 		Game.pause()
 		await _idle(0.5)
 		(Game._screen as PauseMenu)._people()

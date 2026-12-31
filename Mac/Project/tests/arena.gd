@@ -31,6 +31,9 @@ func _ready() -> void:
 	m.feed.connect(func(k: String, v: String, g: int, _h: bool, _c: Array): feed.append([k, v, g]))
 	var heard := []
 	var side_by_side := 0.0
+	var pace := {}  # uid -> velocity in the last step, to see how evenly people move
+	var uneven := 0.0
+	var steps := 0
 	Net.chatted.connect(func(who: String, text: String, _tone: Color): heard.append(who + ": " + text))
 	var seconds := float(a.get("seconds", 60))
 	var t := 0.0
@@ -75,6 +78,12 @@ func _ready() -> void:
 					side_by_side += dt
 			if last.has(uid):
 				var d: float = Vector2(u.global_position.x - last[uid].x, u.global_position.z - last[uid].z).length()
+				if u is Fighter and not u.driven:
+					var v: Vector3 = (u.global_position - last[uid]) / dt
+					if v.length() > 1.0 and v.length() < 12.0 and pace.has(uid):
+						uneven += v.distance_to(pace[uid])
+						steps += 1
+					pace[uid] = v
 				walked[uid] = walked.get(uid, 0.0) + (d if d < 1.0 else 0.0)
 				still[uid] = still.get(uid, 0.0) + dt if d < 0.002 else 0.0
 			last[uid] = u.global_position
@@ -124,6 +133,8 @@ func _ready() -> void:
 	print("bots spent %d%% of their time above 2.3 m" % roundi(100.0 * upstairs / alive))
 	if m._witness.believed + m._witness.refused > 0:
 		print("shots from other devices: %d believed, %d refused" % [m._witness.believed, m._witness.refused])
+	if steps:
+		print("people from other devices changed speed by %.2f m/s from one step to the next" % (uneven / steps))
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
 		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):
@@ -139,6 +150,8 @@ func _ready() -> void:
 		_check(marks > 0, "enemies were pointed out to the team")
 	if a.has("host") or a.has("join"):
 		_check(heard.has("Host: hello from Host") if a.has("join") else heard.has("Guest: hello from Guest"), "the other person's chat message arrived")
+		print("connection times: %s" % m.delays)
+		_check(m.delays.size() == 1 and m.delays.values()[0] >= int(a.get("least", 0)), "the connection time is measured and shared")
 		_check(most == 2, "two people in the match")
 		_check(m.roster[m.me].name == ("Guest" if a.has("join") else "Host"), "each knows who they are")
 		_check(p.health >= 0.0 and claims > 0, "both could fight")
