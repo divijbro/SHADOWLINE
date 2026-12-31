@@ -24,7 +24,7 @@ var _dust: MeshInstance3D
 var _leaves: MeshInstance3D
 var _birds: MeshInstance3D
 var _shafts: ShaderMaterial
-var _panes: StandardMaterial3D
+var _panes: ShaderMaterial
 var _window_lights: Array[Light3D] = []
 var _water: Array[ShaderMaterial] = []
 var _rings := PackedVector4Array()
@@ -175,10 +175,11 @@ func _make_windows() -> void:
 	_shafts = ShaderMaterial.new()
 	_shafts.shader = load("res://assets/shaders/sun_shaft.gdshader")
 	_shafts.set_shader_parameter("noise_tex", load("res://assets/textures/macro_noise.png"))
-	_panes = StandardMaterial3D.new()
-	_panes.albedo_color = Color(0.02, 0.025, 0.03)
-	_panes.roughness = 0.25
-	_panes.emission_enabled = true
+	if level.indoor:
+		_panes = ShaderMaterial.new()
+		_panes.shader = load("res://assets/shaders/outside.gdshader")
+		_panes.set_shader_parameter("valley", load("res://assets/textures/outside_valley.webp"))
+		_panes.set_shader_parameter("noise_tex", load("res://assets/textures/macro_noise.png"))
 	for w: Array in level.windows:
 		var xf: Transform3D = w[0]
 		var size: Vector2 = w[1]
@@ -417,8 +418,12 @@ func _indoors(s: Dictionary, flash: float) -> void:
 	var day: Color = (s.horizon as Color).lerp(s.zenith, 0.5) + s.sun * s.power * 0.16
 	day = day.lerp(Color(0.8, 0.88, 1.0), clampf(flash, 0.0, 1.0))
 	if _panes:
-		_panes.emission = day
-		_panes.emission_energy_multiplier = 0.95 + flash * 3.0
+		# The valley was photographed at midday. The light of the moment colours it.
+		var sun: Color = s.sun * s.power * 0.20 * clampf(s.sun_dir.y * 2.5 + 0.15, 0.0, 1.0)
+		var light: Color = s.ambient * s.lift * 0.55 + sun
+		var seen := {"zenith": s.zenith, "horizon": s.horizon, "light": light, "haze_color": s.fog, "haze": clampf(1.0 - exp(-s.haze * 110.0), 0.0, 0.96), "cover": s.cover, "flash": flash, "drift": _drift}
+		for k in seen:
+			_panes.set_shader_parameter(k, seen[k])
 	for l in _window_lights:
 		l.light_color = day / maxf(maxf(day.r, day.g), maxf(day.b, 0.05))
 		l.light_energy = clampf(day.get_luminance() * 2.4, 0.05, 2.0) + flash * 3.0

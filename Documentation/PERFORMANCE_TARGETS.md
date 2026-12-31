@@ -84,6 +84,8 @@ Over all twenty scenes the most is now 470 (balcony) on Mobile Low, where it was
 
 The second figure for Stillwater is with boxes around groups of trees and rocks that fit them. The loose ones before were drawn into every shadow map.
 
+On the MacBook Air (M5, 1080p, windowless, old and new measured in turn) this changed the frame rate by less than run-to-run noise in seven of eight views: between -1.9% and +3.2%. The processor's part of a frame fell in all eight, at best from 2.39 to 1.27 ms, but on High the graphics chip is what limits that machine. It should matter more where the processor is slow, which has not been measured. Graphics memory rose by 7 to 8 MB.
+
 Pictures of four maps from before and after differ in fewer than 3 pixels in 10,000.
 - `--tool=bench --list` shows what each kind of object costs in a view. `tools/weigh_level.gd` counts what a map holds.
 
