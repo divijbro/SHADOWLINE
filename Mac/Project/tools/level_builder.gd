@@ -490,12 +490,14 @@ func scatter(model: String, list: Array, reach: float, outdoor := true, shadows 
 
 func terrain(rect: Rect2, cell: float, height: Callable, path: Callable, collide: bool, hole := Rect2(), sink := 0.0) -> void:
 	var tile := 32.0 if collide else 160.0
+	# The steps must fill a tile exactly, or the sky shows between tiles.
+	cell = tile / roundf(tile / cell)
 	var nx := ceili(rect.size.x / tile)
 	var nz := ceili(rect.size.y / tile)
 	for tz in nz:
 		for tx in nx:
 			var o := rect.position + Vector2(tx, tz) * tile
-			var n := int(tile / cell)
+			var n := roundi(tile / cell)
 			var im := ImporterMesh.new()
 			var v := PackedVector3Array()
 			var nr := PackedVector3Array()
