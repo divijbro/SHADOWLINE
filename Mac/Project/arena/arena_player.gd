@@ -439,7 +439,7 @@ func pull() -> void:
 	_climb = minf(_climb + up * 0.55, 0.2)
 	_muzzle.light_color = Color(0.4, 0.8, 1.0) if g.get("beam", false) else Color(1.0, 0.75, 0.42)
 	_muzzle.light_energy = 0.7 if g.get("beam", false) else 1.6
-	Audio.play(g.sound, -7.0 if not g.get("beam", false) else -14.0, randf_range(0.97, 1.03), "Effects")
+	Audio.play(g.sound, -7.0 if not g.get("beam", false) else -14.0, randf_range(0.97, 1.03), "Guns")
 	Audio.buzz(clampf(0.2 + g.rise * 0.2, 0.0, 1.0), 0.06)
 	arena.fired(uid, gun, from, out[0], out[1])
 	if ammo[gun] <= 0:

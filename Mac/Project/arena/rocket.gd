@@ -61,7 +61,7 @@ func _physics_process(delta: float) -> void:
 func _burst(at: Vector3) -> void:
 	queue_free()
 	arena.fx.blast(at)
-	Audio.play_at("gun_blast", at, 6.0, randf_range(0.94, 1.06))
+	Audio.shot_at("gun_blast", at, 6.0, randf_range(0.94, 1.06))
 	var mine: bool = uid == arena.me or (Net.is_host() and arena.roster.has(uid) and arena.roster[uid].bot)
 	if not mine:
 		return

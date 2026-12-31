@@ -830,7 +830,7 @@ func on_event(kind: String, d: Dictionary) -> void:
 				fuel[d.i].stand(d.up)
 				if not d.up and fx:
 					fx.blast(fuel[d.i].global_position + Vector3.UP * 0.6)
-					Audio.play_at("gun_blast", fuel[d.i].global_position, 8.0, randf_range(0.80, 0.90))
+					Audio.shot_at("gun_blast", fuel[d.i].global_position, 8.0, randf_range(0.80, 0.90))
 		"supply":
 			if d.i >= 0 and d.i < supplies.size():
 				supplies[d.i].visible = d.uid == 0
@@ -1168,7 +1168,7 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 	if uid != me:
 		if not g.has("fuse"):
 			u.body.shot()
-		Audio.play_at(g.sound, start, -3.0 if not g.get("beam", false) else -9.0, randf_range(0.96, 1.04))
+		Audio.shot_at(g.sound, start, -3.0 if not g.get("beam", false) else -9.0, randf_range(0.96, 1.04))
 
 
 func _physics_process(delta: float) -> void:

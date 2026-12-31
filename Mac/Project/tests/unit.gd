@@ -1862,6 +1862,26 @@ func test_attacking_together() -> void:
 	await Game.to_menu()
 
 
+func test_gun_sounds() -> void:
+	for b in ["Guns", "Far"]:
+		var i := AudioServer.get_bus_index(b)
+		check(i > AudioServer.get_bus_index("Effects") and AudioServer.get_bus_send(i) == &"Effects", b + " follows the effects volume")
+	await Game.start_match({"map": "arena_hall", "mode": "solo", "fighters": 2, "skill": 0})
+	Game.level.arena.set_physics_process(false)
+	for i in 40:
+		await get_tree().physics_frame
+	check(Audio._roofed, "a hall sounds like one")
+	var cam := Game.level.player.cam
+	Audio.shot_at("gun_rifle", cam.global_position - cam.global_basis.z * 0.5)
+	equal(Audio._guns[wrapi(Audio._next_gun - 1, 0, 24)].bus, &"Guns", "a shot nearby is clear")
+	Audio.shot_at("gun_rifle", cam.global_position + Vector3.DOWN * 9.0)
+	equal(Audio._guns[wrapi(Audio._next_gun - 1, 0, 24)].bus, &"Far", "one behind a floor is dull")
+	var next := Audio._next_gun
+	Audio.shot_at("gun_rifle", cam.global_position + Vector3.RIGHT * 400.0)
+	check(not Audio._guns[next].playing, "one from another valley is not heard")
+	await Game.to_menu()
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena
