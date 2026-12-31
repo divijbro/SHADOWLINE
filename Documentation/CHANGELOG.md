@@ -11,6 +11,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Gun game: each takedown hands you the next gun, and the first through all ten wins
 - Zones: two teams fight over three places on every map, and holding them scores
 - Hold out: you, your friends and bots on one side, against 4 to 16 waves of attackers that grow. Every fourth ends with a heavy attacker in black who takes a lot of hits. The health of your squad shows under the radar, and your record is kept. It is lost when the whole squad is down at once
+- Showdown: two teams, one life each round, and the last side standing takes it. After 90 seconds the side with more people up does. Once down, you watch a teammate from behind, and fire goes on to the next. The sides change ends every round
 - Capture the flag: take their flag, carry it to where yours stands, and return your own when it was dropped. Bots attack, guard, escort and carry
 - Team deathmatch and free for all, with score, clock, respawns, takedown list and results
 - Bots at four skill levels that fill empty places and give them up when people join

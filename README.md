@@ -30,7 +30,7 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 
 ## Features
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
-- Team deathmatch, free for all, gun game, zones, capture the flag and Hold out (everyone together against waves of bots), for up to 12 fighters
+- Team deathmatch, free for all, gun game, zones, capture the flag, Showdown (one life a round) and Hold out (everyone together against waves of bots), for up to 12 fighters
 - Bots at four skill levels, which fill every empty place, work as a team and attack from the side
 - A practice range with targets that never shoot back
 - Five maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, Stillwater, a green valley with a lake, and Long Quay, a container port

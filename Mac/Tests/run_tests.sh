@@ -22,6 +22,7 @@ start match_yard "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=are
 start match_port "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_port --seconds=90
 start match_gun_game "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --mode=guns --seconds=90
 start match_zones "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_lake --mode=zones --seconds=90
+start match_showdown "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_town --mode=rounds --seconds=150
 start menus "${RUN[@]}" --headless -- --tool=menus
 start online_host "${RUN[@]}" --headless -- --tool=arena --host --seconds=45 --end=36
 start online_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --seconds=60
