@@ -52,6 +52,8 @@ var _fresh := true
 # Thinking
 var _agent: NavigationAgent3D
 var _foe := 0
+var _order := Vector3.ZERO  # a place a player asked this bot to hold
+var _order_left := 0.0
 var _seen := 0.0
 var _unseen := 99.0
 var _last_seen := Vector3.ZERO
@@ -168,6 +170,7 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 	_nades = 2
 	if driven:
 		_foe = 0
+		_order_left = 0.0
 		_unseen = 99.0
 		_cover = Vector3.INF
 		_via = Vector3.INF
@@ -367,6 +370,24 @@ func called(at: Vector3) -> void:
 		_unseen = 1.0
 
 
+## A player pointed out an enemy, or a place to hold. Returns whether this bot goes there.
+func told(at: Vector3, foe: bool) -> bool:
+	if _hold > 0.0 or heavy or _foe or health < full * 0.35 or (arena.flags and (arena.flags.carrying(uid) or arena.flags.guards(uid))):
+		return false
+	if foe:
+		if at.distance_to(global_position) > CALL * 1.5:
+			return false
+		_last_seen = at
+		_unseen = 0.5
+	else:
+		_order = _nearest(at)
+		_order_left = 12.0
+		_via = Vector3.INF
+		_goal = _order
+		_think = 0.0
+	return true
+
+
 func _aim(delta: float, s: Dictionary, foe: Node3D) -> void:
 	_error_wait -= delta
 	if _error_wait <= 0.0:
@@ -518,6 +539,7 @@ func _choose_gun(d: float) -> void:
 func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 	velocity.y -= 15.0 * delta
 	_think -= delta
+	_order_left -= delta
 	_strafe_wait -= delta
 	if _strafe_wait <= 0.0:
 		_strafe_wait = _rng.randf_range(0.5, 1.5)
@@ -565,6 +587,10 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			_goal = foe.global_position
 		elif _unseen < (2.0 if arena.flags and not arena.flags.guards(uid) else 6.0):
 			_goal = _last_seen
+		elif _order_left > 0.0 and _post == Vector3.INF:
+			_goal = _order
+			if _order.distance_to(global_position) < 2.5:
+				_order_left = minf(_order_left, 4.0)
 		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < (0.9 if arena.flags else 2.0) or (arena.flags and _rng.randf() < 0.2):
 			_goal = _wander()
 		if _cover == Vector3.INF and health < full * 0.45 and (foe == null or health < full * 0.2):

@@ -43,6 +43,8 @@ func _ready() -> void:
 	var moved := 0.0
 	var most := 0
 	var spoke := false
+	var pointed := 0.0
+	var marks := 0
 	while t < seconds and not m.over:
 		await get_tree().physics_frame
 		# A host waits a moment, because someone who has just joined may still be loading.
@@ -53,6 +55,7 @@ func _ready() -> void:
 		var dt := 1.0 / Engine.physics_ticks_per_second
 		t += dt
 		most = maxi(most, m.humans())
+		marks += int(m.calls.list.has(m.me))
 		for uid in m.units:
 			var u: Node3D = m.units[uid]
 			if not is_instance_valid(u) or u.dead:
@@ -81,6 +84,9 @@ func _ready() -> void:
 						var to: Vector3 = u.aim_point() - from
 						p.yaw = atan2(-to.x, -to.z)
 						p.pitch = atan2(to.y, Vector2(to.x, to.z).length())
+						if t > pointed + 1.0:
+							pointed = t
+							m.mark(p)
 						if p._next_shot <= 0.0 and p.reloading <= 0.0 and p.ammo[p.gun] > 0:
 							p.pull()
 							claims += 1
@@ -112,6 +118,8 @@ func _ready() -> void:
 	_check(worst_y > -8.0, "nobody fell out of the map")
 	_check(m.units.size() == m.roster.size(), "everyone has a body")
 	_check(heard.has("%s: hello from %s" % [m.roster[m.me].name, m.roster[m.me].name]), "own chat message shown")
+	if m.teams():
+		_check(marks > 0, "enemies were pointed out to the team")
 	if a.has("host") or a.has("join"):
 		_check(heard.has("Host: hello from Host") if a.has("join") else heard.has("Guest: hello from Guest"), "the other person's chat message arrived")
 		_check(most == 2, "two people in the match")

@@ -40,6 +40,8 @@ func bind(p: Player) -> void:
 				b.icon = to[1]
 		_layout.buttons.append({"action": "decoy", "x": 0.72, "y": 0.74, "r": 34, "icon": "frag"})
 		_layout.buttons.append({"action": "strike", "x": 0.62, "y": 0.86, "r": 32, "icon": "strike"})
+		if p.arena == null or p.arena.teams():
+			_layout.buttons.append({"action": "mark", "x": 0.62, "y": 0.68, "r": 30, "icon": "mark"})
 
 
 func release_all() -> void:
@@ -164,6 +166,11 @@ func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
 			draw_line(p + Vector2(-0.9, 0.7) * k, p + Vector2(-0.05, 0.05) * k, c, 5.0, true)
 			for a in [-1.25, -0.6, 0.05]:
 				draw_line(p + Vector2.from_angle(a) * k * 0.4, p + Vector2.from_angle(a) * k, c, 2.5, true)
+		"mark":
+			# A pin stuck in a map.
+			draw_arc(p + Vector2(0, -0.3) * k, k * 0.55, 0, TAU, 24, c, 2.5, true)
+			draw_circle(p + Vector2(0, -0.3) * k, k * 0.18, c)
+			draw_polyline(PackedVector2Array([p + Vector2(-0.45, 0.02) * k, p + Vector2(0, 1.0) * k, p + Vector2(0.45, 0.02) * k]), c, 2.5, true)
 		"hand":
 			draw_arc(p, k * 0.8, 0, TAU, 28, c, 2.5, true)
 			draw_circle(p, k * 0.28, c)

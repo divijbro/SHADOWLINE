@@ -182,6 +182,7 @@ func _draw() -> void:
 	var c := size / 2
 	var ins := UiKit.insets(self)
 	var touch := Settings.is_touch()
+	_calls(p, a)
 	_names(p, a)
 	if not p.dead:
 		_crosshair(p, c)
@@ -518,6 +519,31 @@ func _gun_list(p: ArenaPlayer, alpha: float, ins: Vector4) -> void:
 			continue
 		var on := i == p.gun
 		put(self, Vector2(x, y + i * 27.0), "%s   %d" % [Arsenal.GUNS[i].name, (i + 1) % 10], 20 if on else 17, Color(UiKit.AMBER if on else UiKit.INK, alpha * (1.0 if on else 0.85)), HORIZONTAL_ALIGNMENT_RIGHT, 300)
+
+
+## What the team has pointed out: enemies in red, places in the colour of whoever marked them.
+func _calls(p: ArenaPlayer, a: ArenaMatch) -> void:
+	for by in a.calls.list:
+		var c: Dictionary = a.calls.list[by]
+		if not a.roster.has(by):
+			continue
+		var at: Vector3 = c.at + Vector3.UP * (2.35 if c.foe else 0.4)
+		var seen := clampf(c.left * 2.0, 0.0, 1.0)
+		var tone := Color(FighterBody.RED if c.foe else a.color_of(by), seen)
+		var room := Vector2(70, 90)
+		var q := p.cam.unproject_position(at)
+		if p.cam.is_position_behind(at):
+			# Behind you: at the edge, on the side to turn to.
+			var side := p.cam.to_local(at).x
+			q = Vector2(size.x if side >= 0.0 else 0.0, size.y * 0.5)
+		q = q.clamp(room, size - room)
+		var shape := PackedVector2Array([q + Vector2(-9, -20), q + Vector2(9, -20), q + Vector2(0, -6)]) if c.foe else PackedVector2Array([q + Vector2(0, -24), q + Vector2(9, -14), q + Vector2(0, -4), q + Vector2(-9, -14)])
+		draw_colored_polygon(shape, tone)
+		shape.append(shape[0])
+		draw_polyline(shape, Color(0, 0, 0, 0.7 * seen), 1.5, true)
+		put(self, q + Vector2(0, -30), "%d m" % int(p.global_position.distance_to(c.at)), 15, Color(UiKit.INK, 0.9 * seen), HORIZONTAL_ALIGNMENT_CENTER, 90)
+		if not c.foe:
+			put(self, q + Vector2(0, 14), "You" if by == a.me else str(a.roster[by].name), 14, tone, HORIZONTAL_ALIGNMENT_CENTER, 140)
 
 
 ## Names float over team-mates always, and over an enemy only while the crosshair is on them.

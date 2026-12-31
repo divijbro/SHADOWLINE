@@ -30,6 +30,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Bought uniforms look like cloth. The printed pattern used to show as scribbles, worst on white
 - Bots fight from inside a zone they are taking instead of chasing people out of it, and your squad in Hold out is one level better than the bots you chose
 - Awards at the end of a match, such as Sharpshooter, Long shot and Team player, shown beside each name
+- Point things out to your team with B, the middle mouse button, D-pad up or the pin button. An enemy in plain sight shows to the whole team for four seconds. A place brings two bots to hold it
 - Close strike: press V, R3 or the strike button to hit someone within arm's reach. Two hits take them down
 - Sliding: press crouch while sprinting
 - Medical kits on every map restore 110 health and return after 20 seconds. Hurt bots go for them

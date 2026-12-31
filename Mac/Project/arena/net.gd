@@ -267,6 +267,15 @@ func hits(gun: int, list: Array) -> void:
 		arena().on_hits(multiplayer.get_remote_sender_id(), gun, list)
 
 
+## Pointing something out to the team.
+@rpc("any_peer", "call_remote", "reliable", 3)
+func mark(at: Vector3, foe: int) -> void:
+	if multiplayer.is_server() and arena():
+		var uid := arena().uid_of(multiplayer.get_remote_sender_id())
+		if uid > 0:
+			arena().calls.make(uid, at, foe, Time.get_ticks_msec() * 0.001)
+
+
 ## What a shot looked like. Clients tell the host, and the host tells everybody else.
 @rpc("any_peer", "call_remote", "unreliable", 2)
 func shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> void:

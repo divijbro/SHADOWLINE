@@ -34,6 +34,7 @@ Headshots do more. Standing still, crouching and aiming tighten the spread, and 
 
 ## Grenades, sliding, medical kits and radar
 - Two grenades each life. They go off after 2.2 seconds, do up to 200 damage and fade out by 7 metres. A marker warns of one nearby. In gun game there are none.
+- Pointing out: an enemy under the crosshair and in plain sight shows to team mates, through walls and on the radar, for 4 seconds. If a team mate takes them down, whoever pointed earns 5 coins. A marked place shows for 8 seconds, and the two nearest bots without a fight, a flag or a wound go there. The host checks every mark: nobody can point through a wall, at a team mate or faster than once in 0.8 seconds
 - A close strike with the gun in hand does 130 damage within 2.2 metres, so two take down a fighter with full health. It works while reloading and with an empty magazine, makes no noise far away and does not show on the radar. Bots use it too, sooner at higher skill. In gun game it counts as a takedown but does not hand over the next gun.
 - Crouching during a sprint starts a short slide.
 - A medical kit restores 110 health at once and returns 20 seconds later.
@@ -86,6 +87,7 @@ Each map gives both teams the same chances.
 | Slide | C while sprinting | B while sprinting | Down arrow button while sprinting |
 | Throw a grenade | G | LB | Grenade button |
 | Close strike | V | R3 | Strike button |
+| Point out to team | B, middle mouse | D-pad up | Pin button |
 | Sprint | Shift | L3 | Push the stick past its rim |
 | Scoreboard | Tab | View | Shown while you are down |
 | Torch | T | Y | |

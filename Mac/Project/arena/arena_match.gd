@@ -67,6 +67,7 @@ var _rings: Array[ZoneRing] = []
 var supplies: Array[Supply] = []
 var _supply_due: Array[float] = []  # host only: seconds until each comes back
 var fuel: Array[Fuel] = []
+var calls := Callouts.new(self)
 var heard: Dictionary = {}  # uid -> when they last fired, for the radar
 var _run := 0  # takedowns in quick succession
 var _run_at := -99.0
@@ -641,6 +642,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 			if config.mode == "guns" and units.has(d.by):
 				units[d.by].rearm()
 			var self_made: bool = d.by == d.uid or not roster.has(d.by)
+			if calls.on(me, d.uid) and d.by != me and not enemies(me, d.by):
+				_earn(0 if practice() else Callouts.PAY)
+				Events.notice.emit("%s took down the enemy you pointed out     +%d coins" % [roster[d.by].name, Callouts.PAY])
 			feed.emit("" if self_made else roster[d.by].name, roster[d.uid].name if roster.has(d.uid) else "", d.gun, d.head, [color_of(d.by), color_of(d.uid)])
 			if d.by == me and d.uid != me:
 				_streak()
@@ -703,6 +707,12 @@ func on_event(kind: String, d: Dictionary) -> void:
 					_goals()
 				if d.uid:
 					Audio.play_at("pickup", supplies[d.i].global_position, -4.0)
+		"mark":
+			if units.has(d.by):
+				calls.follow(d)
+				Audio.play("notice", -10.0, 1.5 if d.foe else 1.25)
+				if d.by == me and roster.has(d.going):
+					Events.notice.emit("%s is on the way" % roster[d.going].name)
 		"chat":
 			if roster.has(d.uid):
 				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
@@ -919,6 +929,17 @@ func fired(uid: int, gun: int, from: Vector3, ends: PackedVector3Array, claims: 
 	claim(uid, gun, claims)
 
 
+## Points out whatever the player is looking at.
+func mark(p: ArenaPlayer) -> void:
+	var what := calls.pick(p) if teams() and not over else []
+	if what.is_empty():
+		return
+	if Net.is_host():
+		calls.make(p.uid, what[0], what[1], Time.get_ticks_msec() * 0.001)
+	else:
+		Net.mark.rpc_id(1, what[0], what[1])
+
+
 func claim(uid: int, gun: int, claims: Array) -> void:
 	if claims.is_empty():
 		return
@@ -970,6 +991,7 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 func _physics_process(delta: float) -> void:
 	if over or _level == null:
 		return
+	calls.run(delta)
 	if practice() and _level.player:
 		_refill -= delta
 		if _refill <= 0.0:

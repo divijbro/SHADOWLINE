@@ -1624,6 +1624,64 @@ func test_flags() -> void:
 	await Game.to_menu()
 
 
+func test_callouts() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 6, "minutes": 5, "skill": 2})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	m.set_physics_process(false)
+	for u in m.units.values():
+		u.stand_by()
+	for i in 3:
+		await get_tree().physics_frame
+	var me := m.me
+	var friends: Array = m.roster.keys().filter(func(u): return u != me and not m.enemies(me, u))
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(me, u))[0]
+	# High over the yard, so nothing is in the way.
+	for u in m.units:
+		m.units[u].global_position = Vector3(0, 60 + u * 6, 60)
+	p.global_position = Vector3(0, 60, 0)
+	m.units[foe].global_position = Vector3(0, 60, -20)
+	p.cam.look_at(m.units[foe].aim_point())
+	equal(m.calls.pick(p)[1], foe, "the crosshair finds the enemy it is on")
+	p.cam.look_at(Vector3(20, 70, -20))
+	check(m.calls.pick(p).is_empty(), "the sky is no place to point at")
+	for u in friends:
+		m.units[u].global_position = Vector3(friends.find(u) * 3.0, 60, 5)
+		m.units[u].driven = true
+		m.units[u]._unseen = 99.0
+		m.units[u].health = m.units[u].full
+	check(m.calls.make(me, m.units[foe].global_position, foe, 10.0), "an enemy in sight can be marked")
+	check(m.calls.on(me, foe), "and shows")
+	check(friends.all(func(u): return m.units[u]._unseen < 1.0), "bots on the team learn where")
+	check(not m.calls.make(me, Vector3(0, 60, 0), 0, 10.2), "not twice at once")
+	m.calls.run(0.1)
+	check(m.heard.has(foe), "the radar shows a marked enemy")
+	m.calls.run(Callouts.FOE_TIME)
+	check(not m.calls.on(me, foe), "it wears off")
+	check(not m.calls.make(me, Vector3(0, 60, 0), friends[0], 20.0), "team mates cannot be marked")
+	check(not m.calls.make(me, Vector3(900, 0, 0), 0, 20.0) and not m.calls.make(me, Vector3(NAN, 0, 0), 0, 20.0), "nor places out of reach")
+	p.global_position = m._level.spawns[0].origin
+	var at: Vector3 = m._level.spawns[1].origin
+	if at.distance_to(p.global_position) > Callouts.REACH:
+		at = p.global_position
+	check(m.calls.make(me, at, 0, 30.0), "a place can be marked")
+	equal(friends.filter(func(u): return m.units[u]._order_left > 0.0).size(), Callouts.GOING, "two bots set off")
+	# Behind a wall.
+	m.units[foe].global_position = Vector3(0, -40, 0)
+	check(not m.calls.make(me, Vector3(0, -40, 0), foe, 40.0), "nobody is marked through the ground")
+	m.units[foe].global_position = Vector3(0, 60, -20)
+	p.global_position = Vector3(0, 60, 0)
+	m.calls.make(me, Vector3.ZERO, foe, 50.0)
+	var coins := m.earned
+	m._safe.clear()
+	m.strike(friends[0], foe, 9999.0, 0, false, Vector3.ZERO)
+	equal(m.earned, coins + Callouts.PAY, "a marked enemy taken down by the team pays a little")
+	m.calls.run(0.1)
+	check(m.calls.list.is_empty(), "and the mark goes with them")
+	check(InputMap.has_action("mark") and Settings.ACTION_NAMES.has("mark"), "it has a key that can be changed")
+	await Game.to_menu()
+
+
 func test_zones() -> void:
 	for map in ArenaMatch.MAPS:
 		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()

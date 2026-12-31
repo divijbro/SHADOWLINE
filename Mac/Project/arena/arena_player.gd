@@ -378,6 +378,8 @@ func _physics_process(delta: float) -> void:
 	var down := controls_on and Input.is_action_pressed("fire")
 	if controls_on and (Input.is_action_just_pressed("reload") or Input.is_action_just_pressed("interact")):
 		reload()
+	if controls_on and Input.is_action_just_pressed("mark"):
+		arena.mark(self)
 	if controls_on and Input.is_action_just_pressed("strike"):
 		strike()
 	if down and not _held:

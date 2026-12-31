@@ -90,6 +90,11 @@ func _draw() -> void:
 			var c := spot(s.global_position)
 			draw_rect(Rect2(c - Vector2(5, 1.5), Vector2(10, 3)), Color(0.3, 1.0, 0.45))
 			draw_rect(Rect2(c - Vector2(1.5, 5), Vector2(3, 10)), Color(0.3, 1.0, 0.45))
+	for by in a.calls.list:
+		var c: Dictionary = a.calls.list[by]
+		if not c.foe:
+			var q := (spot(c.at) - size * 0.5).limit_length(size.x * 0.5 - 6.0) + size * 0.5
+			draw_colored_polygon(PackedVector2Array([q + Vector2(0, -7), q + Vector2(6, 0), q + Vector2(0, 7), q + Vector2(-6, 0)]), a.color_of(by))
 	var now := Time.get_ticks_msec() * 0.001
 	for uid in a.units:
 		var u: Node3D = a.units[uid]

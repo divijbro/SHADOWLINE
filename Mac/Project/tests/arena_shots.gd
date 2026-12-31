@@ -69,6 +69,23 @@ func _ready() -> void:
 			fm.units[mate].yaw = pl.yaw
 			await _idle(0.6)
 			await _shot("flag_back_" + map)
+	elif set_name == "calls":
+		Settings.data.game.tips = false
+		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		var cm := Game.level.arena
+		var pl := Game.level.player as ArenaPlayer
+		await _idle(5.0)
+		for u in cm.units.values():
+			if u is Fighter:
+				u.set_physics_process(false)
+		var foe: int = cm.roster.keys().filter(func(u): return cm.enemies(cm.me, u))[0]
+		var pals: Array = cm.roster.keys().filter(func(u): return u != cm.me and not cm.enemies(cm.me, u))
+		cm.units[foe].global_position = pl.global_position + Basis(Vector3.UP, pl.yaw) * Vector3(3.5, 0, -14)
+		cm.calls.follow({"by": cm.me, "at": pl.global_position + Basis(Vector3.UP, pl.yaw) * Vector3(-3, 0, -11), "foe": 0})
+		cm.calls.follow({"by": pals[0], "at": Vector3.ZERO, "foe": foe})
+		cm.calls.follow({"by": pals[1], "at": pl.global_position + Basis(Vector3.UP, pl.yaw) * Vector3(4, 0, 9), "foe": 0})
+		await _idle(0.5)
+		await _shot("calls")
 	elif set_name == "hold":
 		Settings.data.game.tips = false
 		await Game.start_match({"map": "arena_town", "mode": "waves", "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
