@@ -5,7 +5,7 @@
 - Two copies of the game have been connected on one Linux computer. No match has been played between two real devices, or over Wi-Fi or the internet.
 - iPad joins by typing the host's address. Finding games automatically there needs a permission that Apple grants on request.
 - The host's device is the referee, and it leaves with the host. The match ends for everyone.
-- Hits are decided on the shooter's screen and checked by the host for plausible damage and rate. The host does not re-check line of sight, so a modified game could still cheat.
+- Hits are decided on the shooter's screen. The host checks damage, rate, reach and whether the two could have seen each other in the last second, so shots through walls are refused. It does not check aim, so a modified game could still aim by itself.
 - Bots use stairs but not jumps. They go round single enemies and call out enemies to each other, but do not plan an attack together.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.
 

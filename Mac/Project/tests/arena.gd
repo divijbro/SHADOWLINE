@@ -114,6 +114,8 @@ func _ready() -> void:
 		print("OVER %s, awards %s" % [m.winner, m.awards])
 	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
 	print("bots spent %d%% of their time above 2.3 m" % roundi(100.0 * upstairs / alive))
+	if m._witness.believed + m._witness.refused > 0:
+		print("shots from other devices: %d believed, %d refused" % [m._witness.believed, m._witness.refused])
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
 		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):

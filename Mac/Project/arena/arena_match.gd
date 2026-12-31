@@ -80,6 +80,7 @@ var _calm: Dictionary = {}  # uid -> seconds since last hurt
 ## Host only: who hurt whom in this life, for assists. uid hurt -> {uid who did it: damage}.
 var _hurt_by: Dictionary = {}
 var _safe: Dictionary = {}  # uid -> seconds of spawn protection
+var _witness := Witness.new()
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
 var _send := 0.0
 var _struck := {}  # uid -> when their last close strike reached the host
@@ -593,6 +594,9 @@ func on_hits(peer: int, gun: int, list: Array) -> void:
 		if gun == Arsenal.BUTT_ID and (is_fuel(to) or units[by].global_position.distance_to(units[to].global_position) > 4.5):
 			continue
 		_budget[by] -= amount
+		# Rockets and grenades reach round corners, and are checked where they burst.
+		if not is_fuel(to) and gun != Arsenal.FRAG_ID and not g.get("projectile", false) and not _witness.clear(by, to, units):
+			continue
 		if is_fuel(to):
 			hit_fuel(by, to, amount)
 		else:
@@ -1025,6 +1029,7 @@ func _physics_process(delta: float) -> void:
 			_due[uid] -= delta
 			if _due[uid] <= 0.0:
 				_spawn(uid)
+		_witness.watch(units, delta)
 		for uid in health:
 			_safe[uid] = maxf(_safe.get(uid, 0.0) - delta, 0.0)
 			_calm[uid] = _calm.get(uid, 0.0) + delta

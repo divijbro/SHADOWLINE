@@ -1254,6 +1254,7 @@ func test_match_rules() -> void:
 	m.on_hits(77, 99, [[m.me, 20.0, false]])
 	m.on_hits(77, 2, [[m.me, NAN, false]])
 	equal(m.health[m.me], Arsenal.HEALTH, "malformed claims are ignored")
+	m.units[foe].global_position = m.units[m.me].global_position  # nothing between them
 	m.on_hits(77, 2, [[m.me, 20.0, false]])
 	equal(m.health[m.me], Arsenal.HEALTH - 20.0, "an honest hit counts")
 	m._budget[foe] = 10.0
@@ -1311,6 +1312,7 @@ func test_gun_game() -> void:
 	m.units[foes[0]].dead = false
 	m._budget[foes[0]] = 500.0
 	m.on_hits(77, Arsenal.index_of("sluice"), [[m.me, 20.0, false]])
+	m.units[foes[0]].global_position = m.units[m.me].global_position
 	equal(m.health[m.me], 100.0, "hits from a gun they do not have are refused")
 	m.on_hits(77, first, [[m.me, 20.0, false]])
 	equal(m.health[m.me], 80.0, "hits from the right gun count")
@@ -1454,6 +1456,53 @@ func test_strike_claims() -> void:
 	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
 	m.on_hits(peer, Arsenal.BUTT_ID, [[foe, 130.0, false]])
 	equal(m.health[foe], Arsenal.HEALTH - 130.0, "accepts an honest one, and not two in a row")
+
+
+func test_shots_through_walls() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 2, "goal": 5, "minutes": 5, "skill": 0})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	var foe := 0
+	for u in m.units:
+		m.units[u].stand_by()
+		if u != m.me:
+			foe = u
+	m._safe.clear()
+	m._witness._trail.clear()
+	var peer: int = m.roster[m.me].peer
+	var gun := Arsenal.index_of("kestrel")
+	# A wall of our own in open ground, so that the test does not depend on the map.
+	var wall := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	shape.shape = BoxShape3D.new()
+	shape.shape.size = Vector3(8, 12, 0.3)
+	wall.add_child(shape)
+	Game.level.add_child(wall)
+	wall.global_position = Vector3(0, 30, 0)
+	var place := func(u: int, at: Vector3) -> void:
+		m.units[u].global_position = at
+	place.call(m.me, Vector3(0, 30, 5))
+	place.call(foe, Vector3(0, 30, -5))
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	place.call(m.me, Vector3(0, 30, 5))
+	place.call(foe, Vector3(0, 30, -5))
+	m.on_hits(peer, gun, [[foe, 24.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH, "the host refuses a shot through a wall")
+	m._witness._refused.clear()
+	# They stood in the open half a second ago, and only then ran behind it.
+	place.call(foe, Vector3(12, 30, -5))
+	m._witness.watch(m.units, 1.0)
+	place.call(foe, Vector3(0, 30, -5))
+	for i in 4:
+		m._witness.watch(m.units, 1.0)
+	m.on_hits(peer, gun, [[foe, 24.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH - 24.0, "but believes one at somebody who has just reached cover")
+	for i in Witness.KEEP:
+		m._witness.watch(m.units, 1.0)
+	m.on_hits(peer, gun, [[foe, 24.0, false]])
+	equal(m.health[foe], Arsenal.HEALTH - 24.0, "and forgets after a second")
+	wall.queue_free()
 
 
 func test_muting() -> void:
