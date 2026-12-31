@@ -72,6 +72,7 @@ var _stuck := 0.0
 var _step := 0.0
 var _goal := Vector3.ZERO
 var _cover := Vector3.INF  # where this bot is hiding, or INF
+var _post := Vector3.INF  # the middle of a zone worth staying in
 var _hold := 0.0  # seconds left behind cover
 var _hide_wait := 0.0
 var _scare := 0.0  # seconds until it next looks for grenades
@@ -547,12 +548,17 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			_cover = Vector3.INF
 			_via = _nearest(arena.flags.homes[arena.roster[uid].team])
 			_via_left = 1.0
-		elif arena.flags and foe and _via == Vector3.INF and _cover == Vector3.INF and not arena.flags.guards(uid) and _rng.randf() < 0.3:
+		elif arena.flags and foe and _via == Vector3.INF and _cover == Vector3.INF and not arena.flags.guards(uid) and _rng.randf() < 0.5:
 			# Winning fights does not win this. Most keep going for the flag and shoot on the way.
 			_via = _nearest(arena.flags.errand(uid, _rng))
 			_via_left = 5.0
+		_post = _zone_here()
+		if _post != Vector3.INF:
+			_via = Vector3.INF
 		if _cover != Vector3.INF:
 			_goal = _cover
+		elif _post != Vector3.INF:
+			_goal = _post
 		elif _via != Vector3.INF:
 			_goal = _via
 		elif foe:
@@ -576,6 +582,14 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 	elif foe and _via != Vector3.INF:
 		# Keeps going round, and shoots on the way.
 		speed = 5.6
+		_crouch(false)
+	elif foe and _post != Vector3.INF:
+		# Fights from inside the zone instead of chasing, and keeps moving about in it.
+		speed = 4.0
+		var side := (foe.global_position - global_position).normalized().cross(Vector3.UP) * _strafe
+		var back := _post - global_position
+		back.y = 0.0
+		want = (side + back * 0.35).limit_length(1.0)
 		_crouch(false)
 	elif foe:
 		speed = 4.0
@@ -703,6 +717,14 @@ func _wander() -> Vector3:
 	else:
 		at = arena._level.spawns[_rng.randi() % arena._level.spawns.size()].origin
 	return _nearest(at)
+
+
+## The middle of the zone this bot stands in, while its team still has to take it.
+func _zone_here() -> Vector3:
+	for i in arena.zones.size():
+		if arena.owners[i] != arena.roster[uid].team and arena.in_zone(i, self):
+			return arena.zones[i]
+	return Vector3.INF
 
 
 ## The closest zone the other side holds or nobody does, with some doubt so bots spread out.

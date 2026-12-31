@@ -33,6 +33,11 @@ static func size(n: int, people := 1) -> int:
 	return 3 + 2 * n + (people - 1) * 2
 
 
+## The bots on your side are never beginners, or an easy match would be hard.
+static func squad_skill(base: int) -> int:
+	return clampi(base + 1, 1, ArenaMatch.SKILLS.size() - 1)
+
+
 static func at_once(n: int) -> int:
 	return mini(3 + n / 2, 8)
 

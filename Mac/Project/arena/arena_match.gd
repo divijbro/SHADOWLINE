@@ -412,7 +412,7 @@ func _sync_units() -> void:
 			f.arena = self
 			f.uid = uid
 			f.driven = Net.is_host() and roster[uid].bot
-			f.skill = config.skill
+			f.skill = Waves.squad_skill(config.skill) if hold and not attacker(uid) else config.skill
 			f.name = "Fighter_%d" % uid
 			units[uid] = f
 			_level.add_child(f)

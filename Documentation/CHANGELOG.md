@@ -27,6 +27,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Loading no longer lowers the resolution of the match that follows it
 - Chat: `/mute Name` hides one person's messages. Two people with the same name are told apart with a number
 - Bought uniforms look like cloth. The printed pattern used to show as scribbles, worst on white
+- Bots fight from inside a zone they are taking instead of chasing people out of it, and your squad in Hold out is one level better than the bots you chose
 - Awards at the end of a match, such as Sharpshooter, Long shot and Team player, shown beside each name
 - Close strike: press V, R3 or the strike button to hit someone within arm's reach. Two hits take them down
 - Sliding: press crouch while sprinting
