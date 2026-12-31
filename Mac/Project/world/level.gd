@@ -144,6 +144,8 @@ func show_off() -> void:
 		mark.add_child(body)
 		add_child(mark)
 		body.carry(who[2])
+		body.posing = true
+		body._low = 1.0
 		if own_soldier == null:
 			own_soldier = body
 

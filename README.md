@@ -11,6 +11,7 @@ A fast first-person arena shooter. Ten guns, all unlocked for everyone from the 
 | ![Stillwater in the morning](Documentation/SCREENSHOTS/stillwater.jpg) | ![The heavy attacker of a fourth wave in Hold out](Documentation/SCREENSHOTS/hold_out.jpg) |
 | ![Crates on the harbour wall of Old Town](Documentation/SCREENSHOTS/town_harbour.jpg) | ![Inside the lodge at Switchyard](Documentation/SCREENSHOTS/lodge.jpg) |
 | ![Carrying a flag in Old Town](Documentation/SCREENSHOTS/capture_the_flag.jpg) | ![Long Quay, the container port](Documentation/SCREENSHOTS/long_quay.jpg) |
+| ![Watching a teammate in Showdown](Documentation/SCREENSHOTS/showdown.jpg) | ![The player of the match](Documentation/SCREENSHOTS/player_of_the_match.jpg) |
 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
 
