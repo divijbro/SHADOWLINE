@@ -1771,6 +1771,9 @@ func test_callouts() -> void:
 		m.units[u].global_position = Vector3(friends.find(u) * 3.0, 60, 5)
 		m.units[u].driven = true
 		m.units[u]._unseen = 99.0
+		# Whatever they saw before the test began does not count.
+		m.units[u]._foe = 0
+		m.units[u]._hold = 0.0
 		m.units[u].health = m.units[u].full
 	check(m.calls.make(me, m.units[foe].global_position, foe, 10.0), "an enemy in sight can be marked")
 	check(m.calls.on(me, foe), "and shows")
