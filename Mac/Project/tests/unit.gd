@@ -1539,8 +1539,7 @@ func test_hold_out() -> void:
 		m.strike(foe, u, 999.0, 2, false, Vector3.ZERO)
 	run.call(0.2)
 	check(m.over and not m.did_win(), "it is lost when the whole squad is down at once")
-	Game.to_menu()
-	await Game.get_tree().process_frame
+	await Game.to_menu()
 
 
 func test_zones() -> void:

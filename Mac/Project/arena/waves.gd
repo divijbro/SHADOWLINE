@@ -5,7 +5,7 @@ extends RefCounted
 const SQUAD := 4  # bots fill the squad up to this many
 const LEAST := 4  # places always kept for attackers, however many people join
 const REST := 9.0  # seconds between waves
-const BACK := 12.0  # seconds down, while somebody else still stands
+const BACK := 10.0  # seconds down, while somebody else still stands
 const PAY := 12  # coins for each wave held
 const HEAVY_EVERY := 4  # waves
 const HEAVY_PAY := 20  # more coins for whoever takes a heavy down
