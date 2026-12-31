@@ -1426,6 +1426,7 @@ func _arena_town() -> void:
 	r.snowfall = 0.0
 	r.dust = 0.0
 	r.leaves = 0.5
+	r.gulls = 0.6
 	r.grounds = Rect2(-46, -40, 92, 76)
 	r.water_y = LAKE_Y
 	r.sky_turn = -0.5
@@ -1966,6 +1967,8 @@ func _arena_port() -> void:
 	r.track = "tension"
 	r.snowfall = 0.0
 	r.dust = 0.0
+	r.gulls = 1.0
+	r.works = 1.0
 	r.grounds = Rect2(-40, -30, 80, 66)
 	r.water_y = PORT_SEA
 	r.sky_turn = 0.9

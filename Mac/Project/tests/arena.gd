@@ -38,6 +38,8 @@ func _ready() -> void:
 	var last := {}
 	var fired := {}
 	var worst_y := 0.0
+	var upstairs := 0.0
+	var alive := 0.001
 	var next := 0.0
 	var claims := 0
 	var moved := 0.0
@@ -62,6 +64,9 @@ func _ready() -> void:
 				last.erase(uid)
 				continue
 			worst_y = minf(worst_y, u.global_position.y)
+			if uid != m.me:
+				upstairs += dt if u.global_position.y > 2.3 else 0.0
+				alive += dt
 			if last.has(uid):
 				var d: float = Vector2(u.global_position.x - last[uid].x, u.global_position.z - last[uid].z).length()
 				walked[uid] = walked.get(uid, 0.0) + (d if d < 1.0 else 0.0)
@@ -108,6 +113,7 @@ func _ready() -> void:
 	if m.over:
 		print("OVER %s, awards %s" % [m.winner, m.awards])
 	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
+	print("bots spent %d%% of their time above 2.3 m" % roundi(100.0 * upstairs / alive))
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
 		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):

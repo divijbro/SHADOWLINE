@@ -281,7 +281,39 @@ def tension(): music("tension")
 def finale(): music("finale")
 
 
-JOBS = [footsteps, effects, loops, weather, calm, tension, finale]
+def harbour():
+    # Gulls: runs of short falling cries, rich in overtones, near and far.
+    n = SR * 20
+    r = np.random.default_rng(600)
+    near, far = np.zeros(n), np.zeros(n)
+    for c in range(11):
+        at, f, much = r.integers(0, n), r.uniform(880, 1250), r.uniform(.3, 1)
+        d = near if c % 3 == 0 else far
+        for j in range(r.integers(2, 8)):
+            long = r.uniform(.20, .34) * (1.5 if j == 0 else 1)
+            k = np.arange(int(long * SR)) / SR
+            p = k / k[-1]
+            pitch = f * (1 + .38 * np.sin(np.pi * p ** .55)) * (1 - .10 * p) * (1 - .015 * j)
+            a = 2 * np.pi * np.cumsum(pitch) / SR
+            cry = sum(np.sin(a * h) * g for h, g in ((1, .5), (2, 1), (3, .75), (4, .35), (5, .2)))
+            cry *= np.clip(p / .08, 0, 1) * (1 - p) ** .7 * (1 + .25 * np.sin(2 * np.pi * 62 * k))
+            d[(at + int(j * .36 * SR) + np.arange(len(k))) % n] += cry * much * (1 - .06 * j)
+    dry = near * .8 + reverb(far, 601, 2.2, .75, True) * .8
+    save("amb_gulls", np.stack([reverb(dry, 602, 1.6, .4, True), reverb(np.roll(dry, 260), 603, 1.6, .45, True)], 1), .5)
+    # A working port: a ship's engine idling, and steel put down on steel a long way off.
+    n = SR * 24
+    x = np.arange(n) / SR
+    hum = sum(np.sin(2 * np.pi * f * x + q) * g for f, g, q in ((42, 1, 0), (84, .7, 1), (126, .4, 2), (63, .35, .5), (168, .2, 3))) * (.8 + .2 * np.sin(2 * np.pi * 7 * x))
+    hit = np.zeros(n)
+    for c in range(9):
+        k = np.arange(int(1.6 * SR)) / SR
+        f = r.uniform(140, 330)
+        ring = sum(np.sin(2 * np.pi * f * m * k) * np.exp(-k * q) * g for m, q, g in ((1, 5, 1), (1.72, 7, .7), (2.61, 10, .5), (4.15, 16, .3))) + r.standard_normal(len(k)) * np.exp(-k * 45) * .8
+        hit[(r.integers(0, n) + np.arange(len(k))) % n] += ring * r.uniform(.2, 1)
+    save("amb_port", np.stack([hum * .22 + reverb(hit, 610 + c, 3.0, .85, True) * .55 + noise(n, 612 + c, 60, 500, 1) * .25 for c in range(2)], 1), .45)
+
+
+JOBS = [harbour, footsteps, effects, loops, weather, calm, tension, finale]
 def run(i): JOBS[i]()
 
 if __name__ == "__main__":

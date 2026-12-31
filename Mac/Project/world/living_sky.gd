@@ -458,6 +458,8 @@ func _sounds(s: Dictionary, _delta: float) -> void:
 	Audio.bed("amb_rain", rain, -3.0 - inside * 7.0)
 	Audio.bed("amb_wind", clampf(0.15 + s.wind * 0.85 + s.rain * level.cold * 0.3, 0.0, 1.0) if not level.indoor else s.wind * 0.5, -4.0 - inside * 8.0)
 	Audio.bed("amb_birds", level.leaves * (1.0 - s.night) * (1.0 - clampf(s.rain * 2.5, 0.0, 1.0)) * (1.0 - s.wind * 0.6), -9.0 - inside * 6.0)
+	Audio.bed("amb_gulls", level.gulls * (1.0 - s.night) * (1.0 - clampf(s.rain * 1.6, 0.0, 1.0)) * (1.0 - s.storm), -13.0 - inside * 7.0)
+	Audio.bed("amb_port", level.works, -12.0 - inside * 6.0)
 	Audio.bed("amb_crickets", level.leaves * s.night * (1.0 - clampf(s.rain * 3.0, 0.0, 1.0)), -12.0 - inside * 6.0)
 	Audio.bed("amb_shore", 0.0 if _water.is_empty() else clampf(1.0 - absf(get_viewport().get_camera_3d().global_position.y - level.water_y) / 9.0, 0.0, 1.0) if get_viewport().get_camera_3d() else 0.0, -10.0)
 	Audio.bed("amb_under", under, -2.0)
@@ -498,6 +500,6 @@ func rays(cam: Camera3D) -> Dictionary:
 func _exit_tree() -> void:
 	for k in ["rain_now", "cloud_now", "cover_box"]:
 		RenderingServer.global_shader_parameter_set(k, Vector4.ZERO)
-	for id in ["amb_rain", "amb_wind", "amb_birds", "amb_crickets", "amb_shore", "amb_under"]:
+	for id in ["amb_rain", "amb_wind", "amb_birds", "amb_gulls", "amb_port", "amb_crickets", "amb_shore", "amb_under"]:
 		Audio.bed(id, 0.0, 0.0)
 	Audio.muffle(0.0)

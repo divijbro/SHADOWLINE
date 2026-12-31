@@ -33,6 +33,9 @@ extends Node3D
 @export var cold := 0.0
 ## Trees near enough to shed leaves, and birds to live in them.
 @export var leaves := 0.0
+## Gulls overhead by day, and the noise of a working port: 0 to 1 each.
+@export var gulls := 0.0
+@export var works := 0.0
 ## The part of the map where rain, wet floors and roofs are worked out.
 @export var grounds := Rect2(-40, -40, 80, 80)
 ## Windows that let the sun in: [where it is with +Z into the room, width and height].
