@@ -1025,7 +1025,7 @@ func _hung_up(b: LevelBuilder, world: Transform3D, snow: bool) -> void:
 				b.block("cloth_dark", oar * LevelBuilder.at(Vector3(0, -0.80, 0)), Vector3(0.05, 0.16, 0.044))
 			for i in 24:
 				var a := TAU * (i + 0.5) / 24.0
-				b.block("fabric_orange" if i % 6 < 5 else "plaster_white", gear * Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a), sin(a), 0) * 0.29 + Vector3(0, 0, 0.12)), Vector3(0.115, 0.092, 0.085))
+				b.block("fabric_orange" if i % 6 < 5 else "wood_blue", gear * Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a), sin(a), 0) * 0.29 + Vector3(0, 0, 0.12)), Vector3(0.115, 0.092, 0.085))
 
 
 func _arena_yard() -> void:
