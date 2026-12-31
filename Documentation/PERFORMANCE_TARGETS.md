@@ -74,6 +74,15 @@ Over all twenty scenes the most is now 470 (balcony) on Mobile Low, where it was
 - Each lamp that casts shadows draws its surroundings again, up to six times. By day outdoors nobody can see that, so lamps cast no shadows then. At night and indoors the nearest few still do.
 - Materials with little geometry share wide squares of the map instead of one mesh every 12 to 16 metres. Each shared mesh is kept within reach of seven lamps at most, because the lighter renderers light a mesh with eight.
 - Far trees share wide squares too.
+- Shadows of buildings and props come from separate meshes that carry no materials (`_caster` in `tools/level_builder.gd`). A shadow does not show what a thing is made of, so one draw replaces one for every material, in every shadow map. Main view of each map at midday, same method:
+
+| Map | High before | High after | Medium before | Medium after |
+|---|---|---|---|---|
+| Old Town | 1,725 | 708 | 1,131 | 603 |
+| Long Quay | 791 | 384 | 607 | 343 |
+| Stillwater | 1,294 | 711 | not counted | 549 |
+
+Pictures of four maps from before and after differ in fewer than 3 pixels in 10,000.
 - `--tool=bench --list` shows what each kind of object costs in a view. `tools/weigh_level.gd` counts what a map holds.
 
 ## Version 2.0.0: seventeen scenes on every profile

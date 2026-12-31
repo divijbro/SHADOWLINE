@@ -585,6 +585,69 @@ func _share() -> Dictionary:
 	return plan
 
 
+## How a surface throws its shadow: 0 not at all, 1 as a plain solid, 2 as a plain solid seen from both sides,
+## 3 only with its own material, because that moves it or cuts holes in it.
+static func _shade(m: Material) -> int:
+	if m is ShaderMaterial:
+		var code: String = m.shader.code
+		if code.contains("shadows_disabled") or code.contains("blend_") or code.contains("depth_draw_never"):
+			return 0
+		if code.contains("discard") or code.contains("ALPHA") or RegEx.create_from_string("\\bVERTEX(\\.\\w+)?\\s*[-+*/]?=[^=]").search(code):
+			return 3
+		return 2 if code.contains("cull_disabled") else 1
+	var b := m as BaseMaterial3D
+	if not b:
+		return 3
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+		return 0 if b.transparency == BaseMaterial3D.TRANSPARENCY_ALPHA else 3
+	return 2 if b.cull_mode == BaseMaterial3D.CULL_DISABLED else 1
+
+
+## One mesh that throws the shadows of all the surfaces of another. A shadow does not show what a thing is made
+## of, so this takes one draw where the mesh itself takes one for every material, in every shadow map.
+static func _caster(from: ArrayMesh) -> ArrayMesh:
+	var solid := {1: SurfaceTool.new(), 2: SurfaceTool.new()}
+	var count := {1: 0, 2: 0}
+	var own: Array[int] = []
+	for k in solid:
+		solid[k].begin(Mesh.PRIMITIVE_TRIANGLES)
+	for s in from.get_surface_count():
+		var kind := _shade(from.surface_get_material(s))
+		if kind == 3:
+			own.append(s)
+		if kind in [0, 3]:
+			continue
+		var arr := from.surface_get_arrays(s)
+		var bare := []
+		bare.resize(Mesh.ARRAY_MAX)
+		bare[Mesh.ARRAY_VERTEX] = arr[Mesh.ARRAY_VERTEX]
+		bare[Mesh.ARRAY_INDEX] = arr[Mesh.ARRAY_INDEX]
+		var one := ArrayMesh.new()
+		one.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, bare)
+		solid[kind].append_from(one, 0, Transform3D.IDENTITY)
+		count[kind] += 1
+	if count[1] + count[2] < 2:
+		return null
+	var im := ImporterMesh.new()
+	var tris := 0
+	for s in own:
+		im.add_surface(Mesh.PRIMITIVE_TRIANGLES, from.surface_get_arrays(s), [], {}, from.surface_get_material(s), from.surface_get_name(s))
+		tris += _triangles(from.surface_get_arrays(s))
+	for k in solid:
+		if count[k]:
+			# Corners that differed only in how they catch light become one.
+			solid[k].deindex()
+			solid[k].index()
+			var arr: Array = solid[k].commit_to_arrays()
+			var m := StandardMaterial3D.new()
+			m.cull_mode = BaseMaterial3D.CULL_BACK if k == 1 else BaseMaterial3D.CULL_DISABLED
+			im.add_surface(Mesh.PRIMITIVE_TRIANGLES, arr, [], {}, m, "dark%d" % k)
+			tris += _triangles(arr)
+	if tris > 1200:
+		im.generate_lods(25.0, 60.0, [])
+	return im.get_mesh()
+
+
 ## The Compatibility renderer lights a mesh with eight lamps at most, and a fight brings some of its own.
 func _lamps_near(box: AABB) -> int:
 	var n := 0
@@ -617,7 +680,7 @@ func finish(tree: SceneTree, nav_box := AABB()) -> void:
 	var plan := _share()
 	# Meshes from an earlier build that this one no longer makes.
 	for f in DirAccess.get_files_at("res://levels/%s" % id):
-		if f.get_slice("_", 0) in ["chunk", "wide", "vast", "huge", "whole"] and not plan.has(f.get_basename()):
+		if f.get_slice("_", 0) in ["chunk", "wide", "vast", "huge", "whole", "dark"] and not plan.has(f.get_basename()):
 			DirAccess.remove_absolute(ProjectSettings.globalize_path("res://levels/%s/%s" % [id, f]))
 	for name_ in plan:
 		var im := ImporterMesh.new()
@@ -631,6 +694,13 @@ func finish(tree: SceneTree, nav_box := AABB()) -> void:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _save_res(im.get_mesh(), name_)
 		_add(mi, "Chunk")
+		var dark := _caster(mi.mesh)
+		if dark:
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			var ci := MeshInstance3D.new()
+			ci.mesh = _save_res(dark, "dark_" + name_)
+			ci.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY
+			_add(ci, "Dark")
 	if _occ_i:
 		var o := ArrayOccluder3D.new()
 		o.set_arrays(_occ_v, _occ_i)
