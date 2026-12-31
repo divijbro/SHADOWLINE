@@ -34,9 +34,14 @@ void fragment() {
 	// Flash photography made the pattern harsh, so bring the light and dark parts of the cloth closer.
 	float soft = 0.95 * pow(max(l, 0.001), 0.8) * 0.72;
 	alb = mix(alb, alb * soft / max(l, 0.001), orm.b);
-	// A blurred copy of the picture holds the printed pattern. What differs from it is creases and weave.
-	float broad = dot(textureLod(albedo_tex, UV, 3.0).rgb, vec3(0.3, 0.6, 0.1));
-	vec3 cloth = mix(tone_dark, tone_light, smoothstep(0.075, 0.21, broad)) * clamp(l / max(broad, 0.02), 0.35, 1.5) * 0.62;
+	// Blurred copies of the picture hold the printed pattern. Its small squares are left out, or their edges would
+	// look like scribbles on light cloth, and only part of what remains, creases and weave, is kept.
+	const vec3 grey = vec3(0.3, 0.6, 0.1);
+	float broad = dot(textureLod(albedo_tex, UV, 5.0).rgb, grey);
+	float near = dot(textureLod(albedo_tex, UV, 3.0).rgb, grey);
+	float weave = clamp(l / max(near, 0.02), 0.5, 1.4);
+	vec3 cloth = mix(tone_dark, tone_light, smoothstep(0.085, 0.20, mix(broad, near, 0.35)));
+	cloth *= mix(1.0, weave, mix(0.9, 0.38, smoothstep(0.1, 0.6, dot(cloth, grey)))) * 0.62;
 	alb = mix(alb, cloth, orm.b * dyed * smoothstep(0.012, 0.05, l));
 	float edge = fwidth(UV2.x) + 0.002;
 	float on_arm = smoothstep(0.40 - edge, 0.40, UV2.x) * (1.0 - smoothstep(0.66, 0.66 + edge, UV2.x));

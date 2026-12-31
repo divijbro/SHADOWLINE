@@ -1,5 +1,5 @@
 extends Node3D
-## A studio for looking at the fighters. Args: --tool=people --out=FOLDER [--set=poses|faces|walk|fall]
+## A studio for looking at the fighters. Args: --tool=people --out=FOLDER [--set=poses|faces|uniforms|walk|fall]
 ## Needs --fixed-fps 60. Poses are held by feeding each fighter a constant speed.
 
 var _out := ""
@@ -44,6 +44,12 @@ func _ready() -> void:
 				_one(i, Vector3((i - 2) * 0.62, 0, 0), 2, Vector2.ZERO, 0.0, 0.25)
 			await _shot("faces", Vector3(0, 1.62, -2.6), Vector3(0, 1.45, 0))
 			await _shot("faces_side", Vector3(-2.4, 1.6, -1.5), Vector3(0, 1.4, 0))
+		"uniforms":
+			for i in 10:
+				var b := _one(i, Vector3((2 - i % 5) * 0.95, 0, i / 5 * 20.0), 2, Vector2.ZERO)
+				b.wear([i, 0])
+			await _shot("uniforms_a", Vector3(0, 1.35, -4.3), Vector3(0, 1.0, 0))
+			await _shot("uniforms_b", Vector3(0, 1.35, 15.7), Vector3(0, 1.0, 20))
 		"walk":
 			var b := _one(0, Vector3.ZERO, 2, Vector2(0, 5.0))
 			b._calm = 9.0

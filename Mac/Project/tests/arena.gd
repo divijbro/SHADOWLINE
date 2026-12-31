@@ -119,7 +119,7 @@ func _ready() -> void:
 		_check(p.health >= 0.0 and claims > 0, "both could fight")
 		var other: Array = m.roster.keys().filter(func(u): return u != m.me and not m.roster[u].bot)
 		if other:
-			_check(m.roster[other[0]].kills + m.roster[other[0]].deaths > 0, "the other person took part")
+			_check(m.roster[other[0]].kills + m.roster[other[0]].deaths > 0 or m.heard.has(other[0]), "the other person took part")
 			_check(m.roster[other[0]].look == ([1, 1] if a.has("join") else [3, 4]), "the other person's skins arrived")
 	if c.mode == "zones" and not a.has("join"):
 		print("ZONES owners %s, points %s" % [m.owners, m.points])

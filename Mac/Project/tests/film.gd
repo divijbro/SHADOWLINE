@@ -8,13 +8,14 @@ extends Node
 const SPARE := 1000.0
 
 var _held := {}
+var _by_me := false
 
 
 func _ready() -> void:
 	var a := Settings.args
 	seed(int(a.get("seed", 1)))
 	Settings.data.game.tips = false
-	await Game.start_match({"map": a.get("map", "arena_yard"), "mode": a.get("mode", "teams"), "fighters": 10, "goal": 60, "minutes": 8, "skill": 1, "day": 0, "time": a.get("time", "golden"), "weather": a.get("weather", "clear"), "seed": int(a.get("sky-seed", 7))})
+	await Game.start_match({"map": a.get("map", "arena_yard"), "mode": a.get("mode", "teams"), "fighters": 10, "goal": 60, "minutes": 8, "skill": int(a.get("skill", 1)), "day": 0, "time": a.get("time", "golden"), "weather": a.get("weather", "clear"), "seed": int(a.get("sky-seed", 7))})
 	if Game.level.living:
 		Game.level.arena.time_left -= float(a.get("clock", 40.0))
 		Game.level.living.clock = Game.level.arena.elapsed()
@@ -33,11 +34,16 @@ func _ready() -> void:
 	var shown := Arsenal.HEALTH
 	var close := 0.0
 	var before := 0
+	var told := false
+	m.feed.connect(func(k: String, _v: String, _g: int, _h: bool, _c: Array): _by_me = k == m.roster[m.me].name)
+	for u in m.units.values():
+		if u is Fighter:
+			u._rng.seed = int(a.get("seed", 1)) * 100 + u.uid
 	if m.hold:
 		m.hold.number = Waves.HEAVY_EVERY - 1
 		m.hold.rest = 0.1
 		await get_tree().create_timer(0.3).timeout
-		m.hold._coming = mini(m.hold._coming, 4)
+		m.hold._coming = mini(m.hold._coming, 3)
 	RenderingServer.render_loop_enabled = false
 	p.select(guns[0])
 	while t < seconds:
@@ -45,10 +51,18 @@ func _ready() -> void:
 		t += dt
 		# The take must not end early, so the player cannot be taken down while recording.
 		# Hits still show on the health bar.
-		var hit: float = maxf(SPARE - m.health.get(m.me, SPARE), 0.0)
-		m.health[m.me] = SPARE
-		shown = clampf(shown - hit + 30.0 * dt, 45.0, Arsenal.HEALTH)
-		p.health = shown
+		# Hold out is filmed as it is, so there the player can fall.
+		if not m.hold:
+			var hit: float = maxf(SPARE - m.health.get(m.me, SPARE), 0.0)
+			m.health[m.me] = SPARE
+			shown = clampf(shown - hit + 30.0 * dt, 45.0, Arsenal.HEALTH)
+			p.health = shown
+		elif p.dead or m.over:
+			print("FILM FELL at %.1f" % t)
+			break
+		elif m.hold.heavy and m.units[m.hold.heavy].dead and not told:
+			told = true
+			print("FILM HEAVY down at %.1f, by me %s" % [t, _by_me])
 		if t > -0.4 and not drawn:
 			drawn = true
 			before = m.roster[m.me].kills
