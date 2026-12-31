@@ -17,6 +17,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Five maps built for matches: Old Town, Turbine Hall, Switchyard, Stillwater and Long Quay
 - Long Quay is a container port: a ship at the quay, a crane astride it, containers to run through, and a way over the top by steps and gangways
 - The windows of Turbine Hall look out on snowy mountains and pines, under the sky and light of the moment
+- People in the pause menu: mute anybody on your own device, and as host remove them. Whoever was removed cannot come back while that game is open
 - A vote for the next map when a match ends, with a picture of each map. Everybody in the match has one vote
 - The host refuses shots that went through walls. It remembers where everybody stood for a second, so that a slow connection costs nobody an honest hit
 - Fixed strips of sky that showed through the hills behind Long Quay

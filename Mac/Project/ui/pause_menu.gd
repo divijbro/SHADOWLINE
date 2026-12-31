@@ -3,6 +3,7 @@ extends Control
 
 var _panel: Control
 var _first: Button
+var _list: PanelContainer
 
 
 func _ready() -> void:
@@ -54,6 +55,8 @@ func _match(v: VBoxContainer) -> void:
 			if is_inside_tree():
 				_first.grab_focus())
 		add_child(_panel)))
+	if _others():
+		v.add_child(UiKit.button("People", _people))
 	v.add_child(UiKit.button("Leave the match", func(): Game.to_menu()))
 	if Net.online and Net.is_host():
 		v.add_child(UiKit.text("You are hosting at %s. Leaving ends the match for everyone." % Net.address(), 16, UiKit.DIM))
@@ -65,3 +68,53 @@ func back() -> bool:
 		_panel.queue_free()
 		return true
 	return false
+
+
+## Everyone else who is a person, as [uid, name].
+func _others() -> Array:
+	var a := Game.level.arena
+	return a.roster.keys().filter(func(u): return u != a.me and not a.roster[u].bot).map(func(u): return [u, a.roster[u].name])
+
+
+## Muting works on this device only. Removing is for the host.
+func _people() -> void:
+	if is_instance_valid(_list):
+		_list.queue_free()
+		_list = null
+		return
+	_list = PanelContainer.new()
+	var card := StyleBoxFlat.new()
+	card.bg_color = Color(0.03, 0.036, 0.045, 0.9)
+	card.set_content_margin_all(22)
+	_list.add_theme_stylebox_override("panel", card)
+	_list.position = Vector2(UiKit.insets(self).x + 600, 120)
+	add_child(_list)
+	var grid := GridContainer.new()
+	grid.columns = 3 if Net.is_host() else 2
+	grid.add_theme_constant_override("h_separation", 34)
+	_list.add_child(grid)
+	for p in _others():
+		var who: String = p[1]
+		grid.add_child(UiKit.text(who, 24, UiKit.INK, 0.3))
+		var hush := UiKit.button("", func(): pass, 22)
+		var show_ := func(): hush.text = "Unmute" if Game._chat.muted.has(who.to_lower()) else "Mute"
+		hush.custom_minimum_size.x = 110
+		show_.call()
+		hush.pressed.connect(func():
+			Game._chat.mute(who, not Game._chat.muted.has(who.to_lower()))
+			show_.call())
+		grid.add_child(hush)
+		if grid.get_child_count() == 2:
+			hush.grab_focus.call_deferred()
+		if Net.is_host():
+			# One press asks, the next one does it.
+			var out := UiKit.button("Remove", func(): pass, 22)
+			out.custom_minimum_size.x = 190
+			out.pressed.connect(func():
+				if out.text == "Remove":
+					out.text = "Really remove?"
+				else:
+					Net.remove(p[0])
+					out.text = "Removed"
+					out.disabled = true)
+			grid.add_child(out)

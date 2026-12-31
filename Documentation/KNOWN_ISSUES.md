@@ -4,12 +4,13 @@
 - **There is no matchmaking server.** People join on the same network, or over the internet if the host opens UDP port 47810. Playing with strangers would need a server, which costs money to run.
 - Two copies of the game have been connected on one Linux computer. No match has been played between two real devices, or over Wi-Fi or the internet.
 - iPad joins by typing the host's address. Finding games automatically there needs a permission that Apple grants on request.
+- Removing a person works by network address. Somebody who gets a new address can come back.
 - The host's device is the referee, and it leaves with the host. The match ends for everyone.
 - Hits are decided on the shooter's screen. The host checks damage, rate, reach and whether the two could have seen each other in the last second, so shots through walls are refused. It does not check aim, so a modified game could still aim by itself.
 - Bots use stairs but not jumps. They go round single enemies and call out enemies to each other, but do not plan an attack together.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.
 
-- Chat has no word filter. `/mute Name` hides one person's messages until the game closes, and all chat can be turned off in Settings.
+- Chat has no word filter. `/mute Name`, or People in the pause menu, hides one person's messages until the game closes, and all chat can be turned off in Settings.
 
 ## Not tested
 - The built Mac app has run automated matches on an Apple M5 without a window, up to 2 minutes long. Whole 8-minute matches there ran from the project, not the app. Nobody has played it there yet. The Windows program has run only on Linux, through Wine, where Wine's own `dinput8` library had to be switched off or the program crashed while starting. Whether real Windows does the same is unknown, but the crash was inside Wine. The Android app has not run at all.

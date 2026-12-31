@@ -128,6 +128,13 @@ func _ready() -> void:
 	elif set_name == "vote":
 		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 12, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var vm := Game.level.arena
+		vm._enlist("Sam", 50, false)
+		vm._enlist("Priya 07", 51, false)
+		Game.pause()
+		await _idle(0.5)
+		(Game._screen as PauseMenu)._people()
+		await _shot("people")
+		Game.resume()
 		Net.event.rpc("over", {"roster": vm.roster, "winner": "team0", "awards": {}})
 		await _idle(1.0)
 		vm.vote(vm.me, "arena_port")

@@ -20,6 +20,7 @@ var waiting: Dictionary = {}  # peer -> [name, look], for players whose level lo
 signal chatted(who: String, text: String, tone: Color)
 const CHAT_LENGTH := 120
 var _talk: Dictionary = {}
+var barred := {}  # addresses the host has removed, until the host opens another game
 var found: Dictionary = {}  # address -> {name, map, players, seen}
 var _call: PacketPeerUDP
 var _ear: PacketPeerUDP
@@ -32,6 +33,9 @@ func _ready() -> void:
 	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, player_name(), version()))
 	multiplayer.connection_failed.connect(func(): _lost("Could not reach that game."))
 	multiplayer.server_disconnected.connect(func(): _lost("The host left the game."))
+	multiplayer.peer_connected.connect(func(id: int):
+		if online and multiplayer.is_server() and barred.has(_address_of(id)):
+			_send_off(id, "The host does not want you back in this game."))
 	multiplayer.peer_disconnected.connect(func(id: int):
 		waiting.erase(id)
 		if is_host() and arena():
@@ -118,6 +122,7 @@ func host() -> Error:
 		return err
 	multiplayer.multiplayer_peer = p
 	online = true
+	barred.clear()
 	_call = PacketPeerUDP.new()
 	_call.set_broadcast_enabled(true)
 	_call.set_dest_address("255.255.255.255", FIND_PORT)
@@ -144,6 +149,31 @@ func leave() -> void:
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
 		multiplayer.multiplayer_peer.close()
 	multiplayer.multiplayer_peer = OfflineMultiplayerPeer.new()
+
+
+func _address_of(id: int) -> String:
+	var p := multiplayer.multiplayer_peer as ENetMultiplayerPeer
+	var who := p.get_peer(id) if p else null
+	return who.get_remote_address() if who else ""
+
+
+## The host removes somebody. They hear why, and cannot come back from the same address while this game is open.
+func remove(uid: int) -> void:
+	if not is_host() or arena() == null or not arena().roster.has(uid):
+		return
+	var id: int = arena().roster[uid].peer
+	if arena().roster[uid].bot or uid == arena().me or id <= 1:
+		return
+	barred[_address_of(id)] = true
+	_send_off(id, "The host removed you from the game.")
+
+
+## Says why first, and closes the line once that has had time to arrive.
+func _send_off(id: int, why: String) -> void:
+	refuse.rpc_id(id, why)
+	await get_tree().create_timer(0.6).timeout
+	if online and multiplayer.is_server() and id in multiplayer.get_peers():
+		multiplayer.multiplayer_peer.disconnect_peer(id)
 
 
 func _lost(why: String) -> void:
@@ -208,6 +238,8 @@ func hello(who: String, their_version: String) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if barred.has(_address_of(id)):
+		return
 	if their_version != version():
 		refuse.rpc_id(id, "The host has version %s of the game." % version())
 		return
@@ -235,6 +267,8 @@ func ready_up(who: String, look: Array) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
+	if barred.has(_address_of(id)):
+		return
 	if arena():
 		arena().admit(id, clean_name(who), Wardrobe.checked(look))
 	else:

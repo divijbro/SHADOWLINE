@@ -65,6 +65,14 @@ func _send(text: String) -> void:
 	close()
 
 
+## Hides or shows what somebody writes, for buttons.
+func mute(who: String, on: bool) -> void:
+	if on:
+		muted[who.to_lower()] = true
+	else:
+		muted.erase(who.to_lower())
+
+
 ## "/mute Name" hides what that person writes, on this device only. "/unmute Name" shows it again.
 func _command(text: String) -> bool:
 	var word := text.get_slice(" ", 0).to_lower()

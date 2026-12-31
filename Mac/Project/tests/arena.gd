@@ -184,6 +184,23 @@ func _next_round(m: ArenaMatch, guest: bool) -> void:
 	# Long enough for the other side to arrive too.
 	await get_tree().create_timer(6.0).timeout
 	_check(Game.level.arena.humans() == 2, "and both are in it")
+	if guest:
+		var why := []
+		Net.refused.connect(func(w: String): why.append(w))
+		await get_tree().create_timer(9.0).timeout
+		_check(why.size() == 1 and "removed" in why[0] and not Net.online, "being removed ends the game here, with the reason: %s" % [why])
+		Net.join(Settings.args.join)
+		await get_tree().create_timer(5.0).timeout
+		_check(why.size() == 2 and "back" in why[1], "and coming back is refused: %s" % [why])
+	else:
+		await get_tree().create_timer(3.0).timeout
+		var a := Game.level.arena
+		for u in a.roster.keys():
+			if u != a.me and not a.roster[u].bot:
+				Net.remove(u)
+		await get_tree().create_timer(4.0).timeout
+		_check(a.humans() == 1 and a.roster.size() == a.config.fighters, "the host can remove a person, and a bot takes the place")
+		await get_tree().create_timer(9.0).timeout
 
 
 func _check(ok: bool, what: String) -> void:
