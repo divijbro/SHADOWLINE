@@ -91,6 +91,9 @@ func _ready() -> void:
 				still[uid] = still.get(uid, 0.0) + dt if d < 0.002 else 0.0
 			last[uid] = u.global_position
 			fired[u.gun] = true
+		# A guest also walks to and fro, so that the host has somebody from another device to watch.
+		if a.has("join"):
+			p.touch_move = Vector2.ZERO if fmod(t, 6.0) < 2.0 else Vector2.from_angle(floorf(t / 2.0) * 2.1) * 0.8
 		# The local fighter stands its ground, turns to whoever is in view and uses every gun in turn.
 		next -= dt
 		# On a large map a quiet corner can stay quiet, so it moves to another starting place until it meets someone.
@@ -138,11 +141,13 @@ func _ready() -> void:
 	if m._witness.believed + m._witness.refused > 0:
 		print("shots from other devices: %d believed, %d refused" % [m._witness.believed, m._witness.refused])
 	if steps:
+		_check(steps > 200 and uneven / steps < 1.2, "people from other devices move evenly")
+		print("measured over %d steps" % steps)
 		print("people from other devices changed speed by %.2f m/s from one step to the next" % (uneven / steps))
 	for uid in m.ranking():
 		print("  %-8s team %d  %d / %d  walked %.0f m  still %.1f s" % [m.roster[uid].name, m.roster[uid].team, m.roster[uid].kills, m.roster[uid].deaths, walked.get(uid, 0.0), still.get(uid, 0.0)])
 		if m.roster[uid].bot and still.has(uid) and not a.has("host") and not m.attacker(uid):
-			_check(walked.get(uid, 0.0) > seconds * 0.7, "%s moved around" % m.roster[uid].name)
+			_check(walked.get(uid, 0.0) > minf(t, seconds) * 0.7, "%s moved around" % m.roster[uid].name)
 	# Someone who leaves, or a bot whose place is taken, takes their deaths with them. So totals match only when nobody joins.
 	_check(m.roster.size() == c.fighters or a.has("join"), "every place filled")
 	_check(kills > 0 and (deaths >= kills or a.has("host") or a.has("join")), "people were taken down and counted")

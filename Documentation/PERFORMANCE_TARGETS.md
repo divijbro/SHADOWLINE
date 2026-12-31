@@ -151,7 +151,15 @@ Measured on the MacBook with Apple M5 at 1920 x 1080 without a window, on versio
 
 Grain, clouds, grass, window shafts, particles and detail distance cost 0.3 ms or less.
 
-High now leaves out what could hardly be seen: reflections on dry ground outdoors, slanted textures beyond 4x, and sun shafts too faint to notice.
+High now leaves out what could hardly be seen: screen-space reflections outdoors, slanted textures beyond 4x, and sun shafts too faint to notice. Shadows no longer soften with distance, which also removed speckles from rough ground. The effect, measured the same way (reflections on wet ground were still on in the rain view, and went afterwards):
+
+| View | Before (11070bf) | After (dbc3d8a) |
+|---|---|---|
+| Old Town | 110.5 fps | 136.2 fps |
+| Stillwater by day | 77.2 fps | 95.5 fps |
+| Switchyard, long shadows | 61.8 fps | 87.8 fps |
+| Stillwater, plants close by | 51.8 fps | 105.4 fps |
+| Stillwater in rain | 57.6 fps | 77.4 fps |
 
 ## Measured results, version 1.0.1 (before the graphics upgrade)
 **Machine:** MacBook with Apple M5 (10 CPU cores, 8 GPU cores), 16 GB, macOS 27.3, on battery at 14%. Version 1.0.1 built app, 1920 x 1080 window, 30 December 2026.

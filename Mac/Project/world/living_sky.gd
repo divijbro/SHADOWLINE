@@ -340,10 +340,6 @@ func _paint(s: Dictionary, key: Vector3, key_color: Color, key_power: float, fla
 	var low: float = 1.0 - smoothstep(0.03, 0.14, absf(s.sun_dir.y - 0.02))
 	env.adjustment_saturation = 1.24 - s.grey * 0.18 - maxf(s.night * 0.30, low * 0.26)
 	env.tonemap_exposure = level.exposure * s.expose * Settings.data.graphics.brightness * (0.62 if gl else 1.0)
-	if Settings.active.ssr and not Settings.active.ssr_dry and not level.indoor and Settings.hardware.get("method", "") == "forward_plus":
-		var wet: float = s.wet * (1.0 - level.cold)
-		if env.ssr_enabled != (wet > (0.03 if env.ssr_enabled else 0.08)):
-			env.ssr_enabled = not env.ssr_enabled
 	RenderingServer.global_shader_parameter_set("cloud_now", Vector4(_drift.x, _drift.y, 1.0 - s.cover, 0.42 * smoothstep(0.1, 0.4, s.cover) * (1.0 - smoothstep(0.8, 0.98, s.cover)) * clampf(key_power * 0.5, 0.0, 1.0) if Settings.active.surface >= 1 else 0.0))
 	RenderingServer.global_shader_parameter_set("rain_now", Vector4(s.rain * (1.0 - level.cold), smoothstep(0.35, 1.0, s.wet) * (1.0 - level.cold), maxf(clock, 0.001), s.wet * (1.0 - level.cold * 0.75)))
 

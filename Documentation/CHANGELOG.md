@@ -18,7 +18,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Long Quay is a container port: a ship at the quay, a crane astride it, containers to run through, and a way over the top by steps and gangways
 - The windows of Turbine Hall look out on snowy mountains and pines, under the sky and light of the moment
 - Smoke grenades: one each life, thrown with H, D-pad down or the cloud button. Nobody sees through the cloud, bots included. Bots use theirs to get away or to bring a flag home
-- High spends no time on effects that cannot be seen: mirroring on dry ground, sun rays too faint to notice, and the last bit of texture sharpness at a slant
+- High is a quarter to twice as fast outdoors, measured on an M5 MacBook. It leaves out what could hardly be seen: screen mirroring outdoors, sun rays too faint to notice, and the last bit of texture sharpness at a slant
+- Shadows on snow, logs and rough walls no longer show speckles
 - People on other devices move evenly, also when messages arrive late, unevenly or not at all
 - The scoreboard shows how long each person's messages take, in milliseconds
 - An address to join may end in a port, such as `play.example.com:5000`, for hosts behind a tunnel or a router with its own number

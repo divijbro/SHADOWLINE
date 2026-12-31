@@ -1515,7 +1515,7 @@ func test_faint_sun_rays_are_skipped() -> void:
 	check(not sky.rays(cam).is_empty(), "looking at a low sun shows its rays")
 	cam.look_at(cam.global_position + sun.rotated(Vector3.UP, deg_to_rad(78.0)))
 	check(sky.rays(cam).is_empty(), "far to the side they are too faint to work out")
-	check(Settings.PRESETS.desktop_high.ssr and not Settings.PRESETS.desktop_high.ssr_dry and Settings.PRESETS.desktop_ultra.ssr_dry, "High mirrors wet ground only, Ultra all of it")
+	check(Settings.PRESETS.desktop_high.ssr and not Settings.PRESETS.desktop_high.ssr_out and Settings.PRESETS.desktop_ultra.ssr_out, "High mirrors indoors only, Ultra everywhere")
 
 
 func test_smoke() -> void:

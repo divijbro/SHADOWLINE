@@ -23,7 +23,7 @@ Mobile profiles are offered on iPad and Android, and Low to Ultra on Mac and Win
 | Bloom | No | No | Yes | Yes | Yes | Yes | Yes |
 | Ambient occlusion | No | No | No | No | Yes | Yes | Yes |
 | Volumetric fog | No | No | No | No | Yes | Yes | Yes |
-| Screen-space reflections | No | No | No | No | No | Indoors, and outdoors when wet | Yes |
+| Screen-space reflections | No | No | No | No | No | Indoors | Yes |
 | Shadows soften with distance | No | No | No | No | No | No | Yes |
 | Sharpness of textures seen at a slant | 2x | 4x | 4x | 4x | 4x | 4x | 16x |
 | Real-time global illumination | No | No | No | No | No | No | Yes |
