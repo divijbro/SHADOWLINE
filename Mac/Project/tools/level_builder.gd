@@ -158,6 +158,38 @@ func ball(mat: String, c: Vector3, r: float) -> void:
 		d.i.append(first + i)
 
 
+## A smooth round bar along xf's X axis, centred on it. Its ends show `cap`, a square picture of a round thing.
+func bar(mat: String, cap: String, xf: Transform3D, r: float, length: float, sides := 12) -> void:
+	var x := xf.basis.x.normalized()
+	var key := Vector3i((xf.origin / Vector3(chunk, 9.0, chunk)).floor())
+	_add_poly(mat, PackedVector3Array(), Vector3.RIGHT, Vector3.UP, Rect2(), xf.origin)
+	var d: Dictionary = _soup[key][mat]
+	var first: int = d.v.size()
+	for k in sides + 1:
+		var out := (xf.basis * Vector3(0, sin(k * TAU / sides), cos(k * TAU / sides))).normalized()
+		for s in [-0.5, 0.5]:
+			d.v.append(xf.origin + out * r + x * length * s)
+			d.n.append(out)
+			d.t.append_array(PackedFloat32Array([x.x, x.y, x.z, 1.0]))
+			d.uv.append(Vector2(length * s, k * TAU * r / sides))
+	for k in sides:
+		var a := first + k * 2
+		d.i.append_array(PackedInt32Array([a, a + 2, a + 1, a + 1, a + 2, a + 3]))
+	_add_poly(cap, PackedVector3Array(), Vector3.RIGHT, Vector3.UP, Rect2(), xf.origin)
+	d = _soup[key][cap]
+	for s in [-0.5, 0.5]:
+		first = d.v.size()
+		for k in sides:
+			var at := Vector2(cos(k * TAU / sides), sin(k * TAU / sides))
+			d.v.append(xf.origin + (xf.basis * Vector3(0, at.y, at.x)).normalized() * r + x * length * s)
+			d.n.append(x * signf(s))
+			var u := (xf.basis * Vector3.BACK).normalized()
+			d.t.append_array(PackedFloat32Array([u.x, u.y, u.z, 1.0]))
+			d.uv.append(Vector2(0.5, 0.5) + at * 0.49)
+		for k in range(1, sides - 1):
+			d.i.append_array(PackedInt32Array([first, first + k, first + k + 1] if s > 0.0 else [first, first + k + 1, first + k]))
+
+
 ## A box centred on xf. `skip` names faces nobody can see: any of "xXyYzZ", capitals for the positive side.
 func block(mat: String, xf: Transform3D, size: Vector3, collide := "", skip := "") -> void:
 	var h := size * 0.5

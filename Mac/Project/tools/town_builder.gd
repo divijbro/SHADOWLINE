@@ -535,18 +535,8 @@ func logs(p: Vector3, yaw: float, l := 3.4, rows := 3) -> void:
 		for i in rows - row:
 			var c := Vector3(0, r + row * r * 1.72, (i - (rows - row - 1) * 0.5) * r * 2.04)
 			var wide := l * rng.randf_range(0.94, 1.04)
-			var turn := rng.randf() * TAU
-			var last := []
-			for k in 9:
-				var a := turn + k * TAU / 8.0
-				last.append(Vector3(0, sin(a), cos(a)) * r)
-			for k in 8:
-				var q: Vector3 = last[k]
-				var w: Vector3 = last[k + 1]
-				var across := (xf.basis * (w - q)).normalized()
-				b._add_poly("bark+" if b.snowy else "bark", PackedVector3Array([xf * (c + q - Vector3(wide * 0.5, 0, 0)), xf * (c + w - Vector3(wide * 0.5, 0, 0)), xf * (c + w + Vector3(wide * 0.5, 0, 0)), xf * (c + q + Vector3(wide * 0.5, 0, 0))]), across, xf.basis.x if across.cross(xf.basis.x).dot(xf.basis * (q + w)) > 0.0 else -xf.basis.x)
-			for s in [-1.0, 1.0]:
-				b._add_poly("planks_raw", PackedVector3Array(last.slice(0, 8).map(func(q): return xf * (c + q + Vector3(s * wide * 0.5, 0, 0)))), xf.basis.z * -s, UP)
+			var roll := Basis(Vector3.RIGHT, rng.randf() * TAU)
+			b.bar("bark+" if b.snowy else "bark", "log_end", xf * Transform3D(roll, c), r, wide, 14)
 	b.solid(xf * Transform3D(Basis.IDENTITY, UP * (r + (rows - 1) * r * 0.86)), Vector3(l, r * 2 + (rows - 1) * r * 1.72, rows * r * 1.7), "metal")
 
 
