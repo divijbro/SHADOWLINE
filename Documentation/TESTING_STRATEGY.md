@@ -9,11 +9,12 @@ APP="$PWD/Mac/Build/output/app/SHADOWLINE.app/Contents/MacOS/SHADOWLINE" Mac/Tes
 ## What runs
 | Test | What it proves |
 |---|---|
-| `unit` | 2,784 checks: the sky, sun, weather and how far each weather lets a fighter see, that every machine gets the same sky, graphics profiles, gun data and models, match rules, spawn points, refusal of impossible or malformed network messages, saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
+| `unit` | 2,798 checks: the sky, sun, weather and how far each weather lets a fighter see, that every machine gets the same sky, graphics profiles, gun data and models, match rules, spawn points, refusal of impossible or malformed network messages, saves, damaged files and backups, migration, progression, settings, launch options, hardware rules, virtual GPU detection, mouse and stick maths, sight and hearing, combat, going down and retrying, pause, touch layouts, that every mission target exists in its level, and that outdoor ground stays within sensible heights |
 | `playthrough` (one per mission) | A bot walks each mission from start to end with the real controller, navigation and interaction ray, reloads from a checkpoint half way, and must finish. Mission 4 must reach the ending. |
 | `arena` (one per map) | A 90-second match between bots and an automated player. Bots must keep moving, takedowns must be counted, and nobody may leave the map |
 | `menus` | Real key and mouse events go through the pause menu, settings and photo mode, and leave the match |
 | `arena --host` and `--join` | Two copies of the game connect over the network and fight in one match. They do it again through `tools/bad_line.py`, which delays messages by 60 to 90 ms each way and loses 3% of them |
+| `arena --leaves` and `--heir` | The host leaves in the middle of a match between three copies. The right one takes over, the third joins it, and names, teams, scores and the clock are kept |
 | `render_check` | Draws two views of every level and fails if one is blank, too dark or blown out. Runs on Forward+, Mobile, Compatibility with no sound device, and Compatibility through ANGLE, at different window shapes. |
 | `platforms.py check` | The game's copies of the platform profiles match the platform folders |
 | `Windows/Tests/check_build.sh` | Contents and architecture of both zips |
@@ -24,9 +25,10 @@ The tests live inside the game, so they run in the shipped builds too. `Windows/
 
 ## Results for 2.0.0
 Run on Linux in a cloud container with no graphics card, on 30 December 2026:
-- All 2,784 unit checks, from the project (31 December).
+- All 2,798 unit checks, from the project (31 December).
 - A bot match on each of the five maps, and the four old mission playthroughs.
 - One match between two connected copies on the same machine, with the same time of day and weather on both.
+- A match between three copies whose host left, also when its process was stopped at once, in teams, Hold out and Capture the flag.
 - Pictures of all times of day and weathers, looked at by eye on software OpenGL. A smaller set was looked at on the Forward+ and Mobile renderers through a software Vulkan driver.
 - Windows and macOS test builds were exported. The Windows game data was then played on Linux for a short bot match on two maps. The macOS app passed one match without a window on an Apple M5.
 - The Windows program ran under Wine 9.0 on Linux on 30 December 2026, with `WINEDLLOVERRIDES=dinput8=` because Wine's own `dinput8` crashed it at the start. It passed a bot match, hosted a match for a Linux copy and joined one, both without a window, and drew six menu screens with a software OpenGL driver. A first try as guest failed one count because of a mistake in the check. With that corrected, a build of commit 3d59688 passed as guest.

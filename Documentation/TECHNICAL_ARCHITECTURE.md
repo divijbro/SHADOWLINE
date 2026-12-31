@@ -88,6 +88,7 @@ ENet carries the messages over UDP port 47810. It behaves the same on every plat
 - **Reflection probes** are placed per room by the level builder and captured once.
 - **Fighter movement** is worked out from speed, aim and stance alone, so the network sends no animation. Legs and back blend standing, walking and running motion capture. Two-bone corrections then keep feet on the ground in a crouch and hands on the gun. Twelve soldiers took 0.9 ms of processor time a frame on the cloud computer used for development.
 - **One soldier** is one mesh, one material and about 14,000 triangles, with four lower levels of detail.
+- **When the host leaves.** The host keeps everybody told who could take over: people on its local network, computers before phones. When the line breaks, each device works through that list in the same order. The first starts the match again from what it remembers (scores, zones, waves held, clock), and the others join it, trying each candidate for twelve seconds. Bots keep the places and scores of the others until they are back. Addresses from outside the local network are never passed on.
 - **Chat** goes to the host, which checks the sender, cleans the text, limits it to five messages in ten seconds and passes it on.
 
 ## Rendering paths

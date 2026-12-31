@@ -31,6 +31,11 @@ start bad_line python3 "$GAME/tools/bad_line.py" --seconds 62
 start poor_host "${RUN[@]}" --headless -- --tool=arena --host --seconds=45 --least=100
 start poor_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1:47900 --seconds=30 --least=100
 finish
+# The host leaves in the middle of a match, and one of the two others takes over.
+start leaving_host "${RUN[@]}" --headless -- --tool=arena --host --leaves --seconds=28
+start next_host "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --name=Ana --heir=Ana --wait=3
+start last_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --name=Ben --heir=Ana --wait=7 --seconds=16
+finish
 start render_forward_plus "${RUN[@]}" --disable-vsync --resolution 1600x900 -- --tool=render_check --expect=forward_plus --preset=desktop_high --windowed --fps=0
 start render_mobile "${RUN[@]}" --disable-vsync --rendering-method mobile --resolution 1194x834 -- --tool=render_check --expect=mobile --preset=mobile_high --platform=ipad --touch --windowed --fps=0
 start render_compatibility_no_audio "${RUN[@]}" --disable-vsync --rendering-method gl_compatibility --audio-driver Dummy --resolution 803x417 -- --tool=render_check --expect=gl_compatibility --safe-mode --windowed --fps=0

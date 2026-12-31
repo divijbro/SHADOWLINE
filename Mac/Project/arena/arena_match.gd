@@ -86,6 +86,7 @@ var _safe: Dictionary = {}  # uid -> seconds of spawn protection
 var delays := {}  # uid -> milliseconds from their device to the host's and back
 var _measure := 0.0
 var votes := {}  # uid -> the map they would like next, once the match is over
+var heirs: Array = []  # who takes over if the host leaves: uid, address, whether it is a computer
 var _witness := Witness.new()
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
 var _send := 0.0
@@ -174,12 +175,24 @@ func begin(level: Level, c: Dictionary) -> void:
 		b.rotation.y = fuel.size() * 1.3
 		level.add_child(b)
 		fuel.append(b)
+	var past := Net.after
+	Net.after = {}
+	if past:
+		mine = past.mine
+		earned = past.earned
+		levels = past.levels
+		goals = past.goals
+		if hold:
+			hold.recall(past.held)
 	if Net.is_host():
-		me = _enlist(Net.player_name(), 1, false, Profile.look())
-		for i in config.fighters - 1:
-			_add_bot()
+		if past:
+			_carry_on(past)
+		else:
+			me = _enlist(Net.player_name(), 1, false, Profile.look())
+			for i in config.fighters - 1:
+				_add_bot()
 		for id in Net.waiting:
-			admit(id, Net.waiting[id][0], Net.waiting[id][1])
+			admit(id, Net.waiting[id][0], Net.waiting[id][1], Net.waiting[id][2])
 		Net.waiting.clear()
 		_sync_units()
 		for uid in roster:
@@ -187,7 +200,10 @@ func begin(level: Level, c: Dictionary) -> void:
 				_spawn(uid)
 	else:
 		level.player.stand_by()
-		Net.ready_up.rpc_id(1, Net.player_name(), Profile.look())
+		Net.ready_up.rpc_id(1, past.get("name", Net.player_name()), Profile.look(), not OS.has_feature("mobile"))
+	if past:
+		var words := "The host left. You are the host now" if Net.is_host() else "The host left. The match goes on"
+		get_tree().create_timer(3.0).timeout.connect(func(): Events.notice.emit(words))
 
 
 ## Seconds since the match began, by the host's clock. The sky and the weather follow it.
@@ -304,7 +320,7 @@ func team_score(t: int) -> int:
 		return points[t]
 	if hold:
 		return hold.held if t == 0 else hold.left
-	var n := 0
+	var n: int = points[t]
 	for r in roster.values():
 		if r.team == t:
 			n += r.kills
@@ -354,21 +370,66 @@ func _enlist(who: String, peer: int, bot: bool, look := [0, 0]) -> int:
 	return uid
 
 
-func _add_bot() -> void:
+## What a new host needs to go on with this match, and what everybody else keeps of their own.
+func memory() -> Dictionary:
+	return {"config": config, "time": time_left, "roster": roster.duplicate(true), "points": points.duplicate(), "owners": owners.duplicate(), "grip": grip.duplicate(),
+		"held": hold.held if hold else 0, "me": me, "name": roster[me].name, "mine": mine, "earned": earned, "levels": levels, "goals": goals}
+
+
+## The new host starts from what it remembers. Bots keep the places of the other people until they are back.
+func _carry_on(past: Dictionary) -> void:
+	me = past.me
+	time_left = past.time
+	points = past.points
+	if past.owners.size() == zones.size():
+		owners = past.owners
+		grip = past.grip
+	roster = past.roster
+	for i in _rings.size():
+		_rings[i].tint(color_of_team(owners[i]))
+	for uid in roster:
+		_next = maxi(_next, uid + 1)
+		var r: Dictionary = roster[uid]
+		r.streak = 0
+		r.peer = int(uid == me)
+		if uid != me and not r.bot:
+			r.seat = r.name
+			r.name = _bot_name()
+			r.bot = true
+
+
+func _bot_name() -> String:
 	var taken := roster.values().map(func(r): return r.name)
 	for n in BOT_NAMES:
 		if n not in taken:
-			# Most bots wear plain kit, so bought things stay special.
-			_enlist(n, 0, true, [randi_range(0, 4) if randf() < 0.6 else 0, randi_range(0, 3) if randf() < 0.4 else 0])
-			return
+			return n
+	return "Bot"
+
+
+func _inherit(uid: int, from: Dictionary) -> void:
+	for k in ["team", "kills", "deaths", "step"]:
+		roster[uid][k] = from[k]
+
+
+func _add_bot() -> void:
+	# Most bots wear plain kit, so bought things stay special.
+	_enlist(_bot_name(), 0, true, [randi_range(0, 4) if randf() < 0.6 else 0, randi_range(0, 3) if randf() < 0.4 else 0])
 
 
 ## A person joined: they take a bot's place, on the team that needs them.
-func admit(peer: int, who: String, look := [0, 0]) -> void:
+func admit(peer: int, who: String, look := [0, 0], desk := false) -> void:
 	if uid_of(peer) or roster.size() >= Net.MAX_PLAYERS and roster.values().all(func(r): return not r.bot):
 		return
 	var bots := roster.keys().filter(func(u): return roster[u].bot)
-	if bots and roster.size() >= config.fighters:
+	# Somebody who was here before gets back what a bot kept for them.
+	var kept := {}
+	for u in bots:
+		if str(roster[u].get("seat", "")).to_lower() == who.to_lower():
+			kept = roster[u].duplicate()
+			roster[u].kills = 0  # so that they do not count twice
+			_drop(u)
+			break
+	if kept.is_empty() and bots and roster.size() >= config.fighters:
 		var count := [0, 0]
 		for r in roster.values():
 			count[r.team] += 0 if r.bot else 1
@@ -378,6 +439,9 @@ func admit(peer: int, who: String, look := [0, 0]) -> void:
 		if not hold or not attacker(bots[0]) or hold.attackers().size() > Waves.LEAST:
 			_drop(bots[0])
 	var uid := _enlist(who, peer, false, look)
+	roster[uid].desk = desk
+	if kept:
+		_inherit(uid, kept)
 	_share()
 	Net.event.rpc_id(peer, "welcome", {"uid": uid, "config": config, "time": time_left})
 	if hold:
@@ -394,9 +458,18 @@ func dismiss(peer: int) -> void:
 	var uid := uid_of(peer)
 	if uid == 0:
 		return
+	var was: Dictionary = roster[uid]
+	var seat: bool = roster.size() <= config.fighters
+	if seat and not hold:
+		points = points.duplicate()
+		if config.mode == "teams":
+			points[was.team] -= was.kills  # the bot goes on with them
 	_drop(uid)
-	if roster.size() < config.fighters:
+	if seat:
 		_add_bot()
+		if not hold:
+			_inherit(_next - 1, was)
+			roster[_next - 1].seat = was.name
 	_share()
 	for u in roster:
 		if not health.has(u) and not _due.has(u) and not attacker(u):
@@ -404,13 +477,17 @@ func dismiss(peer: int) -> void:
 
 
 func _drop(uid: int) -> void:
+	# What somebody won for the team stays with the team.
+	if config.mode == "teams" and roster[uid].kills:
+		points = points.duplicate()
+		points[roster[uid].team] += roster[uid].kills
 	roster.erase(uid)
 	for d in [health, _due, _calm, _safe, _budget, _hurt_by]:
 		d.erase(uid)
 
 
 func _share() -> void:
-	Net.event.rpc("roster", {"roster": roster})
+	Net.event.rpc("roster", {"roster": roster, "points": points, "heirs": Net.heirs(roster) if Net.online else []})
 
 
 func _sync_units() -> void:
@@ -642,6 +719,8 @@ func on_event(kind: String, d: Dictionary) -> void:
 			_sync_units()
 		"roster":
 			roster = d.roster
+			points = d.points
+			heirs = d.heirs
 			_sync_units()
 		"spawn":
 			if units.has(d.uid):

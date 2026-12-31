@@ -2,10 +2,11 @@
 
 ## Matches
 - **There is no matchmaking server.** People join on the same network, or over the internet if the host opens UDP port 47810. Playing with strangers would need a server, which costs money to run.
-- Two copies of the game have been connected on one Linux computer. A match also passed through `tools/bad_line.py`, which delays messages by 60 to 90 ms each way and loses 3% of them. No match has been played between two real devices, or over Wi-Fi or the internet.
+- Two and three copies of the game have been connected on one Linux computer. A match also passed through `tools/bad_line.py`, which delays messages by 60 to 90 ms each way and loses 3% of them. No match has been played between two real devices, or over Wi-Fi or the internet.
 - iPad joins by typing the host's address. Finding games automatically there needs a permission that Apple grants on request.
 - Removing a person works by network address. Somebody who gets a new address can come back. Behind a tunnel everybody shares one address, so removing one person there keeps out all later guests.
-- The host's device is the referee, and it leaves with the host. The match ends for everyone.
+- The host's device is the referee. When the host leaves, another player's device takes over after a second or two, but only among people on the same local network. Whoever joined over the internet goes back to the menu.
+- When the host's device vanishes without a word, as when it loses power, the others notice only after several seconds. A Windows computer that has never hosted may ask whether the game may accept connections, and nobody can join it until that is allowed. If only one player's own network fails, the game cannot tell, and that player may carry on alone with bots.
 - Hits are decided on the shooter's screen. The host checks damage, rate, reach and whether the two could have seen each other in the last second, so shots through walls are refused. It does not check aim, so a modified game could still aim by itself.
 - Bots use stairs but not jumps. They go round single enemies and call out enemies to each other, but do not plan an attack together.
 - Gun balance comes from arithmetic and automated matches. People have not tuned it.

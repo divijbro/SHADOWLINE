@@ -3,6 +3,8 @@ extends Node
 ## Args: --tool=arena [--map=arena_hall] [--mode=teams] [--seconds=60] [--skill=2]
 ## With --host or --join=ADDRESS it checks a connection between two running copies instead.
 ## --end=SECONDS makes the host end the match then, and the guest vote for the map of the next one.
+## --leaves makes the host go after its --seconds, in the middle of the match.
+## --heir=NAME makes a guest expect the host to leave, and checks that the match goes on with NAME as host.
 
 var _fails: Array[String] = []
 
@@ -11,6 +13,9 @@ func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
 	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "flags": int(a.get("flags", 10)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
+	if a.has("heir"):
+		await _outlive(a)
+		return
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
 		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}
@@ -121,6 +126,13 @@ func _ready() -> void:
 				next = 2.0
 				p.select(p.gun + 1)
 				_check(p._model.mesh != null, "gun %d has a model" % p.gun)
+	# This host only came to leave. The guests check what follows.
+	if a.has("leaves"):
+		var met := m.humans()
+		print("ARENA %s" % ("PASS" if met == 3 else "FAIL, only %d people came" % met))
+		Net.leave()
+		get_tree().quit(0 if met == 3 else 1)
+		return
 	var sky := Game.level.living
 	print("SKY %d %.3f %.3f %.3f %.3f" % [sky.plan.seed, m.elapsed(), sky.clock, Climate.at(sky.plan, m.elapsed()).hour, sky.state.cover])
 	_check(sky.plan.seed == 4242 and sky.plan.time == "sunset", "the host's sky plan is in use")
@@ -182,6 +194,48 @@ func _ready() -> void:
 		_check(m.standing(m.ranking()[0]) > 1, "fighters moved through the guns")
 	if m.over and (a.has("end") or a.has("join")):
 		await _next_round(m, a.has("join"))
+	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
+	for f in _fails:
+		print("  FAIL ", f)
+	Net.leave()
+	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+func _outlive(a: Dictionary) -> void:
+	Settings.data.game.name = a.name
+	await get_tree().create_timer(float(a.get("wait", 3))).timeout
+	Net.join(a.join)
+	while not (Game.in_match() and Game.mode == Game.Mode.PLAYING and Game.level.arena.me):
+		await get_tree().process_frame
+	var m := Game.level.arena
+	print("in the first match as %s" % m.roster[m.me].name)
+	var before := {}
+	while is_instance_valid(m) and not m.over:
+		before = {"roster": m.roster.duplicate(true), "time": m.time_left, "sum": m.team_score(0) + m.team_score(1), "team": m.roster[m.me].team}
+		m.earned = maxi(m.earned, 7)
+		await get_tree().process_frame
+	print("the host has gone, %.0f s left, %d points" % [before.time, before.sum])
+	var wait := 45.0
+	while wait > 0.0 and not (Game.in_match() and Game.mode == Game.Mode.PLAYING and Game.level.arena != m and Game.level.arena.me):
+		await get_tree().process_frame
+		wait -= get_process_delta_time()
+	_check(wait > 0.0, "the match went on")
+	if wait > 0.0:
+		print("back after %.1f s" % (45.0 - wait))
+		var n := Game.level.arena
+		await get_tree().create_timer(float(a.get("seconds", 15))).timeout
+		var i: Dictionary = n.roster[n.me]
+		print("HEIR %s, %d people, %.0f s left, %d points, %s" % [Net.is_host(), n.humans(), n.time_left, n.team_score(0) + n.team_score(1), n.roster.values().map(func(r): return "%s %d %d" % [r.name, r.team, r.kills])])
+		_check(Net.is_host() == (a.heir == a.name) and Net.online, "the right player is the host")
+		_check(n.humans() == int(a.get("people", 2)), "everybody else is back in it")
+		_check(i.name == a.name and i.team == before.team, "with the same name and team")
+		_check(n.time_left <= before.time and n.time_left > before.time - 60.0, "the clock went on")
+		_check(n.team_score(0) + n.team_score(1) >= before.sum, "the score was kept")
+		_check(n.earned >= 7, "and one's own coins")
+		_check(n.roster.size() == before.roster.size() and n.units.size() == n.roster.size(), "every place is filled")
+		# The last to go lets the others finish their own checks.
+		if Net.is_host():
+			await get_tree().create_timer(12.0).timeout
 	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
 		print("  FAIL ", f)

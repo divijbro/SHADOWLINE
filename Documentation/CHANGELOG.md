@@ -23,6 +23,8 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Shadows on snow, logs and rough walls no longer show speckles, and Medium draws the shadows under roofs that it used to lose
 - An M5 MacBook starts on High instead of Medium
 - Softer sunbeams inside the lodge at Switchyard
+- When the host leaves, the match goes on: another player on the same network takes over, with the scores and the clock kept
+- Whoever drops out and comes back finds their score again, and a team keeps its points when a person takes a bot's place
 - People on other devices move evenly, also when messages arrive late, unevenly or not at all
 - The scoreboard shows how long each person's messages take, in milliseconds
 - An address to join may end in a port, such as `play.example.com:5000`, for hosts behind a tunnel or a router with its own number

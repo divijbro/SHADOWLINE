@@ -1662,6 +1662,61 @@ func test_shots_through_walls() -> void:
 	wall.queue_free()
 
 
+func test_host_leaving() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 6, "skill": 0, "goal": 200})
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	var bot: int = m.roster.keys().filter(func(u): return m.roster[u].bot)[0]
+	m.roster[bot].kills = 4
+	m.admit(50, "Sam")
+	var sam := m.uid_of(50)
+	equal(m.team_score(0) + m.team_score(1), 4, "a team keeps the points of a bot whose place is taken")
+	m.roster[sam].kills = 7
+	m.roster[sam].deaths = 2
+	var side: int = m.roster[sam].team
+	m.dismiss(50)
+	equal([m.humans(), m.roster.size(), m.team_score(0) + m.team_score(1)], [1, 6, 11], "a bot holds the place and the points of somebody who drops out")
+	m.admit(51, "Sam")
+	var r: Dictionary = m.roster[m.uid_of(51)]
+	equal([r.kills, r.deaths, r.team, m.roster.size(), m.team_score(0) + m.team_score(1)], [7, 2, side, 6, 11], "who gets them back on coming back")
+	m.admit(52, "Priya")
+	m.roster[m.me].kills = 3
+	m.time_left = 200.0
+	m.earned = 55
+	# As if this device were Sam's, and the host had just gone.
+	var old: String = m.roster[m.me].name
+	m.me = m.uid_of(51)
+	Net.after = m.memory()
+	var sum := m.team_score(0) + m.team_score(1)
+	await Game.start_match(m.config)
+	var n := Game.level.arena
+	n.set_physics_process(false)
+	equal([n.roster[n.me].name, n.roster[n.me].kills, n.roster[n.me].team, n.earned], ["Sam", 7, side, 55], "the new host keeps their own name, score and coins")
+	equal([n.roster.size(), n.humans(), n.team_score(0) + n.team_score(1)], [6, 1, sum], "every place and every point is still there")
+	check(n.time_left <= 200.0 and n.time_left > 190.0, "and the clock goes on")
+	check(Net.after.is_empty(), "which is remembered once only")
+	n.admit(60, "Priya")
+	n.admit(61, old)
+	equal([n.humans(), n.roster[n.uid_of(61)].kills, n.roster.size()], [3, 3, 6], "the others find their places again, the old host too")
+	equal(n.roster.values().map(func(x): return x.name).reduce(func(a, x): return a + int(n.roster.values().filter(func(y): return y.name == x).size() > 1), 0), 0, "and nobody shares a name")
+	await Game.to_menu()
+	await Game.start_match({"map": "arena_yard", "mode": "waves", "waves": 8, "skill": 0})
+	m = Game.level.arena
+	m.set_physics_process(false)
+	m.hold.recall(3)
+	Net.after = m.memory()
+	await Game.start_match(m.config)
+	n = Game.level.arena
+	equal([n.hold.number, n.hold.held], [3, 3], "Hold out goes on after the last wave held")
+	await Game.to_menu()
+	# Who takes over.
+	var lan := [[4, "192.168.1.7", true], [2, "10.0.0.5", false], [3, "127.0.0.1", true]]
+	equal(Net.usable(lan, 4, "192.168.1.2").map(func(h): return h[0]), [4, 2], "everybody on the network counts the same people, and nobody a copy on the host's own device")
+	equal(Net.usable(lan, 3, "127.0.0.1").size(), 3, "that copy can reach them all")
+	equal(Net.usable(lan, 9, "play.example.com"), [], "whoever came from outside can reach nobody")
+	check(Net.near("172.20.1.1") and not Net.near("172.40.1.1") and not Net.near("81.2.69.160"), "only home addresses are passed on")
+
+
 func test_muting() -> void:
 	await Game.start_match({"map": "arena_yard", "mode": "solo", "fighters": 2, "skill": 0})
 	var m := Game.level.arena

@@ -56,6 +56,14 @@ static func skill(base: int, n: int) -> int:
 	return clampi(base - 1 + (n - 1) / 3, 0, ArenaMatch.SKILLS.size() - 1)
 
 
+## A new host starts again after the last wave held. Nobody is paid for it twice.
+func recall(n: int) -> void:
+	number = n
+	held = n
+	_seen = n
+	_seen_held = n
+
+
 func attackers() -> Array:
 	return _m.roster.keys().filter(func(u): return _m.roster[u].team == 1)
 

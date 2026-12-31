@@ -40,7 +40,7 @@ func _ready() -> void:
 		if Settings.active.surface >= 1 and Settings.hardware.get("has_rd", false):
 			# Melts into the ground and walls instead of ending in a line.
 			mat.proximity_fade_enabled = true
-			mat.proximity_fade_distance = 0.9
+			mat.proximity_fade_distance = 0.3  # more would thin the smoke in front of people too, and show them
 		var n := MeshInstance3D.new()
 		n.mesh = q
 		# Some are mirrored, so that no two beside each other look alike.

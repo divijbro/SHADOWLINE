@@ -203,6 +203,7 @@ func to_menu() -> void:
 	await fade(1.0)
 	_hud.visible = false
 	_arena_hud.visible = false
+	Net.after = {}
 	Net.leave()
 	_touch.visible = false
 	clear_screen()
@@ -274,6 +275,18 @@ func start_match(config: Dictionary) -> void:
 	var map: Dictionary = ArenaMatch.MAPS[c.map]
 	await _launch({"id": c.map, "arena": c, "title": map.title, "place": map.place, "scene": "res://levels/%s.tscn" % c.map,
 		"brief": ArenaMatch.brief(c)}, {})
+
+
+## The host has gone and somebody else is taking over: a screen to wait on.
+func look_for_host(who: String) -> void:
+	mode = Mode.LOADING
+	get_tree().paused = false
+	_hud.visible = false
+	_arena_hud.visible = false
+	_touch.visible = false
+	var ls := LoadingScreen.new()
+	ls.mission = mission.merged({"brief": "The host left. The match goes on with %s as host." % who}, true)
+	show_screen(ls)
 
 
 func match_over() -> void:

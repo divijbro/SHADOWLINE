@@ -13,7 +13,7 @@ const PORT := 47810
 const FIND_PORT := 47811
 const MAX_PLAYERS := 12
 const HEADER := "SHADOWLINE"
-const SPEECH := 3  # goes up whenever the messages change, so that builds which cannot understand each other say so
+const SPEECH := 4  # goes up whenever the messages change, so that builds which cannot understand each other say so
 
 var online := false
 var config: Dictionary = {}
@@ -22,6 +22,13 @@ signal chatted(who: String, text: String, tone: Color)
 const CHAT_LENGTH := 120
 var _talk: Dictionary = {}
 var barred := {}  # addresses the host has removed, until the host opens another game
+## What this device remembers of a match whose host has gone, until the match goes on. While "line" has names in
+## it, this device is still working out who the next host is.
+var after := {}
+const TURN := 12.0  # seconds that each possible host gets to answer
+const TRY := 3.0  # seconds before another attempt
+var _again := 0.0
+var _through := ""  # the address this device joined
 var found: Dictionary = {}  # address -> {name, map, players, seen}
 var _call: PacketPeerUDP
 var _ear: PacketPeerUDP
@@ -33,7 +40,7 @@ func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	multiplayer.connected_to_server.connect(func(): hello.rpc_id(1, player_name(), speech()))
 	multiplayer.connection_failed.connect(func(): _lost("Could not reach that game."))
-	multiplayer.server_disconnected.connect(func(): _lost("The host left the game."))
+	multiplayer.server_disconnected.connect(_host_gone)
 	multiplayer.peer_connected.connect(func(id: int):
 		if online and multiplayer.is_server() and barred.has(_address_of(id)):
 			_send_off(id, "The host does not want you back in this game."))
@@ -150,18 +157,20 @@ func join(address: String) -> Error:
 	leave()
 	var p := ENetMultiplayerPeer.new()
 	var place := split_address(address)
+	_through = place[0]
 	var err := p.create_client(place[0], place[1])
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = p
 	online = true
-	_joining = 8.0
+	_joining = TRY if after else 8.0
 	return OK
 
 
 func leave() -> void:
 	online = false
 	_joining = 0.0
+	_again = 0.0
 	waiting.clear()
 	_call = null
 	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
@@ -201,7 +210,74 @@ func _send_off(id: int, why: String) -> void:
 		multiplayer.multiplayer_peer.disconnect_peer(id)
 
 
+# --- when the host leaves ------------------------------------------------------------------
+
+## Only addresses on a home network are passed on. Nobody could reach the others from outside, and they are private.
+static func near(address_: String) -> bool:
+	return address_ == "127.0.0.1" or address_.begins_with("192.168.") or address_.begins_with("10.") or (address_.begins_with("172.") and int(address_.get_slice(".", 1)) in range(16, 32))
+
+
+## Host only: who could take over, in order. Phones and tablets come last, because they stop when they are put away.
+func heirs(roster: Dictionary) -> Array:
+	var out := []
+	for uid in roster:
+		var r: Dictionary = roster[uid]
+		if not r.bot and r.peer > 1 and near(_address_of(r.peer)):
+			out.append([uid, _address_of(r.peer), r.get("desk", false)])
+	# A second copy on the host's own device is the very last, since most others could not reach it.
+	var rank := func(h: Array) -> int: return h[0] + (0 if h[2] else 1000000) + (10000000 if h[1] == "127.0.0.1" else 0)
+	out.sort_custom(func(a, b): return rank.call(a) < rank.call(b))
+	return out.slice(0, 3)
+
+
+## The part of that list this device can use: nothing if it came from outside, where it could reach nobody.
+static func usable(list: Array, me: int, through: String) -> Array:
+	var same := through in ["127.0.0.1", "localhost"]
+	var out := list.filter(func(h): return h[1] != "127.0.0.1" or same)
+	return out if same or near(through) or out.any(func(h): return h[0] == me) else []
+
+
+func _host_gone() -> void:
+	var m := arena()
+	var line := usable(m.heirs, m.me, _through) if m and not m.over and m.me and not Game.busy() else []
+	if line.is_empty():
+		_lost("The host left the game.")
+		return
+	after = m.memory()
+	after.line = line
+	leave()
+	# This copy of the match is finished. The next one starts from what it remembers.
+	m.over = true
+	_next_heir()
+
+
+func _next_heir() -> void:
+	var heir: Array = after.line[0]
+	after.until = Time.get_ticks_msec() + TURN * 1000.0
+	if heir[0] != after.me:
+		Game.look_for_host(after.roster[heir[0]].name)
+		_again = 1.0
+		return
+	after.line = []
+	config = after.config
+	if host() != OK:
+		_lost("The host left the game.")
+		return
+	Game.start_match(config)
+
+
 func _lost(why: String) -> void:
+	if after.get("line", []):
+		leave()
+		if Time.get_ticks_msec() < after.until:
+			_again = 0.5
+			return
+		after.line.pop_front()
+		if after.line:
+			_next_heir()
+			return
+		why = "The host left the game."
+	after = {}
 	var was := Game.mode
 	leave()
 	refused.emit(why)
@@ -233,6 +309,10 @@ func listen(on: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	if _again > 0.0:
+		_again -= delta
+		if _again <= 0.0 and after.get("line", []) and join(after.line[0][1]) != OK:
+			_lost("")
 	if _joining > 0.0:
 		_joining -= delta
 		if _joining <= 0.0:
@@ -280,6 +360,8 @@ func refuse(why: String) -> void:
 @rpc("authority", "call_remote", "reliable")
 func begin(c: Dictionary) -> void:
 	_joining = 0.0
+	if after:
+		after.line = []
 	config = ArenaMatch.checked(c)
 	# A new round can be called while the last one is still loading.
 	while Game.busy():
@@ -288,16 +370,17 @@ func begin(c: Dictionary) -> void:
 
 
 @rpc("any_peer", "call_remote", "reliable")
-func ready_up(who: String, look: Array) -> void:
+func ready_up(who: String, look: Array, desk: bool) -> void:
 	if not multiplayer.is_server():
 		return
 	var id := multiplayer.get_remote_sender_id()
 	if barred.has(_address_of(id)):
 		return
-	if arena():
-		arena().admit(id, clean_name(who), Wardrobe.checked(look))
+	# While the host still loads, the match on its screen is the old one.
+	if arena() and not Game.busy():
+		arena().admit(id, clean_name(who), Wardrobe.checked(look), desk)
 	else:
-		waiting[id] = [clean_name(who), Wardrobe.checked(look)]
+		waiting[id] = [clean_name(who), Wardrobe.checked(look), desk]
 
 
 # --- during a match ------------------------------------------------------------------------

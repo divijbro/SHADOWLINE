@@ -59,7 +59,7 @@ func _match(v: VBoxContainer) -> void:
 		v.add_child(UiKit.button("People", _people))
 	v.add_child(UiKit.button("Leave the match", func(): Game.to_menu()))
 	if Net.online and Net.is_host():
-		v.add_child(UiKit.text("You are hosting at %s. Leaving ends the match for everyone." % Net.address(), 16, UiKit.DIM))
+		v.add_child(UiKit.text("You are hosting at %s. %s" % [Net.address(), "If you leave, the match goes on with another player as host." if Game.level.arena.heirs else "Leaving ends the match for everyone."], 16, UiKit.DIM))
 	_first.grab_focus.call_deferred()
 
 
