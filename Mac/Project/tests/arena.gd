@@ -9,7 +9,7 @@ var _fails: Array[String] = []
 func _ready() -> void:
 	var a := Settings.args
 	SaveGame.path = "user://arena_test.save"
-	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
+	var c := ArenaMatch.checked({"map": a.get("map", "arena_hall"), "mode": a.get("mode", "teams"), "arms": a.get("arms", "all"), "fighters": int(a.get("fighters", 8)), "goal": int(a.get("goal", 200)), "waves": int(a.get("waves", 8)), "flags": int(a.get("flags", 10)), "minutes": 30, "skill": int(a.get("skill", 2)), "time": "sunset", "day": 12, "weather": "changing", "seed": 4242})
 	if a.has("join"):
 		Settings.data.game.name = "Guest"
 		Profile.worn = {"outfit": "woodland", "finish": "cobalt"}
@@ -124,6 +124,10 @@ func _ready() -> void:
 	if c.mode == "zones" and not a.has("join"):
 		print("ZONES owners %s, points %s" % [m.owners, m.points])
 		_check(m.points[0] + m.points[1] > 0, "bots took zones and scored")
+	if m.flags:
+		print("FLAGS points %s, holders %s, %s" % [m.points, m.flags.holder, m.flags.seen])
+		if not a.has("join") and seconds > 100.0:
+			_check(m.flags.seen.get("taken", 0) > 0, "somebody took a flag")
 	if m.hold:
 		print("HOLD wave %d, held %d, left %d" % [m.hold.number, m.hold.held, m.hold.left])
 		_check(m.hold.number > 0, "waves came")

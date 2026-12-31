@@ -215,6 +215,8 @@ func _draw() -> void:
 		var pop := 1.0 + maxf(_streak_left - 1.6, 0.0) * 2.0
 		put(self, Vector2(c.x, size.y * 0.32), _streak, int(46 * pop), Color(UiKit.AMBER, clampf(_streak_left * 2.0, 0.0, 1.0)), HORIZONTAL_ALIGNMENT_CENTER, 600, 0.5)
 	_zones(p, a, c.x, ins.y + 62.0)
+	if a.flags and a.roster.has(a.me):
+		_flags(p, a, c.x, ins.y + 62.0)
 	# Health and ammunition sit in the bottom corners, or along the top where thumbs would cover them.
 	var hx := ins.x
 	var hy := size.y - ins.w
@@ -300,6 +302,7 @@ static func goal_line(c: Dictionary) -> String:
 		"practice": return "Practice range. Nobody shoots back"
 		"guns": return "Gun game. First through all ten guns wins"
 		"waves": return "Hold out together for %d waves" % c.goal
+		"flags": return "Capture the flag. First to %d" % c.goal
 		"zones": return "Zones. Hold them, first to %d points" % c.goal
 	return "%s. First to %d takedowns" % [ArenaMatch.MODES[c.mode], c.goal]
 
@@ -448,6 +451,37 @@ func _zones(p: ArenaPlayer, a: ArenaMatch, x: float, y: float) -> void:
 			var q := p.cam.unproject_position(over)
 			_zone_badge(q, i, tone, a)
 			put(self, q + Vector2(0, 34), "%d m" % int(p.global_position.distance_to(a.zones[i])), 15, Color(UiKit.INK, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 90)
+
+
+## Both flags: how they are doing under the score, and where to go for them.
+func _flags(p: ArenaPlayer, a: ArenaMatch, x: float, y: float) -> void:
+	var f := a.flags
+	var mine: int = a.roster[a.me].team
+	for t in 2:
+		var tone := a.color_of_team(t)
+		var at := Vector2(x + (-46.0 if t == mine else 46.0), y + 14.0)
+		_flag_badge(at, tone)
+		put(self, at + Vector2(0, 32), "safe" if f.home[t] else "taken" if f.holder[t] else "dropped", 15, UiKit.INK if f.home[t] else UiKit.AMBER, HORIZONTAL_ALIGNMENT_CENTER, 90)
+		if p.dead or f.holder[t] == a.me:
+			continue
+		_flag_mark(p, f.place(t) + Vector3.UP * 2.9, tone, "")
+	if f.holder[1 - mine] == a.me and not p.dead:
+		put(self, Vector2(x, y + 74), "You have their flag. Bring it home", 22, UiKit.AMBER, HORIZONTAL_ALIGNMENT_CENTER, 600, 0.35)
+		_flag_mark(p, f.homes[mine] + Vector3.UP * 2.9, UiKit.AMBER, "Home  ")
+
+
+func _flag_mark(p: ArenaPlayer, at: Vector3, tone: Color, word: String) -> void:
+	if p.cam.is_position_behind(at):
+		return
+	var q := p.cam.unproject_position(at)
+	_flag_badge(q, tone)
+	put(self, q + Vector2(0, 32), "%s%d m" % [word, int(p.global_position.distance_to(at))], 15, Color(UiKit.INK, 0.8), HORIZONTAL_ALIGNMENT_CENTER, 120)
+
+
+func _flag_badge(at: Vector2, tone: Color) -> void:
+	draw_circle(at, 15.0, Color(0, 0, 0, 0.55))
+	draw_line(at + Vector2(-5, -9), at + Vector2(-5, 9), tone, 2.0)
+	draw_colored_polygon(PackedVector2Array([at + Vector2(-4, -9), at + Vector2(9, -4), at + Vector2(-4, 1)]), tone)
 
 
 func _zone_badge(at: Vector2, i: int, tone: Color, a: ArenaMatch) -> void:

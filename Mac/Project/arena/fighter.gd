@@ -542,15 +542,24 @@ func _walk(delta: float, s: Dictionary, foe: Node3D) -> void:
 			if _rng.randf() < float(_kind.flank) * [0.3, 0.7, 1.0, 1.0][skill]:
 				_via = way_round(foe.global_position if foe else _last_seen)
 				_via_left = 7.0
+		# Whoever carries the flag runs for home, and shoots on the way.
+		if arena.flags and arena.flags.carrying(uid):
+			_cover = Vector3.INF
+			_via = _nearest(arena.flags.homes[arena.roster[uid].team])
+			_via_left = 1.0
+		elif arena.flags and foe and _via == Vector3.INF and _cover == Vector3.INF and not arena.flags.guards(uid) and _rng.randf() < 0.3:
+			# Winning fights does not win this. Most keep going for the flag and shoot on the way.
+			_via = _nearest(arena.flags.errand(uid, _rng))
+			_via_left = 5.0
 		if _cover != Vector3.INF:
 			_goal = _cover
 		elif _via != Vector3.INF:
 			_goal = _via
 		elif foe:
 			_goal = foe.global_position
-		elif _unseen < 6.0:
+		elif _unseen < (2.0 if arena.flags and not arena.flags.guards(uid) else 6.0):
 			_goal = _last_seen
-		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < 2.0:
+		elif _agent.is_navigation_finished() or _stuck > 1.0 or _goal.distance_to(global_position) < (0.9 if arena.flags else 2.0) or (arena.flags and _rng.randf() < 0.2):
 			_goal = _wander()
 		if _cover == Vector3.INF and health < full * 0.45 and (foe == null or health < full * 0.2):
 			var kit := arena.near_supply(global_position, 30.0)
@@ -678,6 +687,8 @@ func way_round(at: Vector3) -> Vector3:
 
 ## Heads for where the fight probably is: a random enemy's area, or a random spawn point.
 func _wander() -> Vector3:
+	if arena.flags and _rng.randf() < 0.95:
+		return _nearest(arena.flags.errand(uid, _rng))
 	if arena.zones and _rng.randf() < 0.85:
 		return _nearest(_zone_to_take() + Vector3(_rng.randf_range(-3, 3), 0, _rng.randf_range(-3, 3)))
 	# In a team, someone usually keeps a person company instead of roaming alone.

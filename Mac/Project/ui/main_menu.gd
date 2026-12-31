@@ -86,7 +86,7 @@ func _say(what: String) -> void:
 	_status.text = what
 
 
-const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones", "waves"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "waves": [4, 8, 12, 16], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
+const CHOICES := {"map": ["arena_town", "arena_lake", "arena_hall", "arena_yard"], "mode": ["teams", "solo", "guns", "zones", "flags", "waves"], "arms": ["all", "rifles", "snipers", "shotguns", "pistols", "rockets"], "fighters": [2, 4, 6, 8, 10, 12], "goal": [10, 20, 40, 60, 100], "waves": [4, 8, 12, 16], "flags": [1, 3, 5, 8], "minutes": [3, 5, 8, 12, 20], "skill": [0, 1, 2, 3]}
 const SKY := {"time": ["morning", "midday", "golden", "sunset", "twilight", "night"], "day": [0, 48, 24, 12], "weather": ["changing", "clear", "cloudy", "overcast", "light_rain", "heavy_rain", "fog", "wind", "storm"]}
 
 
@@ -97,6 +97,7 @@ static func choice_text(key: String, v: Variant) -> String:
 		"arms": return "Guns:  %s" % ArenaMatch.ARMS[v][0]
 		"fighters": return "Fighters:  %d" % v
 		"waves": return "Waves:  %d" % v
+		"flags": return "First to:  %d %s" % [v, "flag" if v == 1 else "flags"]
 		"goal": return "First to:  %d" % v
 		"time": return "Starts at:  %s" % Climate.TIME_NAMES[v]
 		"day": return "Passing of time:  %s" % Climate.DAYS[v]
@@ -108,7 +109,7 @@ static func choice_text(key: String, v: Variant) -> String:
 ## The choices that mean something in a mode.
 static func choices_for(mode: String) -> Dictionary:
 	var out := CHOICES.duplicate()
-	for key in ["fighters", "goal", "minutes"] if mode == "waves" else ["waves"]:
+	for key in ["fighters", "goal", "minutes", "flags"] if mode == "waves" else ["goal", "waves"] if mode == "flags" else ["waves", "flags"]:
 		out.erase(key)
 	return out
 

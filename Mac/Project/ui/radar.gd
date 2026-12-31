@@ -79,6 +79,12 @@ func _draw() -> void:
 		var c := spot(a.zones[i])
 		draw_arc(c, ArenaMatch.ZONE_REACH * k, 0, TAU, 24, a.color_of_team(a.owners[i]), 2.0)
 		ArenaHud.put(self, c + Vector2(0, 6), char(65 + i), 16, a.color_of_team(a.owners[i]), HORIZONTAL_ALIGNMENT_CENTER, 40, 0.4)
+	if a.flags:
+		for t in 2:
+			var f := spot(a.flags.place(t))
+			var tone := a.color_of_team(t)
+			draw_colored_polygon(PackedVector2Array([f + Vector2(0, -12), f + Vector2(10, -8), f + Vector2(0, -4)]), tone)
+			draw_line(f, f + Vector2(0, -12), tone, 2.0)
 	for s in a.supplies:
 		if s.visible:
 			var c := spot(s.global_position)

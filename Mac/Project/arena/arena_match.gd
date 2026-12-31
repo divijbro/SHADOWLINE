@@ -5,12 +5,13 @@ extends Node
 
 signal feed(killer: String, victim: String, gun: int, head: bool, colors: Array)
 
-const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "waves": "Hold out", "practice": "Practice range"}
+const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "flags": "Capture the flag", "waves": "Hold out", "practice": "Practice range"}
 const HINTS := {
 	"teams": "Two teams. Every takedown is a point.",
 	"solo": "Everyone for themselves. Every takedown is a point.",
 	"guns": "Everyone starts with the same gun. Each takedown hands you the next, and finishing all ten wins.",
 	"zones": "Two teams, three zones. Stand in one to take it. Every zone you hold scores a point each five seconds.",
+	"flags": "Two teams, one flag each. Take theirs, carry it to where yours stands, and touch yours to return it when it was dropped.",
 	"waves": "You, your friends and bots on one side, against waves of attackers that grow. If the whole squad is down at once, it is over.",
 	"practice": "Bots walk about or stand still and never shoot back. Each hit shows its damage and distance. No coins are earned.",
 }
@@ -32,7 +33,7 @@ const MAPS := {
 }
 const SKILLS: Array[String] = ["Easy", "Normal", "Hard", "Merciless"]
 const BOT_NAMES: Array[String] = ["Moss", "Tarn", "Kite", "Ember", "Flint", "Juno", "Rook", "Sable", "Birch", "Vesper", "Cinder", "Wren"]
-const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "waves": 8, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
+const DEFAULT := {"map": "arena_hall", "mode": "teams", "arms": "all", "fighters": 8, "goal": 40, "waves": 8, "flags": 3, "minutes": 8, "skill": 1, "time": "golden", "day": 24, "weather": "changing", "seed": 1}
 const RESPAWN := 3.0
 const SEND := 0.05
 const FIELDS := 8
@@ -48,7 +49,7 @@ var me := 0
 var earned := 0  # coins this device's player made in this match
 var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
-var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "assists": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0}
+var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "assists": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0, "flags": 0}
 var goals: Array[Dictionary] = []
 var awards := {}  # uid -> words, once the match is over
 var _tally := {}  # host only: uid -> counts for the awards
@@ -61,6 +62,7 @@ var points: Array = [0, 0]
 var _held_for: Array = [0.0, 0.0]
 var _tell := 0.0
 var hold: Waves  # only in Hold out
+var flags: Flags  # only in Capture the flag
 var _rings: Array[ZoneRing] = []
 var supplies: Array[Supply] = []
 var _supply_due: Array[float] = []  # host only: seconds until each comes back
@@ -98,6 +100,9 @@ static func checked(c: Dictionary) -> Dictionary:
 		out.goal = LADDER.size()
 		out.arms = "all"
 	out.waves = clampi(int(c.get("waves", 8)), 1, 20)
+	out.flags = clampi(int(c.get("flags", 3)), 1, 10)
+	if out.mode == "flags":
+		out.goal = out.flags
 	if out.mode == "waves":
 		out.goal = out.waves
 		out.fighters = Net.MAX_PLAYERS
@@ -114,8 +119,8 @@ static func brief(c: Dictionary) -> String:
 		return HINTS[c.mode]
 	if c.arms != "all":
 		return "%s, first to %d. %s." % [MODES[c.mode], c.goal, ARMS[c.arms][0]]
-	if c.mode == "zones":
-		return "%s First to %d. All ten guns are yours from the start." % [HINTS.zones, c.goal]
+	if c.mode in ["zones", "flags"]:
+		return "%s First to %d. All ten guns are yours from the start." % [HINTS[c.mode], c.goal]
 	return "%s, first to %d. All ten guns are yours from the start: change whenever you like." % [MODES[c.mode], c.goal]
 
 
@@ -132,6 +137,8 @@ func begin(level: Level, c: Dictionary) -> void:
 			level.player.shake(k))
 	if config.mode == "waves":
 		hold = Waves.new(self)
+	if config.mode == "flags":
+		flags = Flags.new(self, level)
 	if config.mode == "zones":
 		zones = zone_places(level.spawns)
 		for i in zones.size():
@@ -176,7 +183,7 @@ func elapsed() -> float:
 
 
 func teams() -> bool:
-	return config.mode in ["teams", "zones", "practice", "waves"]
+	return config.mode in ["teams", "zones", "flags", "practice", "waves"]
 
 
 ## A place to try the guns: people on one side, bots that never shoot on the other, nothing to win.
@@ -274,7 +281,7 @@ func color_of_team(t: int) -> Color:
 
 
 func team_score(t: int) -> int:
-	if config.mode == "zones":
+	if config.mode in ["zones", "flags"]:
 		return points[t]
 	if hold:
 		return hold.held if t == 0 else hold.left
@@ -356,6 +363,8 @@ func admit(peer: int, who: String, look := [0, 0]) -> void:
 	Net.event.rpc_id(peer, "welcome", {"uid": uid, "config": config, "time": time_left})
 	if hold:
 		Net.event.rpc_id(peer, "wave", hold.state())
+	if flags:
+		Net.event.rpc_id(peer, "flags", flags.state())
 	for u in units:
 		if u != uid and not units[u].dead:
 			Net.event.rpc_id(peer, "spawn", {"uid": u, "at": units[u].global_position, "yaw": units[u].yaw, "gun": units[u].gun})
@@ -469,6 +478,10 @@ func _pick_spawn(uid: int) -> Transform3D:
 		if hold:
 			# The squad stays together. Attackers come from several sides.
 			score = minf(near, 30.0) + randf() * 30.0 if attacker(uid) else near - friends
+		if flags and roster.has(uid):
+			# On your own side, but not on top of the flag.
+			var base := flags.homes[roster[uid].team]
+			score = minf(near, 25.0) - base.distance_to(p) * 0.6 + randf() * 20.0 - (200.0 if base.distance_to(p) < 4.0 else 0.0)
 		# Nobody starts inside a zone, which would hand it over for free.
 		if zones.any(func(z): return z.distance_to(p) < ZONE_REACH + 1.0):
 			score -= 200.0
@@ -669,6 +682,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 				fallen = {"by": d.by, "gun": d.gun, "head": d.head, "left": float(d.get("left", 0.0)), "far": by.global_position.distance_to(units[me].global_position) if by and units.has(me) else -1.0}
 		"zones":
 			_follow_zones(d)
+		"flags":
+			if flags:
+				flags.follow(d)
 		"wave":
 			if hold:
 				hold.follow(d)
@@ -972,6 +988,10 @@ func _physics_process(delta: float) -> void:
 				return
 		_run_supplies(delta)
 		_run_fuel(delta)
+		if flags:
+			flags.run(delta)
+			if over:
+				return
 		if zones:
 			_run_zones(delta)
 			if over:

@@ -1564,6 +1564,66 @@ func test_hold_out() -> void:
 	await Game.to_menu()
 
 
+func test_flags() -> void:
+	equal(ArenaMatch.checked({"mode": "flags", "flags": 5, "goal": 60}).goal, 5, "Capture the flag counts flags")
+	for map in ArenaMatch.MAPS:
+		await Game.start_match({"map": map, "mode": "flags", "flags": 2, "fighters": 4, "minutes": 5, "skill": 0})
+		var m := Game.level.arena
+		var f := m.flags
+		m.set_physics_process(false)
+		for u in m.units.values():
+			u.stand_by()
+		var me := m.me
+		var side: int = m.roster[me].team
+		var friend: int = m.roster.keys().filter(func(u): return u != me and not m.enemies(me, u))[0]
+		var foe: int = m.roster.keys().filter(func(u): return m.enemies(me, u))[0]
+		check(f.homes[0].distance_to(f.homes[1]) > 20.0, "%s: the flags stand far apart (%.0f m)" % [map, f.homes[0].distance_to(f.homes[1])])
+		var far := true
+		for i in 20:
+			far = far and m._pick_spawn(me).origin.distance_to(f.homes[side]) >= 4.0
+		check(far, "nobody starts on a flag")
+		for u in m.units.values():
+			u.global_position = Vector3(0, 60, 0)
+		f.run(0.1)
+		equal(f.holder, [0, 0], "nobody has one at first")
+		m.units[me].global_position = f.homes[1 - side]
+		f.run(0.1)
+		check(f.holder[1 - side] == me and f.carrying(me) and not f.home[1 - side], "you take theirs by reaching it")
+		m._safe[me] = 0.0
+		m.units[me].global_position = f.homes[side].lerp(f.homes[1 - side], 0.02) + Vector3(0, 0.1, 6.0)
+		m.strike(foe, me, 999.0, 2, false, Vector3.ZERO)
+		f.run(0.1)
+		check(f.holder[1 - side] == 0 and not f.home[1 - side], "it falls with you")
+		m._spawn(me)
+		m.units[me].global_position = Vector3(0, 60, 0)
+		m.units[foe].global_position = f.at[1 - side]
+		f.run(0.1)
+		check(f.home[1 - side], "their team returns it by touching it")
+		m.units[foe].global_position = Vector3(0, 60, 0)
+		var coins := m.earned
+		m.units[me].global_position = f.homes[1 - side]
+		f.run(0.1)
+		m.units[me].global_position = f.homes[side]
+		f.run(0.1)
+		check(m.team_score(side) == 1 and f.home[1 - side] and m.earned >= coins + Flags.PAY and m.mine.flags == 1, "carrying it home scores and pays")
+		m.units[me].global_position = Vector3(0, 60, 0)
+		m.units[friend].global_position = f.homes[1 - side]
+		f.run(0.1)
+		m._drop(friend)
+		f.run(0.1)
+		check(f.holder[1 - side] == 0, "someone who leaves does not take it along")
+		if not f.home[1 - side]:
+			for i in 210:
+				f.run(0.1)
+			check(f.home[1 - side], "a flag nobody touches goes home by itself")
+		m.units[me].global_position = f.homes[1 - side]
+		f.run(0.1)
+		m.units[me].global_position = f.homes[side]
+		f.run(0.1)
+		check(m.over and m.did_win(), "enough flags win")
+	await Game.to_menu()
+
+
 func test_zones() -> void:
 	for map in ArenaMatch.MAPS:
 		var level: Level = (load("res://levels/%s.tscn" % map) as PackedScene).instantiate()

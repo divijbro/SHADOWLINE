@@ -10,6 +10,7 @@ A fast first-person arena shooter. Ten guns, all unlocked for everyone from the 
 | ![Turbine Hall](Documentation/SCREENSHOTS/match_turbine_hall.jpg) | ![Through the sniper scope at Switchyard](Documentation/SCREENSHOTS/match_switchyard.jpg) |
 | ![Stillwater in the morning](Documentation/SCREENSHOTS/stillwater.jpg) | ![The heavy attacker of a fourth wave in Hold out](Documentation/SCREENSHOTS/hold_out.jpg) |
 | ![Crates on the harbour wall of Old Town](Documentation/SCREENSHOTS/town_harbour.jpg) | ![Inside the lodge at Switchyard](Documentation/SCREENSHOTS/lodge.jpg) |
+| ![Carrying a flag in Old Town](Documentation/SCREENSHOTS/capture_the_flag.jpg) | ![The practice range](Documentation/SCREENSHOTS/practice_range.jpg) |
 
 *Captured from the game with software OpenGL, on a machine with no graphics card.*
 
@@ -29,7 +30,7 @@ The builds are not signed by Apple or Microsoft, so expect a warning on first la
 
 ## Features
 - Ten guns with nothing to unlock, changed at any moment: pistol, submachine gun, two rifles, shotgun, machine gun, marksman rifle, sniper, rocket launcher and energy beam
-- Team deathmatch, free for all, gun game, zones and Hold out (everyone together against waves of bots), for up to 12 fighters
+- Team deathmatch, free for all, gun game, zones, capture the flag and Hold out (everyone together against waves of bots), for up to 12 fighters
 - Bots at four skill levels, which fill every empty place, work as a team and attack from the side
 - A practice range with targets that never shoot back
 - Four maps: Old Town with its streets and stairways, Turbine Hall indoors, Switchyard in the snow, and Stillwater, a green valley with a lake

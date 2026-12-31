@@ -47,6 +47,28 @@ func _ready() -> void:
 		Game.level.arena._check_end()
 		await _idle(0.6)
 		await _shot("results")
+	elif set_name == "flags":
+		Settings.data.game.tips = false
+		for map in ["arena_town", "arena_lake"]:
+			await Game.start_match({"map": map, "mode": "flags", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+			var fm := Game.level.arena
+			var pl := Game.level.player as ArenaPlayer
+			await _idle(5.0)
+			for u in fm.units.values():
+				if u is Fighter:
+					u.set_physics_process(false)
+			var side: int = fm.roster[fm.me].team
+			var base := fm.flags.homes[1 - side]
+			var toward := Vector3.FORWARD.rotated(Vector3.UP, fm._open_side(Transform3D(Basis(), base)))
+			pl.place(Transform3D(Basis(Vector3.UP, atan2(toward.x, toward.z)), base + toward * 5.0))
+			await _idle(0.6)
+			await _shot("flag_stand_" + map)
+			var mate: int = fm.roster.keys().filter(func(u): return u != fm.me and not fm.enemies(fm.me, u))[0]
+			fm.units[mate].global_position = base + toward.normalized() * 1.0
+			fm.units[mate].body.rotation.y = pl.yaw
+			fm.units[mate].yaw = pl.yaw
+			await _idle(0.6)
+			await _shot("flag_back_" + map)
 	elif set_name == "hold":
 		Settings.data.game.tips = false
 		await Game.start_match({"map": "arena_town", "mode": "waves", "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
