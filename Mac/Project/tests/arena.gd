@@ -2,6 +2,7 @@ extends Node
 ## Plays a real match between bots, with the local player also run by simple rules, and checks the rules held.
 ## Args: --tool=arena [--map=arena_hall] [--mode=teams] [--seconds=60] [--skill=2]
 ## With --host or --join=ADDRESS it checks a connection between two running copies instead.
+## --end=SECONDS makes the host end the match then, and the guest vote for the map of the next one.
 
 var _fails: Array[String] = []
 
@@ -57,6 +58,8 @@ func _ready() -> void:
 			Net.say("hello from " + Settings.data.game.name)
 		var dt := 1.0 / Engine.physics_ticks_per_second
 		t += dt
+		if a.has("end") and a.has("host") and t > float(a.end):
+			Net.event.rpc("over", {"roster": m.roster, "winner": "draw", "awards": {}})
 		most = maxi(most, m.humans())
 		marks += int(m.calls.list.has(m.me))
 		for uid in m.units:
@@ -155,11 +158,32 @@ func _ready() -> void:
 		_check(m.hold.number > 0, "waves came")
 	if c.mode == "guns" and not a.has("join"):
 		_check(m.standing(m.ranking()[0]) > 1, "fighters moved through the guns")
+	if m.over and (a.has("end") or a.has("join")):
+		await _next_round(m, a.has("join"))
 	print("ARENA %s" % ("PASS" if _fails.is_empty() else "FAIL"))
 	for f in _fails:
 		print("  FAIL ", f)
 	Net.leave()
 	get_tree().quit(0 if _fails.is_empty() else 1)
+
+
+## The guest votes for another map, and both of them end up there.
+func _next_round(m: ArenaMatch, guest: bool) -> void:
+	if guest:
+		await get_tree().create_timer(1.0).timeout
+		(Game._screen as MatchScreen)._vote("arena_port")
+	await get_tree().create_timer(2.5 if guest else 4.0).timeout
+	_check(m.votes_for("arena_port") == 1 and m.next_map() == "arena_port", "the guest's vote reached everybody")
+	if not guest:
+		(Game._screen as MatchScreen)._again()
+	var wait := 40.0
+	while wait > 0.0 and not (Game.in_match() and Game.mode == Game.Mode.PLAYING and Game.level.arena != m):
+		await get_tree().process_frame
+		wait -= get_process_delta_time()
+	_check(Game.in_match() and Game.level.arena.config.map == "arena_port", "the next round is on the map that was voted for")
+	# Long enough for the other side to arrive too.
+	await get_tree().create_timer(6.0).timeout
+	_check(Game.level.arena.humans() == 2, "and both are in it")
 
 
 func _check(ok: bool, what: String) -> void:

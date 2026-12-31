@@ -125,6 +125,13 @@ func _ready() -> void:
 			q._setup(false)
 			break
 		await _shot("hold_menu")
+	elif set_name == "vote":
+		await Game.start_match({"map": "arena_town", "mode": "teams", "fighters": 12, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
+		var vm := Game.level.arena
+		Net.event.rpc("over", {"roster": vm.roster, "winner": "team0", "awards": {}})
+		await _idle(1.0)
+		vm.vote(vm.me, "arena_port")
+		await _shot("vote")
 	elif set_name == "intro":
 		for c: Array in [["arena_town", "teams"], ["arena_lake", "zones"]]:
 			await Game.start_match({"map": c[0], "mode": c[1], "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})

@@ -23,8 +23,8 @@ start match_port "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=are
 start match_gun_game "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --mode=guns --seconds=90
 start match_zones "${RUN[@]}" --headless --fixed-fps 60 -- --tool=arena --map=arena_lake --mode=zones --seconds=90
 start menus "${RUN[@]}" --headless -- --tool=menus
-start online_host "${RUN[@]}" --headless -- --tool=arena --host --seconds=45
-start online_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --seconds=30
+start online_host "${RUN[@]}" --headless -- --tool=arena --host --seconds=45 --end=36
+start online_guest "${RUN[@]}" --headless -- --tool=arena --join=127.0.0.1 --seconds=60
 finish
 start render_forward_plus "${RUN[@]}" --disable-vsync --resolution 1600x900 -- --tool=render_check --expect=forward_plus --preset=desktop_high --windowed --fps=0
 start render_mobile "${RUN[@]}" --disable-vsync --rendering-method mobile --resolution 1194x834 -- --tool=render_check --expect=mobile --preset=mobile_high --platform=ipad --touch --windowed --fps=0

@@ -276,6 +276,13 @@ func mark(at: Vector3, foe: int) -> void:
 			arena().calls.make(uid, at, foe, Time.get_ticks_msec() * 0.001)
 
 
+## A wish for the next map.
+@rpc("any_peer", "call_remote", "reliable")
+func vote(map: String) -> void:
+	if multiplayer.is_server() and arena():
+		arena().vote(arena().uid_of(multiplayer.get_remote_sender_id()), map)
+
+
 ## What a shot looked like. Clients tell the host, and the host tells everybody else.
 @rpc("any_peer", "call_remote", "unreliable", 2)
 func shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> void:

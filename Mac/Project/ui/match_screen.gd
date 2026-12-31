@@ -1,6 +1,9 @@
 class_name MatchScreen
 extends Control
-## Final standings.
+## Final standings, and a vote on where to play next.
+
+var _start: Button
+var _cards := {}  # map -> its card
 
 
 func _ready() -> void:
@@ -13,9 +16,12 @@ func _ready() -> void:
 	var v := UiKit.column(5)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-	v.custom_minimum_size.x = 640
+	# The goals need 565 and the maps 200. The standings take what is left on this screen.
+	var edge := UiKit.insets(self)
+	var wide := clampf(get_viewport_rect().size.x - edge.x - edge.z - 565 - 200 - 80, 400, 640)
+	v.custom_minimum_size.x = wide
 	var both := HBoxContainer.new()
-	both.add_theme_constant_override("separation", 48)
+	both.add_theme_constant_override("separation", 40)
 	m.add_child(both)
 	both.add_child(v)
 	# What this player did sits beside the standings, so twelve fighters still fit on a small screen.
@@ -31,8 +37,8 @@ func _ready() -> void:
 		v.add_child(UiKit.text("Your team %d     Their team %d" % [a.team_score(mine), a.team_score(1 - mine)], 24, UiKit.AMBER))
 	v.add_child(UiKit.rule(UiKit.AMBER, 2))
 	var table := Control.new()
-	table.custom_minimum_size = Vector2(640, 34.0 * (a.listed().size() + 1))
-	table.draw.connect(func(): ArenaHud.draw_scores(table, a, Vector2.ZERO, 640.0))
+	table.custom_minimum_size = Vector2(wide, 34.0 * (a.listed().size() + 1))
+	table.draw.connect(func(): ArenaHud.draw_scores(table, a, Vector2.ZERO, wide))
 	v.add_child(table)
 	var did := a.mine
 	own.add_child(UiKit.text("Your match", 24, UiKit.INK, 0.3))
@@ -56,21 +62,69 @@ func _ready() -> void:
 	v.add_child(UiKit.gap(14))
 	var first: Button
 	if Net.is_host():
-		first = UiKit.button("Play again", _again.bind(false))
+		first = UiKit.button("Play again", _again)
+		_start = first
 		v.add_child(first)
-		v.add_child(UiKit.button("Next map", _again.bind(true)))
 	else:
-		v.add_child(UiKit.text("Waiting for the host to start another round", 20, UiKit.DIM))
+		v.add_child(UiKit.text("Vote for the next map. The host starts the round.", 20, UiKit.DIM))
 	var out := UiKit.button("Leave", func(): Game.to_menu())
 	v.add_child(out)
 	(first if first else out).grab_focus.call_deferred()
+	both.add_child(_maps())
+	a.voted.connect(_count)
+	_count()
 
 
-func _again(next: bool) -> void:
+## One card for every map. Pressing one votes for it, and with nobody else about that decides.
+func _maps() -> Control:
+	var col := UiKit.column(8)
+	col.alignment = BoxContainer.ALIGNMENT_CENTER
+	col.add_child(UiKit.text("Next map", 24, UiKit.INK, 0.3))
+	for map: String in ArenaMatch.MAPS:
+		var b := UiKit.button("", _vote.bind(map), 22)
+		b.custom_minimum_size = Vector2(200, 84)
+		b.clip_contents = true
+		var view := TextureRect.new()
+		view.texture = load("res://assets/loading/%s.webp" % map)
+		view.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		view.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		view.modulate = Color(0.62, 0.64, 0.68)
+		view.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		view.show_behind_parent = true
+		b.add_child(UiKit.full(view))
+		var name_ := UiKit.shadowed(UiKit.text(ArenaMatch.MAPS[map].title, 21, UiKit.INK, 0.35))
+		name_.position = Vector2(12, 50)
+		b.add_child(name_)
+		var tally := UiKit.shadowed(UiKit.text("", 19, UiKit.AMBER, 0.4))
+		tally.position = Vector2(12, 6)
+		b.add_child(tally)
+		b.focus_entered.connect(func(): view.modulate = Color.WHITE)
+		b.focus_exited.connect(func(): view.modulate = Color(0.62, 0.64, 0.68))
+		_cards[map] = tally
+		col.add_child(b)
+	return col
+
+
+func _vote(map: String) -> void:
+	if Net.is_host():
+		Game.level.arena.vote(Game.level.arena.me, map)
+	else:
+		Net.vote.rpc_id(1, map)
+
+
+func _count() -> void:
+	var a := Game.level.arena
+	for map in _cards:
+		var n := a.votes_for(map)
+		var own: bool = a.votes.get(a.me, "") == map
+		_cards[map].text = "" if n == 0 else "Your choice" if own and a.humans() < 2 else "%d %s%s" % [n, "vote" if n == 1 else "votes", ", yours too" if own and n > 1 else ", yours" if own else ""]
+	if _start:
+		_start.text = "Play again" if a.next_map() == a.config.map else "Play %s" % ArenaMatch.MAPS[a.next_map()].title
+
+
+func _again() -> void:
 	var c: Dictionary = Game.level.arena.config.duplicate()
-	if next:
-		var maps := ArenaMatch.MAPS.keys()
-		c.map = maps[(maps.find(c.map) + 1) % maps.size()]
+	c.map = Game.level.arena.next_map()
 	c.seed = randi() & 0x7fffffff
 	Net.config = c
 	if Net.online:

@@ -1267,6 +1267,23 @@ func test_match_rules() -> void:
 	m.roster[m.me].kills = 5
 	m._check_end()
 	check(m.over and m.did_win() and Game._screen is MatchScreen, "reaching the goal ends the match and shows the result")
+	# The vote for the next map
+	equal(m.next_map(), m.config.map, "without votes the same map comes again")
+	m.vote(m.me, "arena_port")
+	equal([m.next_map(), m.votes_for("arena_port")], ["arena_port", 1], "one vote decides when nobody else votes")
+	m.vote(m.me, "arena_lake")
+	equal([m.next_map(), m.votes_for("arena_port")], ["arena_lake", 0], "a second vote takes the place of the first")
+	m.vote(m.me, "res://secret.tscn")
+	m.vote(4242, "arena_town")
+	for u in m.roster:
+		if m.roster[u].bot:
+			m.vote(u, "arena_town")
+	equal(m.next_map(), "arena_lake", "unknown maps, strangers and bots do not count")
+	m.vote(foe, "arena_town")
+	check(m.next_map() in ["arena_lake", "arena_town"], "a tie still gives one of the two")
+	m.vote(m.me, "arena_lake")
+	m.vote(foe, "arena_town")
+	equal(m.next_map(), m.config.map, "voting for the same map again takes the vote back")
 
 
 func test_gun_game() -> void:

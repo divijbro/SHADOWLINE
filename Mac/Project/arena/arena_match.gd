@@ -3,6 +3,7 @@ extends Node
 ## One match: who is in it, the score, spawning, damage and the clock. The host runs the rules and
 ## clients follow. A match against bots alone is a hosted match with nobody connected, so both use this code.
 
+signal voted
 signal feed(killer: String, victim: String, gun: int, head: bool, colors: Array)
 
 const MODES := {"teams": "Team deathmatch", "solo": "Free for all", "guns": "Gun game", "zones": "Zones", "flags": "Capture the flag", "waves": "Hold out", "practice": "Practice range"}
@@ -80,6 +81,7 @@ var _calm: Dictionary = {}  # uid -> seconds since last hurt
 ## Host only: who hurt whom in this life, for assists. uid hurt -> {uid who did it: damage}.
 var _hurt_by: Dictionary = {}
 var _safe: Dictionary = {}  # uid -> seconds of spawn protection
+var votes := {}  # uid -> the map they would like next, once the match is over
 var _witness := Witness.new()
 var _budget: Dictionary = {}  # uid -> damage a client may still claim
 var _send := 0.0
@@ -723,6 +725,9 @@ func on_event(kind: String, d: Dictionary) -> void:
 		"chat":
 			if roster.has(d.uid):
 				Net.chatted.emit(str(roster[d.uid].name), Net.clean_text(str(d.text)), color_of(d.uid))
+		"votes":
+			votes = d.votes if d.get("votes") is Dictionary else {}
+			voted.emit()
 		"over":
 			roster = d.roster
 			winner = d.winner
@@ -735,6 +740,36 @@ func on_event(kind: String, d: Dictionary) -> void:
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()
+
+
+## A wish for the next map, on the host. Asking for the same map again takes the wish back.
+func vote(uid: int, map: String) -> void:
+	if not over or not MAPS.has(map) or not roster.has(uid) or roster[uid].bot:
+		return
+	var now := votes.duplicate()
+	if now.get(uid, "") == map:
+		now.erase(uid)
+	else:
+		now[uid] = map
+	Net.event.rpc("votes", {"votes": now})
+
+
+## How many of the people still here want a map.
+func votes_for(map: String) -> int:
+	return votes.keys().filter(func(u): return roster.has(u) and votes[u] == map).size()
+
+
+## The map most people want, or the one just played. When two are level, the one listed after it comes first.
+func next_map() -> String:
+	var all := MAPS.keys()
+	var best: String = config.map
+	var most := 0
+	for i in all.size():
+		var map: String = all[(all.find(config.map) + 1 + i) % all.size()]
+		if votes_for(map) > most:
+			most = votes_for(map)
+			best = map
+	return best
 
 
 ## Calls out takedowns that follow each other within four seconds.
