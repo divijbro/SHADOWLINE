@@ -22,6 +22,7 @@ var _tap := 0.0
 var _climb := 0.0
 var scope_step := 0
 var grenades := 2
+var smokes := 1
 var _helped: Node3D  # the enemy the aiming help is about, or null
 var _help := 0.0  # how close the crosshair is to them, 0 to 1
 var _help_wait := 0.0
@@ -88,7 +89,7 @@ func _find_help() -> void:
 			continue
 		# As wide as a person at that distance, and a little more.
 		var near := 1.0 - ahead.angle_to(to) / (atan(0.75 / d) + deg_to_rad(1.8))
-		if near > _help and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, f.aim_point(), 1)).is_empty():
+		if near > _help and not arena.hidden(from, f.aim_point()) and get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, f.aim_point(), 1)).is_empty():
 			_help = near
 			_helped = f
 
@@ -216,6 +217,7 @@ func rise(at: Vector3, face: float, _gun: int) -> void:
 	select(gun)
 	reloading = 0.0
 	grenades = 0 if arena and arena.fixed_gun(uid) >= 0 else int(Arsenal.FRAG.mag)
+	smokes = 0 if arena and arena.fixed_gun(uid) >= 0 else int(Arsenal.SMOKE.mag)
 	collision_layer = 2
 	controls_on = Game.mode == Game.Mode.PLAYING or Game.mode == Game.Mode.LOADING
 	set_tool_shown(true)
@@ -258,17 +260,27 @@ func fire() -> void:
 
 ## Throws a grenade the way you look, a little upwards.
 func throw_decoy() -> void:
-	if dead or arena == null or arena.over or grenades <= 0 or _throw_wait > 0.0:
-		return
-	grenades -= 1
+	if grenades > 0 and _toss(Arsenal.FRAG_ID):
+		grenades -= 1
+
+
+func throw_smoke() -> void:
+	if smokes > 0 and _toss(Arsenal.SMOKE_ID):
+		smokes -= 1
+
+
+func _toss(kind: int) -> bool:
+	if dead or arena == null or arena.over or _throw_wait > 0.0:
+		return false
 	_throw_wait = 0.8
 	_next_shot = maxf(_next_shot, 0.45)
 	_kick = 1.2
 	var ahead := -cam.global_basis.z
 	var from := cam.global_position + ahead * 0.35 + cam.global_basis.x * 0.15
-	var speed: Vector3 = ahead * float(Arsenal.FRAG.velocity) + Vector3.UP * 3.2 + Vector3(velocity.x, 0, velocity.z) * 0.5
+	var speed: Vector3 = ahead * float(Arsenal.gun(kind).velocity) + Vector3.UP * 3.2 + Vector3(velocity.x, 0, velocity.z) * 0.5
 	Audio.play("jump", -4.0, 1.5, "Effects")
-	arena.fired(uid, Arsenal.FRAG_ID, from, PackedVector3Array([from + speed]), [])
+	arena.fired(uid, kind, from, PackedVector3Array([from + speed]), [])
+	return true
 
 
 ## A blow with the gun in hand. It works while reloading, and with an empty magazine.
@@ -303,10 +315,11 @@ static func reach_for(who: Node3D, m: ArenaMatch, from: Vector3, ahead: Vector3)
 	return best
 
 
-## A medical kit also hands back one grenade.
+## A medical kit also hands back one grenade, and the smoke.
 func stock_up() -> void:
 	if arena.fixed_gun(uid) < 0:
 		grenades = mini(grenades + 1, int(Arsenal.FRAG.mag))
+		smokes = int(Arsenal.SMOKE.mag)
 	Audio.play("power_up", -10.0, 1.4, "Effects")
 	Events.notice.emit("Medical kit")
 
@@ -382,6 +395,8 @@ func _physics_process(delta: float) -> void:
 		reload()
 	if controls_on and Input.is_action_just_pressed("mark"):
 		arena.mark(self)
+	if controls_on and Input.is_action_just_pressed("smoke"):
+		throw_smoke()
 	if controls_on and Input.is_action_just_pressed("strike"):
 		strike()
 	if down and not _held:

@@ -13,22 +13,26 @@ var _glow: MeshInstance3D
 var _rest := 0.0
 
 
-static func throw(m: ArenaMatch, by: int, from: Vector3, speed: Vector3) -> void:
+static func throw(m: ArenaMatch, by: int, from: Vector3, speed: Vector3, kind := Arsenal.FRAG_ID) -> void:
 	var g := Grenade.new()
 	g.arena = m
 	g.uid = by
-	g.gun = Arsenal.FRAG_ID
+	g.gun = kind
 	g.velocity = speed.limit_length(30.0)
-	g._fuse = Arsenal.FRAG.fuse
+	g._fuse = Arsenal.gun(kind).fuse
 	m.get_parent().add_child(g)
 	g.global_position = from
 	g.reset_physics_interpolation()
 
 
 func _ready() -> void:
-	add_to_group("grenade")
+	var smoke := gun == Arsenal.SMOKE_ID
+	# Bots run from what is in this group, and the screen warns of it.
+	if not smoke:
+		add_to_group("grenade")
+	var shell := "paint_teal" if smoke else "armor"
 	var s := Shapes.Sculpt.new()
-	s.bar(Vector3(0, -0.045, 0), Vector3(0, 0.045, 0), 0.036, 0.036, "armor")
+	s.bar(Vector3(0, -0.045, 0), Vector3(0, 0.045, 0), 0.036, 0.036, shell)
 	s.bar(Vector3(0, 0.045, 0), Vector3(0, 0.065, 0), 0.036, 0.018, "armor")
 	s.bar(Vector3(0, -0.065, 0), Vector3(0, -0.045, 0), 0.018, 0.036, "armor")
 	s.bar(Vector3(0, 0.06, 0), Vector3(0, 0.095, 0), 0.014, 0.014, "metal_bare")
@@ -44,7 +48,7 @@ func _ready() -> void:
 	dot.rings = 4
 	_glow.mesh = dot
 	_glow.position.y = 0.105
-	_glow.material_override = Kit.glow(Color(1.0, 0.18, 0.08), 6.0)
+	_glow.material_override = Kit.glow(Color(0.7, 0.9, 1.0) if smoke else Color(1.0, 0.18, 0.08), 6.0)
 	add_child(_glow)
 
 
@@ -52,6 +56,11 @@ func _physics_process(delta: float) -> void:
 	_fuse -= delta
 	# The light blinks faster as time runs out.
 	_glow.visible = fmod(_fuse, 0.12 if _fuse < 0.8 else 0.36) < 0.09
+	if _fuse <= 0.0 and gun == Arsenal.SMOKE_ID:
+		queue_free()
+		Smoke.spread(arena, global_position)
+		Audio.play_at("valve", global_position, -4.0, 1.5)
+		return
 	if _fuse <= 0.0:
 		_burst(global_position + Vector3.UP * 0.1)
 		return

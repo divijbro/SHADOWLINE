@@ -39,6 +39,7 @@ func bind(p: Player) -> void:
 				b.action = to[0]
 				b.icon = to[1]
 		_layout.buttons.append({"action": "decoy", "x": 0.72, "y": 0.74, "r": 34, "icon": "frag"})
+		_layout.buttons.append({"action": "smoke", "x": 0.72, "y": 0.59, "r": 30, "icon": "smoke"})
 		_layout.buttons.append({"action": "strike", "x": 0.62, "y": 0.86, "r": 32, "icon": "strike"})
 		if p.arena == null or p.arena.teams():
 			_layout.buttons.append({"action": "mark", "x": 0.62, "y": 0.68, "r": 30, "icon": "mark"})
@@ -161,6 +162,9 @@ func _icon(kind: String, p: Vector2, k: float, c: Color) -> void:
 			draw_circle(p + Vector2(0, 0.22) * k, k * 0.62, c)
 			draw_rect(Rect2(p + Vector2(-0.22, -0.78) * k, Vector2(0.44, 0.34) * k), c)
 			draw_line(p + Vector2(0.2, -0.72) * k, p + Vector2(0.72, -0.2) * k, c, 2.5, true)
+		"smoke":
+			for o: Array in [[-0.45, 0.2, 0.42], [0.4, 0.22, 0.45], [0.0, -0.2, 0.55]]:
+				draw_circle(p + Vector2(o[0], o[1]) * k, k * o[2], c)
 		"strike":
 			# A blow landing: three short lines spreading from a point.
 			draw_line(p + Vector2(-0.9, 0.7) * k, p + Vector2(-0.05, 0.05) * k, c, 5.0, true)

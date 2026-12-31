@@ -52,6 +52,7 @@ func _ready() -> void:
 	var spoke := false
 	var pointed := 0.0
 	var marks := 0
+	var clouds := {}
 	while t < seconds and not m.over:
 		await get_tree().physics_frame
 		# A host waits a moment, because someone who has just joined may still be loading.
@@ -64,6 +65,8 @@ func _ready() -> void:
 		if a.has("end") and a.has("host") and t > float(a.end):
 			Net.event.rpc("over", {"roster": m.roster, "winner": "draw", "awards": {}})
 		most = maxi(most, m.humans())
+		for cloud in m.smokes:
+			clouds[cloud.get_instance_id()] = true
 		marks += int(m.calls.list.has(m.me))
 		for uid in m.units:
 			var u: Node3D = m.units[uid]
@@ -130,6 +133,7 @@ func _ready() -> void:
 	print("after %.0f s: %d fighters, %d kills, %d deaths, %d of 10 guns seen, player fired %d, lowest %.2f m" % [t, m.roster.size(), kills, deaths, fired.size(), claims, worst_y])
 	if m.teams():
 		print("bots spent %d%% of their time within 9 m of someone on their side" % roundi(100.0 * side_by_side / maxf(alive, 0.01)))
+	print("%d smoke clouds" % clouds.size())
 	print("bots spent %d%% of their time above 2.3 m" % roundi(100.0 * upstairs / alive))
 	if m._witness.believed + m._witness.refused > 0:
 		print("shots from other devices: %d believed, %d refused" % [m._witness.believed, m._witness.refused])

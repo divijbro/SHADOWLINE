@@ -32,6 +32,8 @@ var health := Arsenal.HEALTH
 var full := Arsenal.HEALTH
 var heavy := false  # see Waves
 var _nades := 2
+var _smokes := 1
+var _smoke_wait := 0.0
 var _mark: Fuel  # a barrel worth shooting instead of the enemy beside it
 var _mark_wait := 0.0
 var _hit_from := Vector3.ZERO
@@ -166,6 +168,7 @@ func rise(at: Vector3, face: float, with_gun: int) -> void:
 	if with_gun >= 0:
 		_carry(with_gun)
 	_nades = 2
+	_smokes = 1
 	if driven:
 		_foe = 0
 		_order_left = 0.0
@@ -316,6 +319,8 @@ func _drive(delta: float) -> void:
 	_shoot(delta, s, foe if visible_now else null)
 	if foe == null or not visible_now:
 		_throw(delta)
+	else:
+		_cloak(delta, foe)
 	_walk(delta, s, foe if visible_now else null)
 
 
@@ -339,7 +344,7 @@ func _look_around(s: Dictionary) -> void:
 		if d > best_d or (ahead.dot(to.normalized()) < 0.25 and to.length() > 5.0 and u != _foe):
 			continue
 		var q := PhysicsRayQueryParameters3D.create(eye_point(), f.aim_point(), 1)
-		if space.intersect_ray(q).is_empty():
+		if space.intersect_ray(q).is_empty() and not arena.hidden(eye_point(), f.aim_point()):
 			best = u
 			best_d = d
 	if best:
@@ -432,6 +437,24 @@ func _use_mark(delta: float, foe: Node3D) -> bool:
 					_mark = b
 					break
 	return _mark != null
+
+
+## Puts smoke between itself and an enemy, to get away when badly hurt or to bring a flag home.
+func _cloak(delta: float, foe: Node3D) -> void:
+	_smoke_wait -= delta
+	if _smokes <= 0 or _smoke_wait > 0.0 or foe == null or heavy or arena.fixed_gun(uid) >= 0:
+		return
+	var carries: bool = arena.flags != null and arena.flags.carrying(uid)
+	if not carries and health > full * 0.4:
+		return
+	_smoke_wait = 2.0
+	var to := foe.global_position - global_position
+	if to.length() < 6.0 or _rng.randf() > [0.1, 0.3, 0.5, 0.65][skill]:
+		return
+	_smokes -= 1
+	var from := eye_point()
+	var ahead := Vector3(to.x, 0, to.z).normalized()
+	arena.fired(uid, Arsenal.SMOKE_ID, from + ahead * 0.4, PackedVector3Array([from + ahead * 0.4 + ahead * 5.0 + Vector3.UP * 1.0]), [])
 
 
 ## Throws a grenade at the place an enemy was last seen, over whatever they hid behind.

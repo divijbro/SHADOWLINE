@@ -14,6 +14,7 @@ const TIPS := [
 	{"id": "barrel", "after": 20.0, "text": "Red barrels explode. Shoot one when an enemy is beside it", "keys": []},
 	{"id": "mark", "after": 16.0, "text": "%s points out an enemy, or a place your team should hold", "keys": ["mark"], "touch": "The pin button points out an enemy, or a place your team should hold"},
 	{"id": "frag", "after": 25.0, "text": "%s throws a grenade over cover", "keys": ["decoy"], "touch": "The grenade button throws one over cover"},
+	{"id": "smoke", "after": 30.0, "text": "%s throws smoke. Nobody sees through it, bots included", "keys": ["smoke"], "touch": "The cloud button throws smoke. Nobody sees through it, bots included"},
 	{"id": "strike", "after": 0.0, "text": "%s strikes with your gun up close, even while reloading", "keys": ["strike"], "touch": "The strike button hits with your gun up close"},
 	{"id": "slide", "after": 35.0, "text": "Press %s while sprinting to slide", "keys": ["crouch"], "touch": "Press crouch while sprinting to slide"},
 	{"id": "goals", "after": 50.0, "text": "%s shows the score and your three goals", "keys": ["scores"], "touch": "Your three goals are in the pause menu"},
@@ -90,6 +91,7 @@ func _done(id: String, p: ArenaPlayer, m: ArenaMatch) -> bool:
 		"barrel": return m.mine.barrels > 0
 		"frag": return m.fixed_gun(p.uid) < 0 and p.grenades < int(Arsenal.FRAG.mag)
 		"slide": return p.slide > 0.0
+		"smoke": return m.fixed_gun(p.uid) < 0 and p.smokes < int(Arsenal.SMOKE.mag)
 		"mark": return m.calls.list.has(p.uid)
 		"strike": return p.strikes > 0
 		"goals": return Input.is_action_pressed("scores")
@@ -103,6 +105,7 @@ func _helps(id: String, p: ArenaPlayer, m: ArenaMatch) -> bool:
 		"barrel": return m.fuel.any(func(b): return b.full and b.global_position.distance_to(p.global_position) < 16.0 and p.cam.is_position_in_frustum(b.global_position))
 		"mark": return m.teams() and not m.practice()
 		"frag": return p.grenades > 0
+		"smoke": return p.smokes > 0 and p.health < p.max_health() * 0.8
 		"strike": return m.units.values().any(func(u): return not u.dead and m.enemies(p.uid, u.uid) and u.global_position.distance_to(p.global_position) < 4.0 and p.cam.is_position_in_frustum(u.aim_point()))
 		"goals": return not m.goals.is_empty()
 	return true

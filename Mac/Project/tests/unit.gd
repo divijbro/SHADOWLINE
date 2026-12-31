@@ -1518,6 +1518,61 @@ func test_faint_sun_rays_are_skipped() -> void:
 	check(Settings.PRESETS.desktop_high.ssr and not Settings.PRESETS.desktop_high.ssr_dry and Settings.PRESETS.desktop_ultra.ssr_dry, "High mirrors wet ground only, Ultra all of it")
 
 
+func test_smoke() -> void:
+	await Game.start_match({"map": "arena_yard", "mode": "teams", "fighters": 4, "minutes": 5, "skill": 2})
+	var m := Game.level.arena
+	var p := Game.level.player as ArenaPlayer
+	m.set_physics_process(false)
+	for u in m.units.values():
+		u.stand_by()
+	var foe: int = m.roster.keys().filter(func(u): return m.enemies(m.me, u))[0]
+	var f: Fighter = m.units[foe]
+	var a := Vector3(0, 61, 0)
+	var b := Vector3(0, 61, -20)
+	Smoke.spread(m, Vector3(0, 60, -10))
+	var s := m.smokes[0]
+	check(not m.hidden(a, b), "smoke needs a moment to open")
+	s.age = 3.0
+	check(m.hidden(a, b) and m.hidden(b, a), "then it hides both sides from each other")
+	check(not m.hidden(a, Vector3(12, 61, -20)), "whoever goes round it sees again")
+	check(m.hidden(a, Vector3(0, 61, -10)), "somebody inside is hidden")
+	check(not m.hidden(Vector3(0, 61, -10), Vector3(0, 61, -10.8)), "but not from arm's reach")
+	p.global_position = Vector3(0, 60, 0)
+	f.global_position = Vector3(0, 60, -20)
+	f.yaw = PI
+	f._foe = 0
+	f._look_around(Fighter.SKILL[2])
+	equal(f._foe, 0, "bots do not see through it")
+	check(not m.calls.make(m.me, f.global_position, foe, 50.0), "nor can anybody be pointed out through it")
+	s.age = Smoke.LIFE - 0.3
+	f._look_around(Fighter.SKILL[2])
+	equal(f._foe, m.me, "when it is gone they do")
+	s.free()
+	check(m.smokes.is_empty(), "and nothing is left of it")
+	# Throwing.
+	p.dead = false
+	p.smokes = 1
+	p._throw_wait = 0.0
+	p.throw_smoke()
+	equal(p.smokes, 0, "one each life")
+	p._throw_wait = 0.0
+	p.throw_smoke()
+	var thrown := m.get_parent().find_children("*", "Grenade", true, false)
+	equal(thrown.size(), 1, "and no more")
+	check(not thrown[0].is_in_group("grenade"), "nobody runs from it")
+	p.stock_up()
+	equal(p.smokes, 1, "a medical kit gives it back")
+	# A bot that is badly hurt covers itself.
+	f._smokes = 1
+	f.health = f.full * 0.3
+	for i in 60:
+		f._cloak(2.1, p)
+	equal(f._smokes, 0, "bots use theirs when badly hurt")
+	m.health[m.me] = Arsenal.HEALTH
+	m.on_hits(77, Arsenal.SMOKE_ID, [[m.me, 50.0, false]])
+	equal(m.health[m.me], Arsenal.HEALTH, "and it never hurts")
+
+
 func test_addresses() -> void:
 	equal(Net.split_address(" 192.168.1.20 "), ["192.168.1.20", Net.PORT], "an address alone uses the game's port")
 	equal(Net.split_address("play.example.com:5000"), ["play.example.com", 5000], "an address can name another")

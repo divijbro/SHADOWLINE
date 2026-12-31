@@ -182,6 +182,7 @@ func _draw() -> void:
 	var c := size / 2
 	var ins := UiKit.insets(self)
 	var touch := Settings.is_touch()
+	_inside_smoke(p, a)
 	_calls(p, a)
 	_names(p, a)
 	if not p.dead:
@@ -238,6 +239,11 @@ func _draw() -> void:
 			var ink := Color(UiKit.INK, 0.95 if i < p.grenades else 0.22)
 			draw_circle(at, 7.0, ink)
 			draw_rect(Rect2(at + Vector2(-3, -12), Vector2(6, 5)), ink)
+		# The smoke is a small canister beside them.
+		var can := Vector2(ax - 12 - Arsenal.FRAG.mag * 22, ay - 92) if not touch else Vector2(ax + 20 + Arsenal.FRAG.mag * 22, ay - 27)
+		var pale := Color(0.62, 0.86, 0.95, 0.95 if p.smokes > 0 else 0.22)
+		draw_rect(Rect2(can + Vector2(-5, -8), Vector2(10, 15)), pale)
+		draw_rect(Rect2(can + Vector2(-2, -13), Vector2(4, 4)), pale)
 	if p.reloading > 0.0:
 		draw_rect(Rect2(ax - 160, ay - 6, 160, 5), Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(ax - 160, ay - 6, 160 * (1.0 - p.reloading / g.reload), 5), UiKit.AMBER)
@@ -309,6 +315,14 @@ static func goal_line(c: Dictionary) -> String:
 
 
 ## A live grenade close by gets a marker, on the grenade itself or at the edge of the view.
+## From inside a cloud nobody sees out, whatever the graphics level.
+func _inside_smoke(p: ArenaPlayer, a: ArenaMatch) -> void:
+	for s in a.smokes:
+		var deep := 1.0 - s.middle().distance_to(p.cam.global_position) / (Smoke.REACH * 0.86)
+		if deep > 0.0:
+			draw_rect(Rect2(Vector2.ZERO, size), Color(s.color() * 0.78, minf(deep * 3.0, 0.9) * s.thickness()))
+
+
 func _grenades(p: ArenaPlayer, a: ArenaMatch, c: Vector2) -> void:
 	if p.dead:
 		return
@@ -563,6 +577,8 @@ func _names(p: ArenaPlayer, a: ArenaMatch) -> void:
 			if mid.distance_to(size / 2) > 60.0:
 				continue
 			var ray := PhysicsRayQueryParameters3D.create(p.cam.global_position, u.aim_point(), 1)
+			if a.hidden(p.cam.global_position, u.aim_point()):
+				continue
 			if not u.get_world_3d().direct_space_state.intersect_ray(ray).is_empty():
 				continue
 			_on_foe = _on_foe or mid.distance_to(size / 2) < maxf(12.0, size.y * 0.45 / maxf(p.cam.global_position.distance_to(u.global_position) * tan(deg_to_rad(p.cam.fov * 0.5)), 0.5) * 0.6)

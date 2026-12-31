@@ -148,6 +148,26 @@ func _ready() -> void:
 			await Game.start_match({"map": c[0], "mode": c[1], "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 			await _idle(1.3)
 			await _shot("intro_" + c[1])
+	elif set_name == "smoke":
+		Settings.data.game.tips = false
+		for c: Array in [["arena_town", "midday"], ["arena_yard", "midday"], ["arena_lake", "night"], ["arena_hall", "midday"]]:
+			await Game.start_match({"map": c[0], "mode": "teams", "fighters": 6, "seed": 7, "day": 0, "time": c[1], "weather": "clear"})
+			var sm := Game.level.arena
+			var sp := Game.level.player as ArenaPlayer
+			sm.set_physics_process(false)
+			for u in sm.units.values():
+				u.stand_by()
+			var ahead := Basis(Vector3.UP, sp.yaw) * Vector3.FORWARD
+			Game._arena_hud._intro_left = 0.0
+			Smoke.spread(sm, sp.global_position + ahead * 8.0)
+			sm.smokes[0].age = 0.5
+			await _idle(0.02)
+			await _shot("smoke_open_" + c[0])
+			sm.smokes[0].age = 4.0
+			await _shot("smoke_" + c[0])
+			if c[0] == "arena_town":
+				sm.smokes[0].global_position = sp.global_position + ahead * 1.6
+				await _shot("smoke_inside")
 	elif set_name == "strike":
 		await Game.start_match({"map": "arena_town", "mode": "practice", "fighters": 8, "seed": 7, "day": 0, "time": "midday", "weather": "clear"})
 		var p := Game.level.player as ArenaPlayer

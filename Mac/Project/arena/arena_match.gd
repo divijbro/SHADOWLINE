@@ -71,6 +71,7 @@ var _rings: Array[ZoneRing] = []
 var supplies: Array[Supply] = []
 var _supply_due: Array[float] = []  # host only: seconds until each comes back
 var fuel: Array[Fuel] = []
+var smokes: Array[Smoke] = []
 var calls := Callouts.new(self)
 var heard: Dictionary = {}  # uid -> when they last fired, for the radar
 var _run := 0  # takedowns in quick succession
@@ -274,6 +275,14 @@ static func zone_places(from: Array[Transform3D], centre := Vector3.ZERO) -> Arr
 				far = d
 				ends = [a.origin, b.origin]
 	return [ends[0], centre, ends[1]]
+
+
+## Whether smoke hides one point from another.
+func hidden(from: Vector3, to: Vector3) -> bool:
+	var deep := 0.0
+	for s in smokes:
+		deep += s.between(from, to)
+	return deep > Smoke.DEEP
 
 
 func in_zone(i: int, u: Node3D) -> bool:
@@ -963,7 +972,7 @@ static func pack(u: Node3D) -> PackedFloat32Array:
 
 ## Called by whoever pulled the trigger, for their own shots.
 func fired(uid: int, gun: int, from: Vector3, ends: PackedVector3Array, claims: Array) -> void:
-	if uid == me and gun not in [Arsenal.FRAG_ID, Arsenal.BUTT_ID] and not Arsenal.gun(gun).get("projectile", false):
+	if uid == me and gun not in [Arsenal.FRAG_ID, Arsenal.BUTT_ID, Arsenal.SMOKE_ID] and not Arsenal.gun(gun).get("projectile", false):
 		mine.shots += 1
 		mine.hits += int(not claims.is_empty())
 	show_shot(uid, gun, from, ends)
@@ -1018,7 +1027,7 @@ func show_shot(uid: int, gun: int, from: Vector3, ends: PackedVector3Array) -> v
 				units[other].hear(from)
 	if g.has("fuse"):
 		if ends:
-			Grenade.throw(self, uid, from, ends[0] - from)
+			Grenade.throw(self, uid, from, ends[0] - from, gun)
 	elif g.get("projectile", false):
 		if ends:
 			Rocket.launch(self, uid, gun, from, (ends[0] - from).normalized(), start)
@@ -1043,6 +1052,7 @@ func _physics_process(delta: float) -> void:
 		if _refill <= 0.0:
 			_refill = 4.0
 			(_level.player as ArenaPlayer).grenades = int(Arsenal.FRAG.mag)
+			(_level.player as ArenaPlayer).smokes = int(Arsenal.SMOKE.mag)
 	if Net.is_host():
 		time_left -= delta
 		if _level.living:

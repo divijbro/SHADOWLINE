@@ -41,7 +41,7 @@ func pick(p: ArenaPlayer) -> Array:
 
 
 func _sees(from: Vector3, f: Node3D) -> bool:
-	return from.distance_to(f.aim_point()) < REACH and f.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, f.aim_point(), 1)).is_empty()
+	return from.distance_to(f.aim_point()) < REACH and not _match.hidden(from, f.aim_point()) and f.get_world_3d().direct_space_state.intersect_ray(PhysicsRayQueryParameters3D.create(from, f.aim_point(), 1)).is_empty()
 
 
 ## Host only. Checks a mark and passes it to the people on the same team, and to the bots.
