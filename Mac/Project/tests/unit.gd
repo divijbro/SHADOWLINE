@@ -1574,6 +1574,39 @@ func test_smoke() -> void:
 	equal(m.health[m.me], Arsenal.HEALTH, "and it never hurts")
 
 
+func test_match_of_the_day() -> void:
+	var seen := {}
+	for d in range(20000, 20060):
+		var c := Daily.plan(d)
+		equal(c, Daily.plan(d), "day %d is the same every time" % d)
+		var next := Daily.plan(d + 1)
+		check(c.map != next.map and c.mode != next.mode, "the day after differs")
+		check(ArenaMatch.checked(c).daily == d and Daily.words(c).length() > 20, "and it can be played")
+		seen[c.map + c.mode] = true
+	check(seen.size() >= 30, "every map meets every mode in a month")
+	var keep := [Profile.path, Profile.coins, Profile.career, Profile.daily]
+	Profile.path = "user://unit_daily.cfg"
+	Profile.daily = {"day": 0, "row": 0}
+	equal([Profile.win_daily(100), Profile.win_daily(100), Profile.win_daily(99)], [100, 0, 0], "a win pays once a day")
+	equal([Profile.win_daily(101), Profile.win_daily(102)], [125, 150], "days in a row pay more")
+	equal(Profile.win_daily(110), 100, "a gap starts again")
+	Profile.daily = {"day": 0, "row": 0}
+	Profile.read()
+	equal(Profile.daily, {"day": 110, "row": 1}, "it is remembered")
+	Profile.daily = {"day": 0, "row": 0}
+	await Game.start_match(Daily.plan(Daily.today()))
+	var m := Game.level.arena
+	m.set_physics_process(false)
+	m.on_event("over", {"roster": m.roster, "winner": "team%d" % m.roster[m.me].team if m.teams() else "uid%d" % m.me, "awards": {}})
+	equal(m.daily_pay, 100, "winning today's match pays")
+	check(m.earned >= 100, "into the coins of the match")
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	Profile.path = keep[0]
+	Profile.coins = keep[1]
+	Profile.career = keep[2]
+	Profile.daily = keep[3]
+
+
 func test_addresses() -> void:
 	equal(Net.split_address(" 192.168.1.20 "), ["192.168.1.20", Net.PORT], "an address alone uses the game's port")
 	equal(Net.split_address("play.example.com:5000"), ["play.example.com", 5000], "an address can name another")

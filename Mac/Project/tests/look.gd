@@ -30,6 +30,8 @@ func _ready() -> void:
 		await Game.to_menu()
 		await _shot("menu")
 		for q in Game._ui.find_children("*", "MainMenu", true, false) + ([Game._screen] if Game._screen is MainMenu else []):
+			q._daily()
+			await _shot("menu_daily")
 			q._setup(false)
 			await _shot("menu_match")
 			q._sky(false)

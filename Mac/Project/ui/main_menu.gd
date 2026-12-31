@@ -19,7 +19,9 @@ func _ready() -> void:
 	var rows := UiKit.column(0)
 	rows.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(rows)
-	rows.add_child(UiKit.gap(36))
+	# A phone is too low for all of the list below the title and air above it too.
+	var low := get_viewport_rect().size.aspect() > 2.0
+	rows.add_child(UiKit.gap(0 if low else 36))
 	rows.add_child(TitleMark.new())
 	rows.add_child(UiKit.gap(10))
 	rows.add_child(UiKit.text("Ten guns. Five maps. Every platform.", 21, UiKit.DIM))
@@ -36,7 +38,7 @@ func _ready() -> void:
 	_status = UiKit.wrap(UiKit.text("", 18, UiKit.AMBER), 620)
 	_status.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	rows.add_child(_status)
-	rows.add_child(UiKit.gap(18))
+	rows.add_child(UiKit.gap(2 if low else 18))
 	var foot := "Version %s   %s" % [ProjectSettings.get_setting("application/config/version"), Settings.PRESET_NAMES[Settings.active_name]]
 	if Settings.hardware.method == "gl_compatibility":
 		foot += "   Compatibility renderer"
@@ -73,7 +75,7 @@ func _root() -> void:
 	if is_instance_valid(Game.level) and Game.level.own_soldier:
 		Game.level.own_soldier.wear(Profile.look())
 	Net.listen(false)
-	var items := [["Play", _setup.bind(false)], ["Host for friends", _setup.bind(true)], ["Join a match", _join], ["Practice range", _practice]]
+	var items := [["Play", _setup.bind(false)], ["Match of the day", _daily], ["Host for friends", _setup.bind(true)], ["Join a match", _join], ["Practice range", _practice]]
 	items.append(["Guns and record", func(): _open(GunsPanel.new())])
 	items.append(["Locker     %d coins" % Profile.coins, func(): _open(LockerPanel.new())])
 	items.append(["Settings", _settings])
@@ -138,9 +140,24 @@ func _setup(hosting: bool) -> void:
 		_say(ArenaMatch.HINTS.waves if g.mode == "waves" else "You against bots. All ten guns are unlocked.")
 
 
+## Today's mix of map, rules, guns and sky.
+func _daily() -> void:
+	_badge.hide()
+	var day := Daily.today()
+	var c := Daily.plan(day)
+	_fill([["Start", func():
+		Net.config = c
+		Game.start_match(c)], ["Back", _root]])
+	_show_map(c.map)
+	var row: int = Profile.daily.row if Profile.daily.day >= day - 1 else 0
+	var won: bool = Profile.daily.day >= day
+	_say("%s\nBots: %s.\n%s%s" % [Daily.words(c), ArenaMatch.SKILLS[c.skill].to_lower(),
+		"You have won today's. A new one comes at midnight." if won else "Win it for %d extra coins." % Daily.pay(day, Profile.daily.day, Profile.daily.row),
+		"  %d days in a row." % row if row > 1 else ""])
+
+
 ## The chosen map, so that nobody has to know the places by name.
-func _show_map() -> void:
-	var id: String = Settings.data.game.map
+func _show_map(id: String = Settings.data.game.map) -> void:
 	var path := "res://assets/loading/%s.webp" % id
 	if _map:
 		_map.queue_free()

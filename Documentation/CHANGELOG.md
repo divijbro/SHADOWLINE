@@ -17,6 +17,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Five maps built for matches: Old Town, Turbine Hall, Switchyard, Stillwater and Long Quay
 - Long Quay is a container port: a ship at the quay, a crane astride it, containers to run through, and a way over the top by steps and gangways
 - The windows of Turbine Hall look out on snowy mountains and pines, under the sky and light of the moment
+- Match of the day: a new mix of map, rules, guns and sky for each date, the same on every device. Winning it pays 100 extra coins once a day, and up to 250 for days in a row
 - Smoke grenades: one each life, thrown with H, D-pad down or the cloud button. Nobody sees through the cloud, bots included. Bots use theirs to get away or to bring a flag home
 - High is a quarter to twice as fast outdoors, measured on an M5 MacBook. It leaves out what could hardly be seen: screen mirroring outdoors, sun rays too faint to notice, and the last bit of texture sharpness at a slant
 - Shadows on snow, logs and rough walls no longer show speckles, and Medium draws the shadows under roofs that it used to lose

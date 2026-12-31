@@ -51,6 +51,7 @@ var over := false
 var winner := ""
 var me := 0
 var earned := 0  # coins this device's player made in this match
+var daily_pay := 0  # what winning the match of the day added
 var levels := 0  # the level reached during this match, or 0
 ## What this device's player did, for the final screen.
 var mine := {"shots": 0, "hits": 0, "dealt": 0.0, "taken": 0.0, "heads": 0, "streak": 0, "kills": 0, "assists": 0, "doubles": 0, "far": 0, "frags": 0, "kits": 0, "kinds": {}, "slides": 0, "barrels": 0, "zones": 0, "flags": 0}
@@ -119,6 +120,8 @@ static func checked(c: Dictionary) -> Dictionary:
 		out.minutes = 30
 	if out.mode == "practice":
 		out.minutes = 30
+	if int(c.get("daily", 0)) > 0:
+		out.daily = int(c.daily)  # only what the winner is paid depends on it
 	out.merge(Climate.plan(c), true)
 	return out
 
@@ -750,6 +753,10 @@ func on_event(kind: String, d: Dictionary) -> void:
 				Profile.career.matches += 1
 				Profile.career.wins += int(did_win())
 			_earn(Wardrobe.PAY.finish + (Wardrobe.PAY.win if did_win() else 0) + (Wardrobe.PAY.award if awards.has(me) else 0))
+			if did_win() and not Net.online and config.get("daily", 0) == Daily.today():
+				daily_pay = Profile.win_daily(config.daily)
+				if daily_pay:
+					_earn(daily_pay)
 			for u in units.values():
 				u.stand_by()
 			Game.match_over()

@@ -30,6 +30,7 @@ var tips: Array = []  # tips already seen or no longer needed
 var survival := {"wave": 0, "score": 0}
 var coins := 0
 var career := Career.FRESH.duplicate()
+var daily := {"day": 0, "row": 0}  # the last match of the day won, and how many days in a row
 var guns := {}  # gun id -> takedowns with it, for mastery
 var owned := {"outfit": ["field"], "finish": ["factory"]}
 var worn := {"outfit": "field", "finish": "factory"}
@@ -55,6 +56,7 @@ func read() -> void:
 	survival = {"wave": 0, "score": 0}
 	coins = 0
 	career = Career.FRESH.duplicate()
+	daily = {"day": 0, "row": 0}
 	guns = {}
 	owned = {"outfit": ["field"], "finish": ["factory"]}
 	worn = {"outfit": "field", "finish": "factory"}
@@ -75,6 +77,9 @@ func read() -> void:
 	for k in survival:
 		var v: Variant = c.get_value("survival", k, 0)
 		survival[k] = int(v) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
+	for k in daily:
+		var v: Variant = c.get_value("daily", k, 0)
+		daily[k] = maxi(int(v), 0) if typeof(v) in [TYPE_INT, TYPE_FLOAT] else 0
 	var purse: Variant = c.get_value("locker", "coins", 0)
 	coins = clampi(int(purse), 0, MOST_COINS) if typeof(purse) in [TYPE_INT, TYPE_FLOAT] else 0
 	guns = Career.checked_guns(c.get_value("career", "guns", {}))
@@ -98,6 +103,8 @@ func write() -> void:
 	c.set_value("profile", "tips", tips)
 	for k in survival:
 		c.set_value("survival", k, survival[k])
+	for k in daily:
+		c.set_value("daily", k, daily[k])
 	c.set_value("locker", "coins", coins)
 	c.set_value("career", "numbers", career)
 	c.set_value("career", "guns", guns)
@@ -127,6 +134,16 @@ func play(n: int) -> int:
 		n += Career.bonus(i)
 	earn(n)
 	return now if now > was else 0
+
+
+## The match of the day was won. Returns what it pays, which is nothing the second time.
+func win_daily(day: int) -> int:
+	if day <= daily.day:
+		return 0
+	var n := Daily.pay(day, daily.day, daily.row)
+	daily = {"day": day, "row": daily.row + 1 if daily.day == day - 1 else 1}
+	write()
+	return n
 
 
 ## Counts a takedown with a gun. Returns the mastery rank when a new one is reached, or 0. Saved with the coins.

@@ -58,6 +58,8 @@ func _ready() -> void:
 	if a.levels:
 		own.add_child(UiKit.text("You reached level %d" % a.levels, 26, UiKit.AMBER, 0.3))
 	own.add_child(Career.badge(420))
+	if a.daily_pay:
+		own.add_child(UiKit.text("Match of the day won: %d extra coins" % a.daily_pay, 22, UiKit.AMBER, 0.3))
 	own.add_child(UiKit.text("You earned %d coins.  You have %d." % [a.earned, Profile.coins], 20, UiKit.DIM))
 	v.add_child(UiKit.gap(14))
 	var first: Button
@@ -126,6 +128,8 @@ func _again() -> void:
 	var c: Dictionary = Game.level.arena.config.duplicate()
 	c.map = Game.level.arena.next_map()
 	c.seed = randi() & 0x7fffffff
+	if c.map != Game.level.arena.config.map:
+		c.erase("daily")  # another map is another match
 	Net.config = c
 	if Net.online:
 		Net.begin.rpc(c)
