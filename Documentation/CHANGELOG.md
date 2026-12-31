@@ -12,7 +12,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Zones: two teams fight over three places on every map, and holding them scores
 - Hold out: you, your friends and bots on one side, against 4 to 16 waves of attackers that grow. Every fourth ends with a heavy attacker in black who takes a lot of hits. The health of your squad shows under the radar, and your record is kept. It is lost when the whole squad is down at once
 - Gunfire carries across the whole map. It used to fall silent beyond 45 metres. Shots behind walls or far away sound dull, and shots echo differently under a roof and outdoors
-- Bots attack together in team deathmatch and Showdown: some wait in front, some go round, and then all go in at once. In 86 rounds of bots against bots, sides that did this won 52
+- Bots attack together in team deathmatch and Showdown: some wait in front, some go round, and then all go in at once. It changes how they come at you, not how strong they are: over 963 rounds of bots against bots, sides that did this won 48%
 - Quick messages: opening the chat offers six phrases, sent with keys 1 to 6 or one tap. "Need help here" also calls the closest bots of your team to you
 - The player of the match: the best fighter of the winning side stands before the camera for five seconds, then the results come. Any press goes on
 - Showdown: two teams, one life each round, and the last side standing takes it. After 90 seconds the side with more people up does. Once down, you watch a teammate from behind, and fire goes on to the next. The sides change ends every round
