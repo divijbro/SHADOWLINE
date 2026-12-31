@@ -20,6 +20,7 @@ SHADOWLINE is now a multiplayer shooter. The story missions are off the menu. Th
 - Fighters have 250 health, and no gun takes all of it in one shot. Your own health is a large bar with a number. An enemy you hit shows a health bar, and each hit shows its damage
 - Two grenades each life, thrown with G. Bots throw them too, and a marker warns you of one landing near you
 - The lodge at Switchyard and the boathouses at Stillwater are furnished: a lit stove, armchairs, tables, bookshelves, firewood and framed photographs. The old school in Old Town has blackboards, benches and books again
+- Survey charts drawn from the real ground of each map hang in the lodge and the boathouses, with skis in one, and oars and a life ring in the other
 - Automatic resolution remembers the size that was too much and waits longer before trying it again, so a hot computer dips less often
 - Wooden cargo crates, some under a canvas cover, stand on every map in place of most of the grey cases
 - Footsteps on boards and on grass have their own sounds, and shots into wood, grass and snow throw dust of the right colour without sparks. The grass at Stillwater used to sound like snow

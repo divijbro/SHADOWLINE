@@ -940,6 +940,7 @@ func _building_outside(b: LevelBuilder, s: float, shift := Vector3.ZERO, tiles :
 	for z in [-7.0, -3.4, 0.2]:
 		b.piece("duct", world * LevelBuilder.at(Vector3(-22.6, 3.46, z)), "")
 	_lived_in(b, world)
+	_hung_up(b, world, b.snowy)
 
 
 ## Books on a bookshelf, some of them leaning. `shelf` is where the bookshelf stands.
@@ -990,6 +991,41 @@ func _lived_in(b: LevelBuilder, world: Transform3D) -> void:
 	for row in 4:
 		for i in 5 - row:
 			b.block("bark", world * LevelBuilder.at(Vector3(-20.72 - (i + row * 0.5) * 0.15 + 0.3, y + 0.07 + row * 0.13, -5.43), 0.0), Vector3(0.13, 0.13, 0.42))
+
+
+## What hangs on the wall between the corridor and the big room: a survey chart of the place on both sides,
+## and beside it the things people here would want by the door. Skis in the snow, oars and a life ring by the lake.
+func _hung_up(b: LevelBuilder, world: Transform3D, snow: bool) -> void:
+	for side: Array in [[-23.69, 90.0, -1.0], [-24.31, -90.0, 1.0]]:
+		var wall := world * LevelBuilder.at(Vector3(side[0], 0.12, 0.0), side[1])
+		var at := wall * LevelBuilder.at(Vector3(side[2] * 1.05, 1.92 if snow else 2.06, 0))
+		b.block("timber_dark", at * LevelBuilder.at(Vector3(0, 0, 0.02)), Vector3(1.22, 1.22, 0.04))
+		b.face("chart", at * Vector3(-0.56, -0.56, 0.044), at.basis * Vector3(1.12, 0, 0), Vector3.UP * 1.12, Rect2(0.5 if snow else 0.0, 0, 0.5, 1.0))
+		var gear := wall * LevelBuilder.at(Vector3(side[2] * -0.75, 1.95, 0))
+		if snow:
+			# Two pairs of skis standing on a rail, tips up, with their poles.
+			for y: float in [-0.35, 0.45]:
+				b.block("wood_door", gear * LevelBuilder.at(Vector3(0, y, 0.03)), Vector3(1.5, 0.07, 0.06))
+			for i in 4:
+				var x := -0.55 + i * 0.13 + (0.42 if i > 1 else 0.0)
+				var paint: String = ["paint_red", "fabric_orange"][i / 2]
+				b.block(paint, gear * LevelBuilder.at(Vector3(x, 0.02, 0.085)), Vector3(0.075, 1.72, 0.022))
+				b.block(paint, gear * Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(x, 0.93, 0.118)), Vector3(0.07, 0.17, 0.018))
+				b.block("metal_dark", gear * LevelBuilder.at(Vector3(x, -0.08, 0.11)), Vector3(0.065, 0.26, 0.04))
+			for x: float in [-0.12, 0.66]:
+				b.block("metal_bare", gear * LevelBuilder.at(Vector3(x, 0.0, 0.08)), Vector3(0.018, 1.25, 0.018))
+				b.block("cloth_dark", gear * LevelBuilder.at(Vector3(x, 0.66, 0.08)), Vector3(0.035, 0.16, 0.035))
+				b.block("cloth_dark", gear * LevelBuilder.at(Vector3(x, -0.54, 0.08)), Vector3(0.10, 0.012, 0.10))
+		else:
+			# Crossed oars behind a life ring.
+			for q: float in [-1.0, 1.0]:
+				var oar := gear * Transform3D(Basis(Vector3.BACK, q * 1.02), Vector3(0, 0, 0.05 + q * 0.018))
+				b.block("planks_raw", oar, Vector3(0.042, 1.75, 0.036))
+				b.block("paint_red", oar * LevelBuilder.at(Vector3(0, 0.72, 0)), Vector3(0.15, 0.46, 0.024))
+				b.block("cloth_dark", oar * LevelBuilder.at(Vector3(0, -0.80, 0)), Vector3(0.05, 0.16, 0.044))
+			for i in 24:
+				var a := TAU * (i + 0.5) / 24.0
+				b.block("fabric_orange" if i % 6 < 5 else "plaster_white", gear * Transform3D(Basis(Vector3.BACK, a), Vector3(cos(a), sin(a), 0) * 0.29 + Vector3(0, 0, 0.12)), Vector3(0.115, 0.092, 0.085))
 
 
 func _arena_yard() -> void:
